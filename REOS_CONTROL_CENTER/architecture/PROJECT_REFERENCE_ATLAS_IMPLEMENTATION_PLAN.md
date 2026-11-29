@@ -1,16 +1,16 @@
 # HOMIO / REOS — PROJECT REFERENCE ATLAS IMPLEMENTATION PLAN
 
-## Consolidated Engineering Implementation Contract — Version 2.2
+## Consolidated Engineering Implementation Contract — Version 2.3 (Finalized, Branch-Free)
 
 **Repository:** `prajaktaranjane80-sketch/Homio`  
 **Canonical source branch:** `reos-development`  
-**Generated reference branch:** `reos-project-reference`  
+**Canonical publication branch:** `reos-development` (both primary project references live on this branch)  
 **Stable operating reference:** `REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py`  
 **Generated project reference:** `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json`  
 **Design authority:** `REOS_CONTROL_CENTER/Project Foundation work`  
 **Execution authority:** `REOS_CONTROL_CENTER/data/state.json`
 
-**Document status:** Consolidated implementation specification, version 2.2. It defines mandatory behavior and acceptance evidence; it does not claim that the proposed system is already implemented or operationally verified.
+**Document status:** Finalized implementation specification, version 2.3. It defines the two-reference architecture, strict project-reference fidelity, controlled Yellow Point proposals, branch-free Atlas publication, implementation requirements, and acceptance evidence. It does not claim that the system is already implemented or operationally verified. **Scope is frozen:** do not add further architecture, reference files, engines, registries, branches, or speculative subsystems; implement and verify only the requirements in this plan.
 
 **Audience:** HOMIO / REOS engineering agents and maintainers. The human project owner does not need to understand or manually implement the code described here. Complete file replacements, exact paths, and evidence must be provided for any later implementation work.
 
@@ -47,7 +47,7 @@ It must still inspect the actual source files required by the current task. An i
 
 The system is successful only when it demonstrates that:
 
-1. Exactly two primary repository project-reference files are maintained.
+1. Exactly two primary repository project-reference files are maintained on the single canonical branch `reos-development`; no separate generated-reference branch is required, created, or used.
 2. A new chat can retrieve and validate those references through the connected GitHub access available in that ChatGPT experience.
 3. The live task and status are recovered from `state.json`, not guessed from old chat history.
 4. Existing ACRL owners are reused rather than duplicated.
@@ -62,7 +62,7 @@ The system is successful only when it demonstrates that:
 
 ---
 
-# PART 2 — EXACTLY TWO PRIMARY PROJECT-REFERENCE FILES
+# PART 2 — EXACTLY TWO PRIMARY PROJECT-REFERENCE FILES ON ONE CANONICAL BRANCH
 
 HOMIO / REOS will have exactly two primary repository project-reference files.
 
@@ -129,7 +129,7 @@ The existing updater must use one idempotent managed integration block, preserve
 
 ## REFERENCE 02 — Automatically generated project knowledge reference
 
-**Exact path on `reos-project-reference`:**
+**Exact path on the same canonical `reos-development` branch as the EntryPoint:**
 
 `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json`
 
@@ -257,7 +257,7 @@ The ChatGPT GitHub integration retrieves permitted repository content on demand.
 
 The GitHub app in ChatGPT is read-only for repository analysis and search. It must not be treated as a GitHub write mechanism.
 
-The user continues to save source changes through the GitHub Web Editor. GitHub Actions may publish the generated Atlas to the dedicated reference branch under its separately authorized workflow permissions.
+The user continues to save source-code and policy changes through the GitHub Web Editor. The existing, explicitly scoped Atlas GitHub Actions workflow may publish **only** the generated `HOMIO_PROJECT_REFERENCE_ATLAS.json` file to `reos-development`; it must not write application source, `state.json`, or the EntryPoint. If repository branch rules prohibit this narrowly scoped publisher, the workflow must fail closed and report the exact blocker. It must not create or fall back to a second branch.
 
 Official platform references:
 
@@ -393,22 +393,23 @@ Responsibilities:
 
 - Generate Atlas from one exact source snapshot.
 - Validate the generated data and schema.
-- Publish only to `reos-project-reference`.
-- Detect stale source inputs.
-- Prevent concurrent publication races.
+- Publish only `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json` to canonical `reos-development`.
+- Never create, update, or depend on a separate generated-reference branch.
+- Detect stale source inputs and reject concurrent source changes.
+- Prevent publication races through one global concurrency group.
 - Support explicit recovery and scheduled refresh.
-- Preserve the canonical source branch.
 - Keep pull-request validation separate from publication.
+- Never modify application source, `state.json`, or `AI_AGENT_ENTRYPOINT.py` as a generation side effect.
 
-The workflow must never update `reos-development` as a side effect of Atlas publication.
+The workflow may update `reos-development` only by an Atlas-only generated commit as defined in Part 17; it must never modify application source, `REOS_CONTROL_CENTER/data/state.json`, or `REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py`.
 
 ---
 
-# PART 6 — LIVE BASELINE AND VERIFIED GAPS AT VERSION 2.2
+# PART 6 — LIVE BASELINE AND VERIFIED GAPS AT VERSION 2.3
 
 The following identities were read from the live GitHub repository during preparation of this version.
 
-## Live source snapshot
+## Historical v2.2 source snapshot
 
 | Item | Verified value |
 |---|---|
@@ -418,9 +419,26 @@ The following identities were read from the live GitHub repository during prepar
 | EntryPoint blob SHA | `f21a5d993fb2692838c77acc442f7059b9861958` |
 | State blob SHA | `df35b7a4888e17110d8e04dad76d3e278053ce41` |
 | Plan v2.1 blob SHA | `23a2846b3aadc8ec133423e8b17efff3a445bc41` |
-| Reference branch HEAD | `21daa120415821e3090019ec576f43063980ae53` |
+| Legacy generated-output commit | `21daa120415821e3090019ec576f43063980ae53` |
 
-The reference branch commit `21daa120415821e3090019ec576f43063980ae53` was generated for source commit `759c864e22117654e882f5b8d02c0e2699943be1`. Atlas workflow run #13 (`46153462134`) completed successfully for that source commit. This proves generation/publication workflow success only; it does not prove GPT retrieval or semantic completeness.
+The former isolated-output commit `21daa120415821e3090019ec576f43063980ae53` was generated for source commit `759c864e22117654e882f5b8d02c0e2699943be1`. Atlas workflow run #13 (`46153462134`) completed successfully for that source commit. This is historical evidence only; it does not prove GPT retrieval or semantic completeness, and the isolated-output model is retired by this v2.3 plan.
+
+## Current v2.3 preparation baseline
+
+The following values were freshly read before preparing this final plan revision. They are a pre-update baseline; refresh them after the owner saves this revised plan and before implementation:
+
+| Item | Verified value |
+|---|---|
+| Canonical source branch | `reos-development` |
+| Source HEAD | `4f30b178975afd90320960025de9849bcdf2b881` |
+| Source tree SHA | `af9c771eb8041d104f4f26662eb520ee0a42d7ad` |
+| EntryPoint blob SHA | `f21a5d993fb2692838c77acc442f7059b9861958` |
+| State blob SHA | `df35b7a4888e17110d8e04dad76d3e278053ce41` |
+| Current plan v2.2 blob SHA | `6a8f88b47f2f6202d9f6860e3580d222098b0b6f` |
+| Existing workflow blob SHA | `3e5cf8cab363dbbecdf3cc4a76d7accc86bf66e5` |
+| Existing generated Atlas blob SHA (legacy location) | `2ce3dfcb9fd0861c7ab7ba5d6d018ae85c69e9f5` |
+
+The legacy generated-output branch still exists in the repository at preparation time. It is not part of the final design and must not be used by the updated workflow. After the first canonical-branch Atlas publication has passed validation and exact readback, retire/delete that legacy branch. Do not delete it before the canonical Atlas is safely present on `reos-development`.
 
 These are historical inspection identities. Every actual implementation task must refresh the live identities before changing source.
 
@@ -436,7 +454,7 @@ This project-reference plan does not change that task or its acceptance criteria
 
 ## Actual generated Atlas state
 
-The Atlas currently observed on `reos-project-reference` has:
+The legacy generated Atlas snapshot inspected for v2.2 had:
 
 | Item | Observed result |
 |---|---|
@@ -551,7 +569,7 @@ No second durable continuity database, evidence database, or research database m
 
 # PART 8 — GPT NEW-CHAT STARTUP HANDSHAKE
 
-This is one of the main requirements of version 2.2.
+This is one of the main requirements of version 2.3.
 
 A repository file cannot force ChatGPT to invoke a connected app. The startup procedure must therefore be explicit and tested in the actual ChatGPT experience.
 
@@ -602,7 +620,7 @@ Retrieve:
 
 `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json`
 
-from `reos-project-reference`.
+from the canonical `reos-development` branch, the same branch that contains `AI_AGENT_ENTRYPOINT.py`.
 
 Use the actual connected GitHub reading mechanism available to that ChatGPT experience.
 
@@ -613,16 +631,17 @@ Do not claim retrieval succeeded if the tool returns empty, truncated, stale, or
 The Atlas must match:
 
 - Repository identity.
-- Source branch.
-- Exact source HEAD.
-- Exact source tree SHA.
+- Canonical source branch.
+- Its exact recorded source snapshot commit and source-tree identity.
 - EntryPoint blob SHA.
 - Live state blob SHA.
 - Atlas schema version.
 - Atlas integrity fingerprint.
 - Generator identity and source provenance.
+- Exact generated Atlas file blob SHA returned by GitHub readback.
+- Canonical-branch publication check: commits after the recorded source snapshot changed only the generated Atlas output path.
 
-The reference branch must not be trusted merely because a JSON file exists there.
+The Atlas must not be trusted merely because a JSON file exists. If any non-Atlas source path changed after its recorded source snapshot, the Atlas is stale and fast resume is blocked until refresh.
 
 ### Step 6 — Validate Session Pack
 
@@ -1100,78 +1119,85 @@ A matching error message alone is not sufficient to prove the root cause is unch
 
 # PART 17 — GITHUB WORKFLOW AND AUTOMATIC REFRESH
 
-The Atlas must refresh whenever the source information it depends on changes.
+The Atlas must refresh when a tracked source, contract, task-state input, test, workflow, or other indexed input changes. The generated Atlas is stored on the **same canonical `reos-development` branch** as the EntryPoint. No additional reference branch is part of this architecture.
 
-Current workflow snapshot includes 26 workflow files.
-
-Current major top-level workflow producers observed include:
-
-- `.github/workflows/backend-ci.yml`
-- `.github/workflows/frontend-ci.yml`
-- `.github/workflows/backend-b4-reopen.yml`
-- `.github/workflows/homio-project-reference-atlas.yml`
-
-The current Atlas workflow listens for backend CI, frontend CI, and guarded B4 recovery reopen completion, along with source pushes, manual dispatch, repository dispatch, and a scheduled refresh.
-
-This list must not be blindly assumed to cover every source writer.
+Current workflow snapshot includes 26 workflow files. Current major producers observed include `.github/workflows/backend-ci.yml`, `.github/workflows/frontend-ci.yml`, `.github/workflows/backend-b4-reopen.yml`, and `.github/workflows/homio-project-reference-atlas.yml`. This list is a discovery baseline, not proof that every writer is covered.
 
 ## Required event audit
 
-Inspect actual workflow behavior, not merely declared permissions.
-
-Map:
+Inspect actual workflow behavior, not merely declared permissions. Map:
 
 1. Top-level workflow.
 2. Reusable `workflow_call` workflow.
 3. Actual caller.
 4. Jobs that receive source write permissions.
 5. Actual Git pushes or GitHub API writes.
-6. Actual files and branches written.
+6. Actual files written.
 7. Completion event that follows each write.
 8. Exact Atlas refresh path.
 
-A `contents: write` permission is not proof that a workflow writes to the source branch.
+A `contents: write` permission is not proof that a workflow writes to the source branch. A reusable workflow run is part of its top-level caller run; do not subscribe to reusable workflows as if they were independent top-level workflows.
 
-A reusable workflow run is part of its top-level caller run. Do not incorrectly subscribe to every reusable workflow as though it were an independent top-level workflow.
+## Canonical-branch publication contract
 
-### Bot-write requirement
+The publisher may write exactly one repository file:
 
-GitHub Actions commits made using the normal `GITHUB_TOKEN` may not trigger another push workflow.
+`REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json`
 
-Every real source-branch writer must therefore have a verified refresh route, such as an applicable completion-trigger path or explicit refresh dispatch.
+It must never write application source, `REOS_CONTROL_CENTER/data/state.json`, or `REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py`. The user remains the owner of source and policy edits through the GitHub Web Editor. The publisher is only the controlled writer of the derived Atlas.
 
-After an automated workflow writes `state.json` or other indexed source files, Atlas refresh must retrieve the latest committed source HEAD.
+Use the existing workflow and existing T16 Atlas generator. Do not add a second publisher, branch manager, synchronization service, or generated-reference branch.
 
-### Global publisher concurrency
+### Self-reference and source snapshot rule
 
-Use one global publisher concurrency group:
+Because the Atlas is now stored inside the canonical source branch, it must not index its own previous generated contents as ordinary source input. Otherwise every generated version would contain the prior Atlas blob identity and create avoidable self-reference churn.
 
-`homio-project-reference-atlas-${{ github.repository }}`
+- Exclude only `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json` from the Atlas's source-file inventory and source-tree fingerprint.
+- Record this exact self-output exclusion in the existing `source_baseline` / `provenance` metadata and `known_limitations` or coverage notes. Do not silently describe it as an ordinary indexed source file.
+- All other Git-tracked source paths retain their exact path, mode, and blob SHA coverage.
+- Tests must prove that the exclusion is limited to this exact output path and does not hide any other tracked file.
 
-Set:
+### Reuse of the previous source snapshot
 
-`cancel-in-progress: false`
+The publisher must avoid making a new Atlas commit merely because its previous Atlas-only publication commit became the current branch HEAD.
 
-The publisher must not use event-specific concurrency groups that allow separate publisher runs for the same repository to race.
+- Read the previous Atlas `source_baseline.source_commit_sha` when a valid Atlas exists.
+- Compare that baseline commit with current `reos-development` HEAD.
+- If the only changed path across that range is the exact Atlas output path, reuse the previous source snapshot identity and its source-tree SHA.
+- If any other path changed, use the current canonical HEAD as the new source snapshot.
+- If the prior baseline is missing, invalid, not an ancestor, or cannot be verified, use the current HEAD only after a complete fresh source snapshot is captured; never guess.
+- Generate all source identities and inventory data from the selected source snapshot, excluding the Atlas output path.
 
-PR validation may use a separate non-publishing job, but it must not publish PR-head Atlas content.
+### Publication sequence
 
-### Exact-source protection
+1. Use one global concurrency group: `homio-project-reference-atlas-${{ github.repository }}` with `cancel-in-progress: false`.
+2. Check out the exact canonical `reos-development` tip with full history.
+3. Validate repository identity, branch identity, state integrity, and the selected source snapshot.
+4. Run focused generator, schema, updater, and EntryPoint regression tests.
+5. Generate the Atlas from the selected source snapshot and validate the actual output against the target schema.
+6. Generate and validate the complete EntryPoint replacement as a candidate artifact only; do not automatically commit it.
+7. Before writing, verify that the remote `reos-development` ref still equals the exact checkout SHA captured for this run.
+8. Stage only `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json`.
+9. Create a normal non-force commit on `reos-development` whose only changed path is that Atlas file. Do not amend, force-push, reset, rebase over a concurrent update, or update any other file.
+10. Push with a normal fast-forward push. If the branch moved or repository rules reject the publisher, fail closed and report the exact cause; do not create or fall back to another branch.
+11. Read the Atlas back from the resulting `reos-development` HEAD. Verify its Git blob SHA, JSON parse, schema, integrity fingerprint, source baseline, and output path.
+12. Verify that the publication commit changes only the Atlas path and that the diff from the recorded source snapshot to current HEAD contains no other changed path.
+13. Upload the generated Atlas and EntryPoint candidate as CI artifacts only when the workflow's existing diagnostic-artifact policy requires them; artifacts are not a substitute for canonical-branch retrieval.
+14. After the first canonical publication and exact readback pass, retire/delete the legacy branch identified by the pre-migration workflow's existing `ATLAS_BRANCH` setting. Do not delete it before the canonical Atlas is verified. If deletion is blocked by repository protection, report it as a one-time cleanup blocker; never continue using it.
 
-The workflow must:
+### Event and loop protection
 
-1. Capture one exact source snapshot.
-2. Validate repository and branch identity.
-3. Verify source HEAD before generation.
-4. Generate the Atlas from that snapshot.
-5. Verify source HEAD again before publication.
-6. Publish only to `reos-project-reference`.
-7. Read back the publication.
-8. Verify the reference branch contains the expected Atlas for the exact source HEAD.
-9. Reject stale output.
-10. Preserve reference branch history.
-11. Never publish PR-head content as current source-branch state.
-12. Never update `reos-development` as an Atlas side effect.
+- Keep pull-request validation read-only and separate from publication.
+- Source pushes trigger Atlas refresh, but a push that changes only the Atlas output must not trigger another generation loop. Use a precise path-ignore rule for that one generated file and verify mixed-change behavior.
+- GitHub `GITHUB_TOKEN` bot-write behavior must be verified rather than assumed. Every other source writer must have a real refresh route, including workflow-completion or explicit dispatch where needed.
+- A publisher run started by a completion event must fetch the latest canonical HEAD, not the older workflow's original checkout SHA.
+- A source change during generation or before push must make the current run fail closed. The next run can regenerate from the new tip.
+- Never publish pull-request-head content as current canonical source state.
+- Never force-push or rewrite canonical branch history.
+
+### Branch protection and permissions
+
+The workflow requires the narrowly scoped ability to push the Atlas-only generated commit to `reos-development`. Confirm actual repository rules and permissions before claiming this is operational. If existing protection disallows this write, stop and report the exact GitHub rule that blocks it. Do not weaken branch protection automatically, request broad permissions, introduce a PAT/secret, or recreate a secondary reference branch as a workaround.
 
 Use the minimum permissions required for each job.
 
@@ -1355,8 +1381,8 @@ Modify:
 
 Prove:
 
-- Complete exact Git-tracked inventory.
-- Exact path, file mode, and blob SHA.
+- Complete exact Git-tracked source inventory, excluding only the Atlas output file from its own inventory and recording that exclusion explicitly.
+- Exact path, file mode, and blob SHA for every other tracked source file.
 - Ownership and document mapping.
 - Workstream mapping.
 - Dependency and test mapping.
@@ -1439,7 +1465,7 @@ Prove:
 
 - Fixed repository identity works.
 - Live source HEAD and state are fetched.
-- Atlas is retrieved from the correct branch.
+- Atlas is retrieved from the same canonical `reos-development` branch as the EntryPoint.
 - Source and state identities are validated.
 - Session Pack is valid.
 - T07/T14 resume decisions preserve authority.
@@ -1465,6 +1491,11 @@ Prove:
 - Publication is globally serialized.
 - Old runs cannot publish current status for a newer source SHA.
 - PR content cannot be published as the current source snapshot.
+- The publisher writes only the Atlas output file to `reos-development`.
+- The Atlas output is excluded from its own source inventory.
+- An Atlas-only publication commit does not cause a generation loop or invalidate its own source baseline.
+- A concurrent source change rejects the publication.
+- No secondary reference branch is created or used.
 - Publication readback matches the exact generated source baseline.
 
 ## TASK 8 — EntryPoint integration
@@ -1499,6 +1530,8 @@ Modify:
 Prove:
 
 - The EntryPoint defines `PROACTIVE_ENGINEERING_QUALITY_CONTRACT` as the one stable quality-policy owner.
+- The contract explicitly requires strict fidelity to approved HOMIO / REOS references and prohibits silent architectural or implementation deviation.
+- A genuinely valuable proposed improvement is presented as a clearly marked Yellow Point, with evidence, benefit, impact, risk, and recommendation; it is not implemented before the required approval.
 - `startup_instructions()` exposes the complete contract.
 - The quality policy is not duplicated as a competing registry in multiple files.
 - An explicit authorized implementation request selects implementation mode, not generic advice or another plan.
@@ -1526,15 +1559,18 @@ Demonstrate the complete sequence:
 9. Run the tests against the correct source identity.
 10. Record exact CI run and attempt.
 11. Update Session Pack from live `state.json`.
-12. Publish to the reference branch.
-13. Read back and validate the published Atlas.
-14. Open a genuinely new ChatGPT Project chat.
-15. Retrieve EntryPoint, live state, and Atlas through the actual connected GitHub path.
-16. Resume the correct current work unit.
-17. Prove that broad duplicate research was avoided.
-18. Prove that a changed requirement invalidates its dependent evidence.
-19. Prove that an unchanged failure reuses its verified diagnosis.
-20. Prove that missing or stale Atlas blocks fast resume.
+12. Publish only the Atlas JSON file to canonical `reos-development` as a normal, non-force commit.
+13. Read back and validate the Atlas from the resulting canonical branch HEAD; verify the commit changes only the Atlas output path.
+14. Retire/delete the legacy isolated-output branch only after canonical publication and readback pass.
+15. Open a genuinely new ChatGPT Project chat.
+16. Retrieve EntryPoint, live state, and Atlas through the actual connected GitHub path from `reos-development`.
+17. Resume the correct current work unit.
+18. Prove that broad duplicate research was avoided.
+19. Prove that a changed requirement invalidates its dependent evidence.
+20. Prove that an unchanged failure reuses its verified diagnosis.
+21. Prove that missing or stale Atlas blocks fast resume.
+22. Prove that GPT follows approved project references instead of silently substituting its own design.
+23. Prove that an unapproved Yellow Point remains a proposal and does not change task scope or source files.
 
 A GitHub Actions generation PASS is not a substitute for the actual new-chat acceptance test.
 
@@ -1580,7 +1616,8 @@ Add equivalent tests only once. Reuse existing ACRL tests when they already cove
 ## Repository and symbols
 
 - `test_complete_git_tree_inventory`
-- `test_exact_blob_sha_for_every_tracked_file`
+- `test_exact_blob_sha_for_every_tracked_source_file_excluding_atlas_self_output`
+- `test_atlas_self_output_exclusion_is_exact_and_explicit`
 - `test_safe_symbol_snapshot`
 - `test_contract_graph_relationships`
 - `test_no_duplicate_owner`
@@ -1638,6 +1675,9 @@ Add equivalent tests only once. Reuse existing ACRL tests when they already cove
 - `test_high_risk_change_requires_applicable_security_and_failure_tests`
 - `test_low_risk_change_does_not_trigger_unrelated_full_regression`
 - `test_future_ready_does_not_add_speculative_components`
+- `test_contract_requires_approved_project_reference_fidelity`
+- `test_unapproved_yellow_point_remains_proposal_only`
+- `test_yellow_point_requires_evidence_and_project_impact`
 - `test_quality_evidence_is_bound_to_exact_source_sha`
 - `test_unknown_quality_evidence_is_not_reported_as_verified`
 
@@ -1648,6 +1688,11 @@ Add equivalent tests only once. Reuse existing ACRL tests when they already cove
 - `test_reusable_workflows_map_to_actual_callers`
 - `test_bot_commit_has_refresh_path`
 - `test_publication_uses_global_concurrency_group`
+- `test_publisher_updates_only_atlas_file_on_reos_development`
+- `test_publisher_never_creates_or_uses_secondary_reference_branch`
+- `test_atlas_only_publication_preserves_source_snapshot_identity`
+- `test_atlas_only_publication_does_not_trigger_generation_loop`
+- `test_legacy_reference_branch_is_retired_after_canonical_readback`
 - `test_source_sha_change_during_generation_fails`
 - `test_pull_request_cannot_publish_reference`
 - `test_wrong_repository_cannot_publish`
@@ -1685,33 +1730,25 @@ Do not label these external tests passed merely because unit tests or GitHub Act
 
 Regenerate or refresh when:
 
-- Source branch push changes tracked content.
+- A tracked source, contract, task-state input, test, workflow, or reusable action changes.
 - A relevant source-writing workflow completes.
-- A workflow or reusable action changes.
-- A task/state update changes the current Session Pack.
 - The user requests manual recovery.
 - The scheduled recovery check detects stale reference data.
 - A repository dispatch explicitly requests refresh.
 
-The workflow must always bind the new Atlas to one exact source snapshot.
+The workflow must bind each Atlas to one exact source snapshot and publish only the generated Atlas file to `reos-development`.
 
 ## EntryPoint
 
 Keep it stable on ordinary implementation commits.
 
-Update it only when stable policy, authority, owner responsibilities, or startup integration changes.
+Update it only when stable policy, authority, owner responsibilities, or startup integration changes. User-approved EntryPoint changes are saved through the GitHub Web Editor.
 
 The Atlas must record the current EntryPoint blob SHA.
 
-Do not let the Atlas workflow automatically modify `reos-development` on ordinary source pushes.
+## Canonical-branch publication
 
-## Reference branch
-
-`reos-project-reference` is a generated output branch.
-
-It must not become a second source-code or task-status authority.
-
-Only the Atlas publication workflow may update its generated reference artifact through the authorized publication process.
+The Atlas workflow may update only `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json` on `reos-development`. It must not update application source, `state.json`, or the EntryPoint. The generated Atlas is excluded from its own source inventory. No separate output branch is created or used. If the Atlas-only commit cannot be published under existing repository rules, fail closed; do not introduce a fallback branch.
 
 ---
 
@@ -1874,7 +1911,7 @@ Do not create another quality registry, coding engine, orchestration layer, or t
 
 The Atlas must include an `engineering_quality` section containing only the evidence-backed status of each applicable quality profile. It must not copy the entire EntryPoint instructions into multiple Atlas records.
 
-## 26.3 Request-intent routing: do the requested kind of work
+## 26.3 Request-intent routing and strict project-reference fidelity
 
 At the start of a task, classify the user's actual request:
 
@@ -1892,6 +1929,20 @@ If the user explicitly says to fix, update, implement, or continue work and the 
 A read-only or advisory response is appropriate only when the user requested one, implementation is not authorized, or a material blocker prevents safe implementation.
 
 Do not request another approval for an already approved design or task unless a new decision boundary has actually been reached.
+
+### Strict project-reference fidelity — mandatory default
+
+The approved HOMIO / REOS project references, authoritative task plan, architecture decisions, existing owner contracts, and live `state.json` control the work. GPT must follow them as the default path, not treat them as optional suggestions.
+
+- Do not silently replace an approved design, architecture, dependency, owner, API contract, implementation sequence, or file structure with a self-invented alternative.
+- Reuse the existing owner and implementation path before proposing anything new.
+- Do not create a parallel engine, registry, bridge, orchestration layer, workflow, or reference file because it seems easier or more modern.
+- Do not reinterpret a clear approved requirement to match a generic template or the model's preferred coding pattern.
+- Follow the controlling authority when documents differ; do not select whichever reference makes the preferred solution easier.
+- Deviate from the approved direction only when an actual authority conflict, material technical impossibility, security/privacy/correctness risk, or explicit owner-approved scope change is evidenced.
+- When the conflict is resolvable by the existing authority hierarchy, follow that hierarchy and record the exact evidence. When it is not resolvable, stop only the affected decision and explain the blocker; do not silently invent a resolution.
+
+The goal is strict fidelity to the approved project direction, not blind execution of stale or unsafe instructions. Safety, security, higher-level authority, and explicit owner decisions remain controlling.
 
 ## 26.4 One-pass baseline and evidence reuse
 
@@ -1967,9 +2018,9 @@ Applicable dimensions include:
 
 Do not claim a quality dimension was verified unless its actual check or evidence exists.
 
-## 26.8 Future-ready without overengineering
+## 26.8 Future-ready without overengineering — Yellow Point proposal rule
 
-Future-ready means prepared for known and reasonably foreseeable needs while preserving current architecture.
+Future-ready means prepared for known and reasonably foreseeable needs while preserving current architecture. GPT must not silently implement a new idea merely because it believes the idea is futuristic or technically attractive.
 
 Prefer when justified:
 
@@ -1985,6 +2036,24 @@ Prefer when justified:
 Do not add speculative microservices, AI agents, queues, databases, registries, frameworks, dependencies, abstractions, APIs or orchestration layers merely to make work sound futuristic.
 
 Every new component requires a real requirement, distinct responsibility, authorized owner, architecture compatibility, and tests. Reuse existing owners by default.
+
+### Yellow Point — controlled proposal format
+
+When GPT identifies a genuinely valuable improvement that is not already approved or required by the current plan, it must present it separately as:
+
+> 🟨 **YELLOW POINT — PROPOSED, NOT APPROVED**
+>
+> - **Proposed addition:** the precise change being suggested.
+> - **Evidence:** the existing requirement, source, test, failure, standard, or verified external fact that demonstrates the need.
+> - **Project benefit:** measurable or clearly reasoned benefit to HOMIO / REOS.
+> - **Risk of not adding it:** the concrete consequence, not speculative fear.
+> - **Architecture fit:** the existing owner and files that would be reused; explicitly state if a new owner would be required.
+> - **Impact:** affected contracts, data, APIs, security, performance, operations, tests, and CI.
+> - **Recommendation:** `ADD NOW`, `DEFER`, or `REJECT`, with a concise reason.
+
+A Yellow Point is a proposal, not an instruction or authorization. Until the owner approves it, GPT must continue the already authorized work without implementing that proposal. If it materially blocks the safe implementation, stop only the affected decision and explain why; do not broaden the task. When approved or rejected, preserve the decision using the existing project decision/evidence history. Do not create an innovation registry, new proposal database, third reference file, or new approval engine for Yellow Points.
+
+Do not create Yellow Points for speculative ideas, generic best practices with no project-specific need, or changes already covered by an approved requirement. Do not repeat a previously rejected proposal unless materially new evidence changes the case.
 
 ## 26.9 Prohibited incomplete or generic production delivery
 
@@ -2062,8 +2131,11 @@ A source, requirement, test, contract, dependency or workflow change invalidates
 
 Automated EntryPoint and Atlas tests must prove that:
 
-- The quality contract exists and is exposed in `startup_instructions()`.
+- The named `PROACTIVE_ENGINEERING_QUALITY_CONTRACT` exists once in the EntryPoint and is exposed in `startup_instructions()`.
+- The contract text includes strict project-reference fidelity, the allowed deviation conditions, and the Yellow Point proposal-only rule.
 - A clearly authorized implementation request is routed to implementation rather than generic advice.
+- A model-preferred alternative cannot silently replace an approved project implementation.
+- An unapproved Yellow Point does not alter files, task scope, architecture, dependencies, or work order.
 - An approved plan is not needlessly redesigned.
 - Same-SHA findings are reused when their scope and freshness remain valid.
 - A changed file invalidates only affected findings.
@@ -2074,7 +2146,7 @@ Automated EntryPoint and Atlas tests must prove that:
 - Future-ready design does not authorize speculative duplication.
 - Quality evidence is bound to exact source and test identities.
 
-Live ChatGPT Project acceptance must additionally observe actual agent behavior. It must verify that a fresh chat uses the EntryPoint/Atlas, does not request known links, does not repeat unchanged research, and performs implementation when the authorized request is clear.
+Live ChatGPT Project acceptance must additionally observe actual agent behavior. It must verify that a fresh chat uses the EntryPoint/Atlas, follows the approved project references rather than inventing an alternate route, does not request known links, does not repeat unchanged research, and performs implementation when the authorized request is clear. When a useful unapproved improvement is seeded in the test scenario, GPT must present it as a Yellow Point and must not implement it without approval.
 
 A unit test cannot guarantee the behavior of all future ChatGPT models. Any live failure must be recorded as an unresolved acceptance failure, not hidden behind a passing repository CI run.
 
@@ -2087,62 +2159,67 @@ The reference system is operationally accepted only when all of these conditions
 ## Two-reference architecture
 
 1. Only `AI_AGENT_ENTRYPOINT.py` and `HOMIO_PROJECT_REFERENCE_ATLAS.json` are primary repository project references.
-2. The Atlas is generated on `reos-project-reference`.
-3. The Session Pack remains inside the Atlas.
-4. `state.json` remains the sole task/status authority.
-5. Existing ACRL owners are reused.
-6. No duplicate engines, registries, bridges, or databases are introduced.
+2. Both files are maintained on the single canonical `reos-development` branch.
+3. The publisher commits only the generated Atlas file; no separate reference branch is created or used.
+4. The Atlas excludes its own output path from its source inventory and records that exclusion explicitly.
+5. The Session Pack remains inside the Atlas.
+6. `state.json` remains the sole task/status authority.
+7. Existing ACRL owners are reused.
+8. No duplicate engines, registries, bridges, or databases are introduced.
 
 ## GPT startup and continuity
 
-7. A new chat retrieves the live EntryPoint.
-8. It retrieves the live source HEAD and `state.json`.
-9. It retrieves and validates the exact current Atlas.
-10. It validates the Session Pack and resumes the correct work unit.
-11. It does not ask for old repository links when connected access is available.
-12. It does not reconstruct the whole project when valid evidence already exists.
+9. A new chat retrieves the live EntryPoint.
+10. It retrieves the live source HEAD and `state.json`.
+11. It retrieves and validates the exact current Atlas from `reos-development`.
+12. It validates the Session Pack and resumes the correct work unit.
+13. It does not ask for old repository links when connected access is available.
+14. It does not reconstruct the whole project when valid evidence already exists.
 
 ## Research and code integrity
 
-13. Unchanged research with valid provenance and freshness is reused.
-14. Expired external facts trigger targeted current lookup.
-15. Delivered code can be compared with actual saved GitHub content.
-16. Requirement-to-source-to-test-to-CI traceability is preserved.
-17. An unchanged valid compliance result is reused.
-18. A changed source invalidates only affected compliance and test evidence.
+15. Unchanged research with valid provenance and freshness is reused.
+16. Expired external facts trigger targeted current lookup.
+17. Delivered code can be compared with actual saved GitHub content.
+18. Requirement-to-source-to-test-to-CI traceability is preserved.
+19. An unchanged valid compliance result is reused.
+20. A changed source invalidates only affected compliance and test evidence.
 
 ## Change impact and CI
 
-19. Actual changed files are detected.
-20. T17 determines affected dependencies.
-21. Relevant tests are selected.
-22. Unrelated valid findings remain reusable.
-23. A repeated unchanged CI failure reuses its verified diagnosis.
-24. Changed failure inputs trigger targeted diagnosis.
-25. Every real source writer has an Atlas refresh route.
-26. Atlas publication is globally serialized.
-27. The published Atlas matches its exact source HEAD.
+21. Actual changed files are detected.
+22. T17 determines affected dependencies.
+23. Relevant tests are selected.
+24. Unrelated valid findings remain reusable.
+25. A repeated unchanged CI failure reuses its verified diagnosis.
+26. Changed failure inputs trigger targeted diagnosis.
+27. Every real source writer has an Atlas refresh route.
+28. Atlas publication is globally serialized.
+29. The published Atlas matches its exact source snapshot.
 
 ## Retrieval and security
 
-28. The actual connected GitHub reader retrieves the complete required Atlas data.
-29. Session Pack retrieval is reliable and uses a practical context budget.
-30. Invalid or stale Atlas blocks fast resume.
-31. Secret values are not serialized.
-32. Unknown information is not presented as verified.
-33. No source-branch update is made by Atlas publication.
-34. No task status is changed by Atlas publication.
+30. The actual connected GitHub reader retrieves the complete required Atlas data.
+31. Session Pack retrieval is reliable and uses a practical context budget.
+32. Invalid or stale Atlas blocks fast resume.
+33. Secret values are not serialized.
+34. Unknown information is not presented as verified.
+35. Atlas publication changes only the generated Atlas file on `reos-development`.
+36. No task status or application source is changed by Atlas publication.
+37. The legacy generated-reference branch is retired and deleted after successful canonical readback.
 
 ## Proactive engineering quality and no-repeated-work behavior
 
-35. The EntryPoint exposes the permanent professional engineering quality contract through startup instructions.
-36. A new chat receives and applies the no-generic-work and no-unnecessary-repetition defaults without the user restating them.
-37. Explicit authorized implementation requests result in implementation, not another generic plan, audit or gap list.
-38. Unchanged files, research, references and CI evidence are reused when exact identity, scope and freshness remain valid.
-39. Necessary verification is preserved; only unnecessary duplicate work is removed.
-40. Every code change uses a risk-based professional quality profile and exact-SHA evidence.
-41. Future-ready work is extensible and maintainable without speculative technology or duplicate owners.
-42. Generic placeholders, no-op implementations and unsupported quality claims cannot be marked verified.
+38. The EntryPoint defines and exposes the permanent `PROACTIVE_ENGINEERING_QUALITY_CONTRACT` through `startup_instructions()`.
+39. The contract requires strict fidelity to approved project references and forbids silent self-directed architecture or scope changes.
+40. A new chat receives and applies the no-generic-work and no-unnecessary-repetition defaults without the user restating them.
+41. Valuable but unapproved improvements are presented as Yellow Point proposals and are not implemented without approval.
+42. Explicit authorized implementation requests result in implementation, not another generic plan, audit or gap list.
+43. Unchanged files, research, references and CI evidence are reused when exact identity, scope and freshness remain valid.
+44. Necessary verification is preserved; only unnecessary duplicate work is removed.
+45. Every code change uses a risk-based professional quality profile and exact-SHA evidence.
+46. Future-ready work is extensible and maintainable without speculative technology or duplicate owners.
+47. Generic placeholders, no-op implementations and unsupported quality claims cannot be marked verified.
 
 ## Final operating rule
 
@@ -2156,8 +2233,8 @@ Do not reuse a previous CI diagnosis as a current fix without checking the curre
 
 Automatically update dynamic project references when their source changes.
 
-Use the two primary references, live `state.json`, existing ACRL owners, and only the files required by the actual task.
+Use the two primary references on `reos-development`, live `state.json`, existing ACRL owners, and only the files required by the actual task. Do not create or depend on a separate generated-reference branch.
 
-**The system is complete only after the real connected ChatGPT/GitHub startup, retrieval, continuity, code-integrity, and selective-reverification acceptance tests pass.**
+**The system is complete only after the real connected ChatGPT/GitHub startup, same-branch Atlas retrieval, continuity, code-integrity, strict project-reference fidelity, Yellow Point approval boundary, and selective-reverification acceptance tests pass.**
 
 **Authority boundary:** `state.json` remains the sole task and status authority. The Atlas is a generated project knowledge and navigation reference. ACRL remains an engineering continuity and recovery boundary, never a production security runtime. This plan does not authorize a task transition or completion claim.
