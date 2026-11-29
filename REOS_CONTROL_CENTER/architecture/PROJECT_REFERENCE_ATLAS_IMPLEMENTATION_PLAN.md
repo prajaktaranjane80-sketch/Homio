@@ -1,6 +1,6 @@
 # HOMIO / REOS — PROJECT REFERENCE ATLAS IMPLEMENTATION PLAN
 
-## Consolidated Engineering Implementation Contract — Version 2.1
+## Consolidated Engineering Implementation Contract — Version 2.2
 
 **Repository:** `prajaktaranjane80-sketch/Homio`  
 **Canonical source branch:** `reos-development`  
@@ -10,7 +10,7 @@
 **Design authority:** `REOS_CONTROL_CENTER/Project Foundation work`  
 **Execution authority:** `REOS_CONTROL_CENTER/data/state.json`
 
-**Document status:** Updated implementation specification. This document does not mean that the proposed system is already implemented, approved, or operationally verified.
+**Document status:** Consolidated implementation specification, version 2.2. It defines mandatory behavior and acceptance evidence; it does not claim that the proposed system is already implemented or operationally verified.
 
 **Audience:** HOMIO / REOS engineering agents and maintainers. The human project owner does not need to understand or manually implement the code described here. Complete file replacements, exact paths, and evidence must be provided for any later implementation work.
 
@@ -100,6 +100,8 @@ It is the stable operating reference and must include or preserve:
 18. Full-file replacement and readback requirements.
 19. Human approval boundaries.
 20. Context-loss recovery instructions.
+21. A permanent proactive professional engineering quality contract.
+22. Work-mode selection, research deduplication, and prohibition on unnecessary repeated work.
 
 ### Stable-file policy
 
@@ -119,7 +121,7 @@ Dynamic information belongs in the generated Atlas, including:
 - Evidence freshness.
 - Code delivery verification records.
 
-The EntryPoint must preserve the existing project rules. The existing large EntryPoint must not be replaced merely to insert Atlas support.
+The EntryPoint must preserve the existing project rules. It must expose one named `PROACTIVE_ENGINEERING_QUALITY_CONTRACT` through its existing `startup_instructions()` output. The user must not have to repeat the quality standard in every new chat. The existing large EntryPoint must not be replaced merely to insert Atlas support.
 
 The existing updater must use one idempotent managed integration block, preserve the existing policy, reject partial or duplicate managed blocks, and validate the final complete output.
 
@@ -158,9 +160,10 @@ It must contain or index:
 19. External dependency verification metadata.
 20. Known limitations and unresolved relationships.
 21. A compact current Session Pack.
-22. Exact source, state, and EntryPoint baseline identities.
+22. Evidence-backed engineering quality profiles and residual-risk records.
+23. Exact source, state, and EntryPoint baseline identities.
 
-The Atlas is a derived knowledge and navigation reference. It is not a task authority, architecture approval authority, or production runtime security component.
+The Atlas is a derived knowledge and navigation reference. It is not a task authority, architecture approval authority, or production runtime security component. It records engineering-quality evidence and provenance; it does not itself authorize GPT to execute work.
 
 ### Atlas and Session Pack relationship
 
@@ -235,6 +238,8 @@ The Project can help keep together:
 7. Project instructions must preserve the user's GitHub Web Editor workflow.
 8. Project instructions must prohibit unsupported claims that a file was saved, a workflow passed, or a task completed.
 9. Project instructions must state that repository files and evidence, not chat memory, are the engineering authority.
+10. Project instructions must require the proactive engineering quality contract and no-repeated-work rules from the stable EntryPoint.
+11. Project instructions must instruct GPT to perform a clearly authorized implementation instead of returning generic advice or another audit by default.
 
 ### Dynamic Atlas policy
 
@@ -399,7 +404,7 @@ The workflow must never update `reos-development` as a side effect of Atlas publ
 
 ---
 
-# PART 6 — LIVE BASELINE AND VERIFIED GAPS AT VERSION 2.1
+# PART 6 — LIVE BASELINE AND VERIFIED GAPS AT VERSION 2.2
 
 The following identities were read from the live GitHub repository during preparation of this version.
 
@@ -408,14 +413,14 @@ The following identities were read from the live GitHub repository during prepar
 | Item | Verified value |
 |---|---|
 | Source branch | `reos-development` |
-| Source HEAD | `f4b57f7cbbd2ed884b59d4d20edeeb9b836613ea` |
-| Source tree SHA | `be1e5f8c3736a3037a5065aaf1cae520d0d4f64f` |
+| Source HEAD | `759c864e22117654e882f5b8d02c0e2699943be1` |
+| Source tree SHA | `abdef8f764f5f8155ec9892875c650b6199eec8d` |
 | EntryPoint blob SHA | `f21a5d993fb2692838c77acc442f7059b9861958` |
 | State blob SHA | `df35b7a4888e17110d8e04dad76d3e278053ce41` |
-| Plan v2.0 blob SHA | `a526c416d9eeaba120afcada020fec75c65c0dee` |
-| Reference branch HEAD | `c707b2b3120679749d38c5e6bac528c3b7390551` |
+| Plan v2.1 blob SHA | `23a2846b3aadc8ec133423e8b17efff3a445bc41` |
+| Reference branch HEAD | `21daa120415821e3090019ec576f43063980ae53` |
 
-The reference branch commit `c707b2b3120679749d38c5e6bac528c3b7390551` was generated for source commit `f4b57f7cbbd2ed884b59d4d20edeeb9b836613ea`.
+The reference branch commit `21daa120415821e3090019ec576f43063980ae53` was generated for source commit `759c864e22117654e882f5b8d02c0e2699943be1`. Atlas workflow run #13 (`46153462134`) completed successfully for that source commit. This proves generation/publication workflow success only; it does not prove GPT retrieval or semantic completeness.
 
 These are historical inspection identities. Every actual implementation task must refresh the live identities before changing source.
 
@@ -440,7 +445,7 @@ The Atlas currently observed on `reos-project-reference` has:
 | Atlas status | `INVENTORY_CURRENT_SEMANTICS_PARTIAL` |
 | Tracked inventory entries | 2,391 |
 | Static import edges | 7,020 |
-| Documentation reference edges | 445 |
+| Documentation reference edges | 444 |
 | Test files | 468 |
 | Workflow files | 26 |
 | ACRL owner-routing entries | 18 |
@@ -449,7 +454,7 @@ The Atlas currently observed on `reos-project-reference` has:
 
 The current Atlas does not yet contain the proposed complete Session Pack, research-memory, and requirement-compliance sections.
 
-The current Atlas is not a fully complete GPT project knowledge system.
+The current Atlas is not a fully complete GPT project knowledge system. The successful generation workflow did not add the planned Session Pack or engineering-quality, research-memory, compliance, and delivery-verification records.
 
 ## Retrieval issue reproduced
 
@@ -475,6 +480,8 @@ The Atlas must be redesigned and tested against the actual connected GitHub read
 10. The current workflow event list must be re-audited against actual source-branch writers.
 11. The live EntryPoint still requires the controlled Atlas startup integration.
 12. The new-chat process has not yet passed the full live ChatGPT/GitHub acceptance test.
+13. The EntryPoint already contains useful TDD, ACRL reuse, readback, evidence, and efficiency policies, but does not yet expose one explicit proactive engineering quality contract through `startup_instructions()`.
+14. Existing efficiency rules are distributed across multiple sections. No complete behavior-level acceptance suite proves that GPT avoids generic replies, repeated research, redundant reads, repeated gap lists, and implementation deferral when the authorized task is clear.
 
 A successful Atlas generation workflow run does not prove these gaps are fixed.
 
@@ -544,7 +551,7 @@ No second durable continuity database, evidence database, or research database m
 
 # PART 8 — GPT NEW-CHAT STARTUP HANDSHAKE
 
-This is one of the main requirements of version 2.1.
+This is one of the main requirements of version 2.2.
 
 A repository file cannot force ChatGPT to invoke a connected app. The startup procedure must therefore be explicit and tested in the actual ChatGPT experience.
 
@@ -567,7 +574,9 @@ Retrieve the live:
 
 `REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py`
 
-Confirm its current blob SHA and use its authority, ownership, and startup rules.
+Confirm its current blob SHA and use its authority, ownership, startup rules, `PROACTIVE_ENGINEERING_QUALITY_CONTRACT`, and `SESSION_EFFICIENCY_RULES`.
+
+The quality contract is a standing default. The user must not need to repeat requests such as "no generic work", "root cause", "complete code", "professional", or "future-ready".
 
 ### Step 3 — Read the source branch and task authority
 
@@ -617,7 +626,7 @@ The reference branch must not be trusted merely because a JSON file exists there
 
 ### Step 6 — Validate Session Pack
 
-The Session Pack must be valid for the exact live source and state identities.
+The Session Pack must be valid for the exact live source and state identities. It must also reference the selected engineering risk profile, quality-contract version, and exact previous findings that should be reused so a new chat does not restart generic research.
 
 It must identify:
 
@@ -1271,6 +1280,7 @@ The target Atlas schema must include these logical sections:
   "workflow_graph": {},
   "test_map": {},
   "compliance_traceability": {},
+  "engineering_quality": {},
   "verified_knowledge": {},
   "research_memory": {},
   "ci_evidence": {},
@@ -1295,7 +1305,7 @@ A compatible schema change must be tested against the actual generated Atlas.
 
 An incompatible data-format change must bump the schema version.
 
-The target schema version is `2.0.0`; the currently generated Atlas remains `1.0.0` until the implementation is actually upgraded and read back.
+The target schema version is `2.0.0`; it must include `engineering_quality`. The currently generated Atlas remains `1.0.0` until the implementation is actually upgraded and read back.
 
 ---
 
@@ -1476,7 +1486,32 @@ Prove:
 - Atlas cannot override task authority.
 - Disconnected or unavailable GitHub access is handled honestly.
 
-## TASK 9 — End-to-end acceptance
+## TASK 9 — Proactive engineering quality and work-efficiency contract
+
+Modify:
+
+- `REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py`
+- `REOS_CONTROL_CENTER/tets/test_ai_agent_entrypoint_contract.py`
+- `project_reference_atlas.schema.json`
+- `project_reference_atlas.py`
+- `test_project_reference_atlas.py`
+
+Prove:
+
+- The EntryPoint defines `PROACTIVE_ENGINEERING_QUALITY_CONTRACT` as the one stable quality-policy owner.
+- `startup_instructions()` exposes the complete contract.
+- The quality policy is not duplicated as a competing registry in multiple files.
+- An explicit authorized implementation request selects implementation mode, not generic advice or another plan.
+- An already approved plan is executed rather than redesigned without new evidence.
+- Same-file, same-SHA, same-scope findings are reused when valid.
+- Broad searches and full-file reads are not repeated merely because the chat changed.
+- Independent required reads are batched when supported by the available tools.
+- Risk-based verification is selected without skipping mandatory security or owner regressions.
+- Future-readiness does not add speculative services, engines, dependencies, or duplicate owners.
+- Atlas records quality evidence bound to exact source, test, workflow and requirement identities.
+- Unknown quality evidence remains `UNKNOWN` or `PARTIAL`, never `VERIFIED`.
+
+## TASK 10 — End-to-end acceptance
 
 Demonstrate the complete sequence:
 
@@ -1586,6 +1621,25 @@ Add equivalent tests only once. Reuse existing ACRL tests when they already cove
 - `test_in_memory_store_is_not_treated_as_durable`
 - `test_chat_history_does_not_override_live_state`
 - `test_atlas_cannot_authorize_task_transition`
+
+## Proactive engineering quality and no-repeat behavior
+
+- `test_entrypoint_exposes_proactive_engineering_quality_contract`
+- `test_startup_contract_includes_no_generic_work_default`
+- `test_explicit_implementation_request_selects_implementation_mode`
+- `test_approved_plan_is_not_replanned_without_new_evidence`
+- `test_same_file_sha_and_valid_evidence_prevent_redundant_full_read`
+- `test_same_query_and_fresh_source_evidence_reuse_research`
+- `test_same_ci_run_and_attempt_are_not_reinvestigated`
+- `test_relevant_independent_reads_are_batched_when_supported`
+- `test_user_is_not_asked_for_known_repository_links`
+- `test_generic_template_is_not_accepted_as_complete_implementation`
+- `test_placeholder_or_noop_is_not_production_verified`
+- `test_high_risk_change_requires_applicable_security_and_failure_tests`
+- `test_low_risk_change_does_not_trigger_unrelated_full_regression`
+- `test_future_ready_does_not_add_speculative_components`
+- `test_quality_evidence_is_bound_to_exact_source_sha`
+- `test_unknown_quality_evidence_is_not_reported_as_verified`
 
 ## Workflow, retrieval, and security
 
@@ -1736,7 +1790,7 @@ The objective is to eliminate unnecessary repeated work, not make impossible pla
 
 - GitHub access is available only when the current ChatGPT experience, plan, and connection support it.
 - GitHub retrieval is on demand, not a continuously synced repository index.
-- A repository file cannot reconnect a disconnected GitHub account.
+- A repository file cannot reconnect a disconnected ChatGPT account.
 - The ChatGPT GitHub app is read-only for repository analysis.
 - The user's GitHub Web Editor remains the source-write path.
 - If the current ChatGPT experience cannot retrieve the Atlas, the system must report that limitation.
@@ -1777,7 +1831,256 @@ The objective is to eliminate unnecessary repeated work, not make impossible pla
 
 ---
 
-# PART 26 — FINAL ACCEPTANCE: HOW WE KNOW THE PROBLEM IS SOLVED
+# PART 26 — PROACTIVE PROFESSIONAL ENGINEERING AND NO-REPEATED-WORK CONTRACT
+
+This part addresses an observed failure in GPT-assisted project work: substantial project information may already exist in EntryPoint, ACRL, Atlas, state, work plans, and previous verified evidence, yet GPT can still respond generically, repeat the same searches and reads, produce another gap list, or defer implementation through unnecessary audit cycles.
+
+This is not an acceptable default for HOMIO / REOS.
+
+The owner must not have to repeat instructions such as:
+
+- Do not give generic code.
+- Do not repeat research already completed.
+- Do not read the same unchanged file again without a reason.
+- Do not give another plan when an approved plan already exists.
+- Do not list gaps instead of fixing an authorized issue.
+- Do not make the owner perform repetitive manual diagnostics.
+- Find the actual root cause.
+- Deliver complete, professional, future-ready code.
+
+The standing rule belongs in the stable EntryPoint and must be exposed through `startup_instructions()`. The Atlas stores matching verified evidence and quality profiles. This plan does not change task authority or permit the agent to bypass approval boundaries.
+
+## 26.1 Root cause and limits
+
+The current EntryPoint already contains substantial engineering rules: Superpowers skill routing, TDD, root-cause diagnosis, ACRL ownership, exact file readback, CI evidence, no-duplicate ownership, implementation-first behavior, and research deduplication.
+
+However, these rules are distributed across several long sections. The current Atlas is still semantically partial and does not yet supply its planned Session Pack or complete research/compliance evidence. The new-chat behavior has not passed an actual ChatGPT/GitHub acceptance test. The result is that a new GPT session may not receive a compact, explicit, testable default for both engineering quality and efficient execution.
+
+This system can improve and test the agent's operating instructions, available references, and workflow. It cannot modify the underlying model weights or guarantee that every future ChatGPT model or disconnected experience will obey every instruction. The actual live behavior must be tested and failures recorded honestly.
+
+## 26.2 One stable quality-policy owner
+
+The stable policy owner is:
+
+`REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py`
+
+Add one named constant:
+
+`PROACTIVE_ENGINEERING_QUALITY_CONTRACT`
+
+Expose it through the existing `startup_instructions()` return value.
+
+Do not create another quality registry, coding engine, orchestration layer, or third project-reference file.
+
+The Atlas must include an `engineering_quality` section containing only the evidence-backed status of each applicable quality profile. It must not copy the entire EntryPoint instructions into multiple Atlas records.
+
+## 26.3 Request-intent routing: do the requested kind of work
+
+At the start of a task, classify the user's actual request:
+
+| Request intent | Required default behavior |
+|---|---|
+| Implement / fix / update / continue authorized work | Inspect the minimum required evidence and perform the implementation |
+| Verify / audit / compare | Verify only the requested scope and report exact evidence |
+| Explain / evaluate / recommend | Answer the question directly; do not invent implementation work |
+| New architecture or unclear design | Use the necessary design boundary before implementation |
+| Execute an already approved plan | Continue its next valid incomplete work unit; do not create another plan |
+| Missing essential authority or requirement | Ask one direct question only when the missing detail changes the safe implementation |
+
+If the user explicitly says to fix, update, implement, or continue work and the task is authorized and sufficiently specified, the assistant must not substitute a generic list of recommendations, a new roadmap, or repeated gap analysis for the requested work.
+
+A read-only or advisory response is appropriate only when the user requested one, implementation is not authorized, or a material blocker prevents safe implementation.
+
+Do not request another approval for an already approved design or task unless a new decision boundary has actually been reached.
+
+## 26.4 One-pass baseline and evidence reuse
+
+For each new session or distinct implementation batch:
+
+1. Refresh the live source branch HEAD and `state.json` identity.
+2. Read the stable EntryPoint and retrieve the current Atlas/Session Pack when the connected tools support it.
+3. Check the exact source identities of the files and evidence relevant to the task.
+4. Reuse valid findings when path, blob SHA, scope, dependency fingerprint and freshness all match.
+5. Read the full source file when it must actually be edited, when its interface is not already established, or when required evidence is missing or stale.
+6. Do not reread unrelated source files merely to reconfirm the project architecture.
+7. Do not rerun the same search, fetch, CI run, or diagnostic step without a recorded invalidation reason.
+
+A fresh branch HEAD check is required for authority. It does not mean every previously known source file must be fetched again.
+
+If the tool does not expose an earlier result or cannot retrieve the required Atlas record, use a targeted read of the exact missing scope. Do not pretend that unavailable evidence is accessible from hidden model memory.
+
+Batch independent required reads and searches when the available tool supports it. Do not serialize low-value one-file-at-a-time calls when the reads are independent and can be obtained together.
+
+## 26.5 No-repeated-work / no-grunt-work rule
+
+The agent must not:
+
+- Repeat full repository audits when the current task and validated change set are already known.
+- Repeat identical searches when query, scope, source identity and freshness are unchanged.
+- Reopen the same unchanged work-plan or master document after its exact blob SHA has already been validated for the same decision.
+- Re-list the same gaps after the user has approved the correction and requested implementation.
+- Repeat Actions checks already completed for the same run ID, attempt and tested SHA.
+- Ask the user to resend fixed repository links, old task context, paths or evidence URLs available through connected tools.
+- Split one coherent change into unnecessary micro-edits or repeated approval cycles.
+- Produce status narration that adds no new evidence or action.
+
+The system must distinguish necessary engineering work from repetitive labor. Reading the exact implementation before modifying it, running required tests, and checking changed dependencies are necessary. Repeating an unchanged investigation without a new evidence reason is not.
+
+## 26.6 Investigation stop rule
+
+Stop broad research and proceed when the following are established for the authorized task:
+
+- Controlling task and acceptance criteria.
+- Existing owner and exact target path.
+- Actual current source identity.
+- Relevant requirement and contract.
+- Relevant dependencies and affected tests.
+- Previously verified evidence that remains valid.
+- Any material blocker or required approval.
+
+Continue investigating only the specific unresolved item that can change the implementation or its safety.
+
+Do not keep expanding an audit simply because more files exist in the repository.
+
+## 26.7 Professional implementation quality
+
+Every authorized code task uses a risk-based professional quality bar.
+
+The assistant must solve the actual requirement and root cause, not produce a generic example or superficial patch.
+
+Applicable dimensions include:
+
+| Quality dimension | Required behavior |
+|---|---|
+| Correctness | Implement complete required behavior and boundary cases |
+| Architecture | Respect existing owners, contracts, dependency direction and authority |
+| Security and privacy | Preserve applicable authentication, authorization, tenant isolation, least privilege, validation, secret handling and data minimization |
+| Reliability | Handle expected failures, timeouts, retries, cancellation, idempotency and recovery safely |
+| Data integrity | Preserve transaction, concurrency, migration, backup and restore behavior where relevant |
+| Compatibility | Preserve public interfaces or provide approved versioning and migration |
+| Performance | Evaluate relevant complexity, latency, throughput, memory and contention risks |
+| Scalability | Design for justified repository roadmap and actual scale requirements, not speculative traffic assumptions |
+| Maintainability | Use clear interfaces, focused responsibilities, understandable code and existing conventions |
+| Observability | Provide useful logs, metrics, traces, health checks and operator diagnostics where needed |
+| Testability | Cover positive, negative, boundary, failure and relevant integration behavior |
+| Operability | Consider deployment, rollback, recovery and supportability when the change affects runtime operations |
+
+Do not claim a quality dimension was verified unless its actual check or evidence exists.
+
+## 26.8 Future-ready without overengineering
+
+Future-ready means prepared for known and reasonably foreseeable needs while preserving current architecture.
+
+Prefer when justified:
+
+- Stable, versioned contracts.
+- Explicit configuration and safe defaults.
+- Backward-compatible evolution.
+- Safe migration and deprecation paths.
+- Replaceable integration/provider boundaries where a real dependency exists.
+- Idempotent operations and bounded retries.
+- Observable runtime behavior.
+- Tested extension points tied to documented requirements or roadmap.
+
+Do not add speculative microservices, AI agents, queues, databases, registries, frameworks, dependencies, abstractions, APIs or orchestration layers merely to make work sound futuristic.
+
+Every new component requires a real requirement, distinct responsibility, authorized owner, architecture compatibility, and tests. Reuse existing owners by default.
+
+## 26.9 Prohibited incomplete or generic production delivery
+
+The assistant must not present the following as a complete production implementation:
+
+- Generic tutorial snippets unrelated to the actual repository contract.
+- Pseudocode instead of required executable implementation.
+- Empty methods or pass-only stubs.
+- TODO placeholders for required behavior.
+- No-op production adapters.
+- Fake success responses.
+- In-memory mocks described as durable storage.
+- Hard-coded credentials or secrets.
+- Silent exception swallowing.
+- Unbounded retries or unbounded resource consumption.
+- Unsafe fail-open defaults where a security boundary must fail closed.
+- Duplicate versions of existing modules or owner responsibilities.
+- Unrelated refactors or formatting churn that obscures the requested fix.
+
+Mocks and prototypes are permitted only within an explicitly isolated test or prototype boundary and must never be represented as production-ready.
+
+## 26.10 Risk-based verification
+
+Use the risk of the changed behavior to select verification depth:
+
+- `LOW`: isolated documentation, comments, or non-runtime metadata changes.
+- `MEDIUM`: bounded internal behavior without public contract, security, persistence, or cross-system impact.
+- `HIGH`: public APIs, authentication, authorization, tenant isolation, persistence, migrations, concurrency, external integrations, or workflow behavior.
+- `CRITICAL`: security boundaries, cross-tenant isolation, destructive operations, sensitive data, production recovery, or release-critical behavior.
+
+Do not lower a risk level to avoid required verification.
+
+Do not run irrelevant large suites just to appear thorough. Use T19 for focused tests, then execute mandatory owner/domain regressions and required full suites before completion claims.
+
+## 26.11 Communication and owner effort
+
+The owner is not a developer and must not be asked to assemble fragments of implementation code.
+
+For a requested code change:
+
+- Provide complete files with exact repository paths.
+- Explain only the save steps that the owner must actually perform.
+- Do not require manual patch construction or repeated local diagnostics.
+- Do not ask for information already present in live GitHub, EntryPoint, Atlas or valid evidence.
+- Report a true blocker precisely instead of giving a generic workaround.
+- Keep progress messages useful and avoid repeated narration.
+
+Do not claim that a file was saved, a test passed or work completed before exact evidence exists.
+
+## 26.12 Engineering quality evidence in Atlas
+
+Add the logical `engineering_quality` section to the Atlas schema and generated data.
+
+Each quality profile should reference:
+
+- Requirement or task identity.
+- Risk level.
+- Applicable quality dimensions.
+- Changed source paths and blob SHAs.
+- Existing owner and contract identities.
+- Required test paths and blob SHAs.
+- Workflow and exact tested SHA.
+- Relevant security, performance, recovery or operational evidence.
+- Review outcome where performed.
+- Residual risks.
+- Status and invalidation reason.
+
+Allowed statuses are `VERIFIED`, `PARTIAL`, `FAIL`, `UNKNOWN`, `STALE`, and `NOT_APPLICABLE`.
+
+Do not duplicate entire test outputs or source files in the Atlas. Store exact evidence identities and concise conclusions.
+
+A source, requirement, test, contract, dependency or workflow change invalidates only the affected quality profiles.
+
+## 26.13 Behavior acceptance tests
+
+Automated EntryPoint and Atlas tests must prove that:
+
+- The quality contract exists and is exposed in `startup_instructions()`.
+- A clearly authorized implementation request is routed to implementation rather than generic advice.
+- An approved plan is not needlessly redesigned.
+- Same-SHA findings are reused when their scope and freshness remain valid.
+- A changed file invalidates only affected findings.
+- Same CI run/attempt is not redundantly investigated.
+- Generic examples, TODO stubs and no-op adapters cannot be labelled production verified.
+- High/critical risk selects the applicable security, failure and recovery checks.
+- Low-risk work does not trigger unrelated full regression.
+- Future-ready design does not authorize speculative duplication.
+- Quality evidence is bound to exact source and test identities.
+
+Live ChatGPT Project acceptance must additionally observe actual agent behavior. It must verify that a fresh chat uses the EntryPoint/Atlas, does not request known links, does not repeat unchanged research, and performs implementation when the authorized request is clear.
+
+A unit test cannot guarantee the behavior of all future ChatGPT models. Any live failure must be recorded as an unresolved acceptance failure, not hidden behind a passing repository CI run.
+
+---
+
+# PART 27 — FINAL ACCEPTANCE: HOW WE KNOW THE PROBLEM IS SOLVED
 
 The reference system is operationally accepted only when all of these conditions are demonstrated.
 
@@ -1829,6 +2132,17 @@ The reference system is operationally accepted only when all of these conditions
 32. Unknown information is not presented as verified.
 33. No source-branch update is made by Atlas publication.
 34. No task status is changed by Atlas publication.
+
+## Proactive engineering quality and no-repeated-work behavior
+
+35. The EntryPoint exposes the permanent professional engineering quality contract through startup instructions.
+36. A new chat receives and applies the no-generic-work and no-unnecessary-repetition defaults without the user restating them.
+37. Explicit authorized implementation requests result in implementation, not another generic plan, audit or gap list.
+38. Unchanged files, research, references and CI evidence are reused when exact identity, scope and freshness remain valid.
+39. Necessary verification is preserved; only unnecessary duplicate work is removed.
+40. Every code change uses a risk-based professional quality profile and exact-SHA evidence.
+41. Future-ready work is extensible and maintainable without speculative technology or duplicate owners.
+42. Generic placeholders, no-op implementations and unsupported quality claims cannot be marked verified.
 
 ## Final operating rule
 
