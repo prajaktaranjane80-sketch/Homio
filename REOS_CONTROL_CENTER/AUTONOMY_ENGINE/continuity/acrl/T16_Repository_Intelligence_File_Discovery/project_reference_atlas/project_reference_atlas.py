@@ -90,6 +90,9 @@ T16_MICROMODULE_REQUIRED_FIELDS = frozenset({
     "supersedes", "replaces",
 })
 T16_SYMBOL_MAX_FILE_BYTES = 2_000_000
+MAX_ENTRYPOINT_SOURCE_BYTES = 2_000_000
+MAX_STATIC_AST_NODES = 100_000
+MAX_STATIC_AST_DEPTH = 256
 
 _STATIC_UNRESOLVED = object()
 _STATIC_REGISTRIES = {
@@ -339,36 +342,74 @@ def _path_domains(path: str) -> list[str]:
 
 
 def _infer_owner(path: str, registry: Mapping[str, Any]) -> dict[str, str | None]:
-    """Resolve explicit EntryPoint owners, then exact ACRL folder boundaries."""
+    """Resolve explicit owners; unsupported ACRL folders remain unassigned."""
     candidates: list[tuple[int, str, str]] = []
     for key, value in registry.items():
         if not isinstance(value, Mapping):
             continue
         owner_path = value.get("path")
-        if isinstance(owner_path, str) and (
-            path == owner_path or path.startswith(owner_path.rstrip("/") + "/")
-        ):
-            candidates.append((len(owner_path), str(key), owner_path))
+        if not isinstance(owner_path, str) or not owner_path.strip():
+            continue
+        try:
+            normalized_path = _safe_repo_path(owner_path)
+        except AtlasGenerationError:
+            continue
+        if path == normalized_path or path.startswith(normalized_path + "/"):
+            candidates.append((len(normalized_path), str(key), normalized_path))
     if candidates:
-        _, key, owner_path = max(candidates)
-        return {"owner_key": key, "owner_path": owner_path, "confidence": "HIGH_EXPLICIT_ENTRYPOINT_REGISTRY"}
+        _, key, owner_path = max(candidates, key=lambda item: (item[0], item[1].casefold()))
+        return {
+            "owner_key": key,
+            "owner_path": owner_path,
+            "confidence": "HIGH_EXPLICIT_ENTRYPOINT_REGISTRY",
+        }
+
     parts = PurePosixPath(path).parts
-    normalized_root = PurePosixPath(ACRL_ROOT_RELATIVE_PATH).parts
-    if parts[:len(normalized_root)] == normalized_root:
-        owner_segment = next((part for part in parts[len(normalized_root):] if re.fullmatch(r"T\d{2}_.+", part)), None)
-        if owner_segment is not None:
-            owner_keys = {directory: owner_key for _, directory, owner_key in _REQUIRED_ACRL_OWNER_SPECS}
-            owner_key = owner_keys.get(owner_segment, "acrl_" + owner_segment.split("_", 1)[0].lower())
+    root_parts = PurePosixPath(ACRL_ROOT_RELATIVE_PATH).parts
+    if parts[:len(root_parts)] == root_parts:
+        segment = next(
+            (
+                part for part in parts[len(root_parts):]
+                if re.fullmatch(r"T\d{2}_.+", part)
+            ),
+            None,
+        )
+        if segment is not None:
+            owner_keys = {
+                directory: owner_key
+                for _, directory, owner_key in _REQUIRED_ACRL_OWNER_SPECS
+            }
+            owner_key = owner_keys.get(segment)
+            if owner_key is None:
+                return {
+                    "owner_key": None,
+                    "owner_path": "/".join((*root_parts, segment)),
+                    "confidence": "UNRESOLVED_UNSUPPORTED_ACRL_OWNER_DIRECTORY",
+                }
             return {
                 "owner_key": owner_key,
-                "owner_path": "/".join((*normalized_root, owner_segment)),
+                "owner_path": "/".join((*root_parts, segment)),
                 "confidence": "HIGH_EXPLICIT_ACRL_FOLDER_BOUNDARY",
             }
+
     if path.startswith(".github/workflows/") or path.startswith(".github/actions/"):
-        return {"owner_key": "github_actions_pipeline", "owner_path": ".github", "confidence": "HIGH_EXPLICIT_PLATFORM_BOUNDARY"}
+        return {
+            "owner_key": "github_actions_pipeline",
+            "owner_path": ".github",
+            "confidence": "HIGH_EXPLICIT_PLATFORM_BOUNDARY",
+        }
     if path.startswith("REOS_CONTROL_CENTER/backend/"):
-        return {"owner_key": "backend_workstream", "owner_path": "REOS_CONTROL_CENTER/backend", "confidence": "HIGH_EXPLICIT_WORKSTREAM_PATH"}
-    return {"owner_key": None, "owner_path": None, "confidence": "UNRESOLVED_NO_EXPLICIT_OWNER_EVIDENCE"}
+        return {
+            "owner_key": "backend_workstream",
+            "owner_path": "REOS_CONTROL_CENTER/backend",
+            "confidence": "HIGH_EXPLICIT_WORKSTREAM_PATH",
+        }
+    return {
+        "owner_key": None,
+        "owner_path": None,
+        "confidence": "UNRESOLVED_NO_EXPLICIT_OWNER_EVIDENCE",
+    }
+
 
 def _load_entrypoint_literals(
     root: Path,
@@ -402,10 +443,35 @@ def _load_entrypoint_literals(
         }
 
     try:
+        if path.stat().st_size > MAX_ENTRYPOINT_SOURCE_BYTES:
+            raise AtlasGenerationError(
+                "AI_AGENT_ENTRYPOINT.py exceeds the bounded static-extraction byte budget."
+            )
         raw_source = path.read_bytes()
+        if len(raw_source) > MAX_ENTRYPOINT_SOURCE_BYTES:
+            raise AtlasGenerationError(
+                "AI_AGENT_ENTRYPOINT.py exceeds the bounded static-extraction byte budget."
+            )
         source = raw_source.decode("utf-8-sig")
         module = ast.parse(source, filename=str(path))
-    except (OSError, UnicodeError, SyntaxError) as exc:
+        pending = [(module, 0)]
+        node_count = 0
+        while pending:
+            current, depth = pending.pop()
+            node_count += 1
+            if node_count > MAX_STATIC_AST_NODES:
+                raise AtlasGenerationError(
+                    "AI_AGENT_ENTRYPOINT.py exceeds the bounded static-extraction AST node budget."
+                )
+            if depth > MAX_STATIC_AST_DEPTH:
+                raise AtlasGenerationError(
+                    "AI_AGENT_ENTRYPOINT.py exceeds the bounded static-extraction AST depth budget."
+                )
+            pending.extend(
+                (child, depth + 1)
+                for child in ast.iter_child_nodes(current)
+            )
+    except (OSError, UnicodeError, SyntaxError, RecursionError) as exc:
         raise AtlasGenerationError(
             "The existing AI_AGENT_ENTRYPOINT.py could not be parsed safely."
         ) from exc
@@ -540,6 +606,7 @@ def _load_entrypoint_literals(
                     "registry": registry_name,
                     "key_path": [str(item) for item in child_path],
                     "source_line": getattr(key_node, "lineno", None),
+                    "value_source_line": getattr(value_node, "lineno", None),
                     "source_path": ENTRYPOINT_RELATIVE_PATH,
                     "source_blob_sha": source_blob_sha,
                 })
@@ -748,12 +815,11 @@ def _load_entrypoint_literals(
                 failures=ignored_failures,
                 resolved=ignored_resolved,
             )
-                        if value is _STATIC_UNRESOLVED:
+            if value is _STATIC_UNRESOLVED:
                 namespace.pop(name, None)
             else:
                 namespace[name] = value
 
-    registry_counts: dict[str, dict[str, int]] = {}
     for registry_name, output_name in _STATIC_REGISTRIES.items():
         registry_failures = [
             item for item in unresolved
@@ -972,19 +1038,42 @@ def _git_blob_sha(raw: bytes) -> str:
     return hashlib.sha1(f"blob {len(raw)}\0".encode("ascii") + raw).hexdigest()
 
 
-def _entry_registry_provenance(literals: Mapping[str, Any], registry_name: str, key: str) -> dict[str, Any] | None:
+def _entry_registry_provenance(
+    literals: Mapping[str, Any],
+    registry_name: str,
+    key: str,
+) -> dict[str, Any] | None:
     extraction = literals.get("extraction", {})
     if not isinstance(extraction, Mapping):
         return None
     for item in extraction.get("resolved_entries", []):
-        if isinstance(item, Mapping) and item.get("registry") == registry_name and item.get("key_path") == [key]:
-            return {
-                "source_path": item.get("source_path"),
-                "source_blob_sha": item.get("source_blob_sha"),
-                "source_symbol": registry_name,
-                "entry_key": key,
-                "source_line": item.get("source_line"),
-            }
+        if not (
+            isinstance(item, Mapping)
+            and item.get("registry") == registry_name
+            and item.get("key_path") == [key]
+        ):
+            continue
+        source_path = item.get("source_path")
+        source_blob_sha = item.get("source_blob_sha")
+        source_line = item.get("source_line")
+        if (
+            source_path != ENTRYPOINT_RELATIVE_PATH
+            or not isinstance(source_blob_sha, str)
+            or not SHA_RE.fullmatch(source_blob_sha)
+            or not isinstance(source_line, int)
+            or isinstance(source_line, bool)
+            or source_line < 1
+        ):
+            return None
+        return {
+            "source_path": source_path,
+            "source_blob_sha": source_blob_sha,
+            "source_symbol": registry_name,
+            "entry_key": key,
+            "source_line": source_line,
+            "value_source_line": item.get("value_source_line"),
+            "evidence": "SAFE_STATIC_AST_REGISTRY_EXTRACTION",
+        }
     return None
 
 
@@ -1030,177 +1119,415 @@ def _is_contract_path(path: str) -> bool:
     return name.endswith(".contract.json") or name == "contract.json" or ("contract" in name and name.endswith(".json"))
 
 
-def _acrl_owner_records(root: Path, entries: list[GitEntry], literals: Mapping[str, Any]) -> dict[str, Any]:
-    """Reconcile required ACRL owners against the existing Git tree and EntryPoint registries."""
+def _acrl_owner_records(
+    root: Path,
+    entries: list[GitEntry],
+    literals: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Reconcile the fixed ACRL owner set with tracked files and EntryPoint evidence.
+
+    This is a read-only reconciliation layer. It never creates missing registry
+    keys, route owners, contracts, or task authorities. EntryPoint may point to
+    an owner directory or to a tracked file inside it (as T07 currently does).
+    """
     registry = literals.get("document_registry", {})
     routing = literals.get("acrl_owner_routing", {})
     if not isinstance(registry, Mapping):
         registry = {}
     if not isinstance(routing, Mapping):
         routing = {}
+
+    tree_by_path = {item.path: item for item in entries}
+    root_prefix = ACRL_ROOT_RELATIVE_PATH.rstrip("/") + "/"
+    expected_directories = {
+        directory for _, directory, _ in _REQUIRED_ACRL_OWNER_SPECS
+    }
     owners: list[dict[str, Any]] = []
     unresolved: list[dict[str, Any]] = []
-    root_prefix = ACRL_ROOT_RELATIVE_PATH.rstrip("/") + "/"
 
     for owner_code, owner_directory, expected_owner_key in _REQUIRED_ACRL_OWNER_SPECS:
         owner_path = root_prefix + owner_directory
-        prefix = owner_path + "/"
-        owner_entries = [item for item in entries if item.path.startswith(prefix)]
+        owner_prefix = owner_path + "/"
+        owner_entries = [
+            item for item in entries if item.path.startswith(owner_prefix)
+        ]
         regular_entries = [
             item for item in owner_entries
-            if item.object_type == "blob" and not item.is_symlink and not item.is_submodule
+            if item.object_type == "blob"
+            and not item.is_symlink
+            and not item.is_submodule
         ]
         evidence_entry = next(
-            (item for item in regular_entries if PurePosixPath(item.path).name == "__init__.py"),
+            (
+                item for item in regular_entries
+                if PurePosixPath(item.path).name == "__init__.py"
+            ),
             None,
         )
         if evidence_entry is None and regular_entries:
-            evidence_entry = min(regular_entries, key=lambda item: (len(item.path), item.path.casefold()))
+            evidence_entry = min(
+                regular_entries,
+                key=lambda item: (len(item.path), item.path.casefold()),
+            )
         if evidence_entry is None and owner_entries:
-            evidence_entry = min(owner_entries, key=lambda item: (len(item.path), item.path.casefold()))
+            evidence_entry = min(
+                owner_entries,
+                key=lambda item: (len(item.path), item.path.casefold()),
+            )
+
         directory_exists = bool(owner_entries)
         if not directory_exists:
             unresolved.append({
-                "owner_code": owner_code, "owner_directory": owner_directory,
-                "owner_path": owner_path, "reason": "ACRL_OWNER_DIRECTORY_NOT_TRACKED",
+                "owner_code": owner_code,
+                "owner_directory": owner_directory,
+                "owner_path": owner_path,
+                "reason": "ACRL_OWNER_DIRECTORY_NOT_TRACKED",
             })
+
         directory_evidence = None
         if evidence_entry is not None:
             directory_evidence = {
-                "path": evidence_entry.path, "blob_sha": evidence_entry.object_sha,
-                "file_mode": evidence_entry.mode, "object_type": evidence_entry.object_type,
+                "path": evidence_entry.path,
+                "blob_sha": evidence_entry.object_sha,
+                "file_mode": evidence_entry.mode,
+                "object_type": evidence_entry.object_type,
                 "evidence": "TRACKED_DESCENDANT_PROVES_DIRECTORY_BOUNDARY",
             }
+
         source_files = [
             {
-                "path": item.path, "blob_sha": item.object_sha,
-                "file_mode": item.mode, "object_type": item.object_type,
-                "byte_size": item.size_bytes, "is_symlink": item.is_symlink,
+                "path": item.path,
+                "blob_sha": item.object_sha,
+                "file_mode": item.mode,
+                "object_type": item.object_type,
+                "byte_size": item.size_bytes,
+                "is_symlink": item.is_symlink,
                 "is_submodule": item.is_submodule,
             }
             for item in sorted(owner_entries, key=lambda value: value.path.casefold())
         ]
+
         contracts: list[dict[str, Any]] = []
         for item in owner_entries:
-            if not _is_contract_path(item.path) or item.object_type != "blob" or item.is_symlink or item.is_submodule:
+            if (
+                not _is_contract_path(item.path)
+                or item.object_type != "blob"
+                or item.is_symlink
+                or item.is_submodule
+            ):
                 continue
-            record: dict[str, Any] = {
-                "path": item.path, "blob_sha": item.object_sha,
-                "file_mode": item.mode, "contract_format": "UNKNOWN",
+            contract_record: dict[str, Any] = {
+                "path": item.path,
+                "blob_sha": item.object_sha,
+                "file_mode": item.mode,
+                "contract_format": "UNKNOWN",
                 "parse_status": "NOT_READ",
+                "evidence": "TRACKED_GIT_BLOB_SHA_VERIFIED_BEFORE_PARSE",
             }
             try:
-                payload = json.loads(_read_verified_tracked_bytes(root, item).decode("utf-8-sig"))
-                record["contract_format"] = _contract_format(payload)
-                record["parse_status"] = "VALID_JSON_OBJECT" if isinstance(payload, Mapping) else "INVALID_ROOT_TYPE"
+                raw_contract = _read_verified_tracked_bytes(root, item)
+                payload = json.loads(raw_contract.decode("utf-8-sig"))
+                contract_record["contract_format"] = _contract_format(payload)
+                contract_record["parse_status"] = (
+                    "VALID_JSON_OBJECT"
+                    if isinstance(payload, Mapping)
+                    else "INVALID_ROOT_TYPE"
+                )
                 if isinstance(payload, Mapping):
-                    record["identity"] = {
+                    contract_record["identity"] = {
                         key: payload[key]
                         for key in (
-                            "module_id", "module_path", "contract_id", "contract_version",
-                            "schema_version", "system_id", "name", "layer", "status",
+                            "module_id", "module_path", "contract_id",
+                            "contract_version", "schema_version", "system_id",
+                            "name", "layer", "status",
                         )
                         if isinstance(payload.get(key), (str, int, bool))
                     }
+                    if contract_record["contract_format"] == "UNKNOWN":
+                        unresolved.append({
+                            "owner_code": owner_code,
+                            "owner_directory": owner_directory,
+                            "path": item.path,
+                            "reason": "ACRL_OWNER_CONTRACT_FORMAT_UNSUPPORTED",
+                        })
+                else:
+                    unresolved.append({
+                        "owner_code": owner_code,
+                        "owner_directory": owner_directory,
+                        "path": item.path,
+                        "reason": "ACRL_OWNER_CONTRACT_ROOT_NOT_OBJECT",
+                    })
             except (AtlasGenerationError, UnicodeError, json.JSONDecodeError) as exc:
-                record["parse_status"] = "SOURCE_IDENTITY_MISMATCH" if isinstance(exc, AtlasGenerationError) else "INVALID_OR_UNREADABLE_JSON"
+                contract_record["parse_status"] = (
+                    "SOURCE_IDENTITY_MISMATCH"
+                    if isinstance(exc, AtlasGenerationError)
+                    else "INVALID_OR_UNREADABLE_JSON"
+                )
                 unresolved.append({
-                    "owner_code": owner_code, "owner_directory": owner_directory,
-                    "path": item.path, "reason": "ACRL_OWNER_CONTRACT_UNREADABLE_OR_UNVERIFIED",
+                    "owner_code": owner_code,
+                    "owner_directory": owner_directory,
+                    "path": item.path,
+                    "reason": "ACRL_OWNER_CONTRACT_UNREADABLE_OR_UNVERIFIED",
                     "failure_type": type(exc).__name__,
                 })
-            contracts.append(record)
+            contracts.append(contract_record)
 
-        registered_matches = [
-            (str(key), value) for key, value in registry.items()
-            if isinstance(value, Mapping) and value.get("path") == owner_path
-        ]
-        if len(registered_matches) > 1:
-            raise AtlasGenerationError(f"Multiple EntryPoint document owners resolve to {owner_path!r}.")
-        if registered_matches:
-            registered_key, registered_value = registered_matches[0]
-            provenance = _entry_registry_provenance(literals, "DOCUMENT_REGISTRY", registered_key)
-            registration_status = "REGISTERED_AND_PATH_MATCHES" if provenance is not None else "REGISTERED_WITHOUT_SOURCE_PROVENANCE"
+        # Accept only an exact owner directory or a tracked descendant path.
+        # This is necessary for the existing T07 bootstrap-module registration.
+        registered_matches: list[tuple[str, Mapping[str, Any], str]] = []
+        for registry_key, registry_value in registry.items():
+            if not isinstance(registry_value, Mapping):
+                continue
+            raw_registered_path = registry_value.get("path")
+            if not isinstance(raw_registered_path, str) or not raw_registered_path.strip():
+                continue
+            try:
+                registered_path = _safe_repo_path(raw_registered_path)
+            except AtlasGenerationError:
+                continue
+            if (
+                registered_path == owner_path
+                or registered_path.startswith(owner_prefix)
+            ):
+                registered_matches.append(
+                    (str(registry_key), registry_value, registered_path)
+                )
+
+        document_registration: dict[str, Any]
+        if len(registered_matches) == 1:
+            registered_key, _, registered_path = registered_matches[0]
+            provenance = _entry_registry_provenance(
+                literals, "DOCUMENT_REGISTRY", registered_key
+            )
+            target_entry = tree_by_path.get(registered_path)
+            target_is_directory = (
+                registered_path == owner_path
+                and any(item.path.startswith(owner_prefix) for item in owner_entries)
+            )
+            target_is_regular_file = (
+                target_entry is not None
+                and target_entry.object_type == "blob"
+                and not target_entry.is_symlink
+                and not target_entry.is_submodule
+            )
+            target_valid = target_is_directory or target_is_regular_file
+            if target_valid and provenance is not None:
+                registration_status = "REGISTERED_AND_PATH_MATCHES"
+            elif target_valid:
+                registration_status = "REGISTERED_WITHOUT_SOURCE_PROVENANCE"
+            else:
+                registration_status = "REGISTERED_PATH_NOT_TRACKED"
+
             document_registration = {
-                "status": registration_status, "registered_owner_key": registered_key,
-                "registered_path": registered_value.get("path"), "source_provenance": provenance,
+                "status": registration_status,
+                "registered_owner_key": registered_key,
+                "registered_path": registered_path,
+                "registered_target_status": (
+                    "TRACKED_DIRECTORY"
+                    if target_is_directory
+                    else "TRACKED_REGULAR_FILE"
+                    if target_is_regular_file
+                    else "NOT_TRACKED"
+                ),
+                "registered_target_blob_sha": (
+                    target_entry.object_sha if target_is_regular_file else None
+                ),
+                "source_provenance": provenance,
             }
-            if provenance is None:
+            if not target_valid or provenance is None:
                 unresolved.append({
-                    "owner_code": owner_code, "owner_directory": owner_directory,
-                    "reason": "ENTRYPOINT_REGISTRY_SOURCE_PROVENANCE_MISSING",
+                    "owner_code": owner_code,
+                    "owner_directory": owner_directory,
+                    "reason": (
+                        "ENTRYPOINT_REGISTRY_TARGET_NOT_TRACKED"
+                        if not target_valid
+                        else "ENTRYPOINT_REGISTRY_SOURCE_PROVENANCE_MISSING"
+                    ),
                     "registry_key": registered_key,
+                    "registered_path": registered_path,
                 })
+        elif len(registered_matches) > 1:
+            document_registration = {
+                "status": "MULTIPLE_REGISTRATIONS",
+                "registered_owner_key": None,
+                "registered_path": None,
+                "registered_bindings": [
+                    {
+                        "registry_key": key,
+                        "registered_path": registered_path,
+                        "source_provenance": _entry_registry_provenance(
+                            literals, "DOCUMENT_REGISTRY", key
+                        ),
+                    }
+                    for key, _, registered_path in registered_matches
+                ],
+                "source_provenance": None,
+            }
+            unresolved.append({
+                "owner_code": owner_code,
+                "owner_directory": owner_directory,
+                "reason": "MULTIPLE_ENTRYPOINT_REGISTRATIONS_FOR_ONE_ACRL_OWNER",
+                "registry_keys": sorted(
+                    (item[0] for item in registered_matches),
+                    key=str.casefold,
+                ),
+            })
         else:
-            mismatch = registry.get(expected_owner_key)
-            if isinstance(mismatch, Mapping) and isinstance(mismatch.get("path"), str):
+            expected_registration = registry.get(expected_owner_key)
+            if (
+                isinstance(expected_registration, Mapping)
+                and isinstance(expected_registration.get("path"), str)
+            ):
                 document_registration = {
-                    "status": "PATH_MISMATCH", "registered_owner_key": expected_owner_key,
-                    "registered_path": mismatch.get("path"),
-                    "source_provenance": _entry_registry_provenance(literals, "DOCUMENT_REGISTRY", expected_owner_key),
+                    "status": "PATH_MISMATCH",
+                    "registered_owner_key": expected_owner_key,
+                    "registered_path": expected_registration.get("path"),
+                    "source_provenance": _entry_registry_provenance(
+                        literals, "DOCUMENT_REGISTRY", expected_owner_key
+                    ),
                 }
                 unresolved.append({
-                    "owner_code": owner_code, "owner_directory": owner_directory,
+                    "owner_code": owner_code,
+                    "owner_directory": owner_directory,
                     "reason": "ENTRYPOINT_DOCUMENT_REGISTRY_PATH_MISMATCH",
-                    "registry_key": expected_owner_key, "registered_path": mismatch.get("path"),
+                    "registry_key": expected_owner_key,
+                    "registered_path": expected_registration.get("path"),
                     "expected_path": owner_path,
                 })
             else:
                 document_registration = {
-                    "status": "NOT_REGISTERED", "registered_owner_key": None,
-                    "registered_path": None, "source_provenance": None,
+                    "status": "NOT_REGISTERED",
+                    "registered_owner_key": None,
+                    "registered_path": None,
+                    "source_provenance": None,
                 }
                 unresolved.append({
-                    "owner_code": owner_code, "owner_directory": owner_directory,
-                    "owner_path": owner_path, "reason": "ENTRYPOINT_DOCUMENT_REGISTRY_NOT_REGISTERED",
+                    "owner_code": owner_code,
+                    "owner_directory": owner_directory,
+                    "owner_path": owner_path,
+                    "reason": "ENTRYPOINT_DOCUMENT_REGISTRY_NOT_REGISTERED",
                     "expected_owner_key": expected_owner_key,
                 })
 
         matching_routes = [
-            (str(route_key), value) for route_key, value in routing.items()
-            if value == expected_owner_key
+            (str(route_key), route_owner_key)
+            for route_key, route_owner_key in routing.items()
+            if route_owner_key == expected_owner_key
         ]
-        route_records = [
-            {
-                "route_key": route_key, "owner_key": value,
-                "source_provenance": _entry_registry_provenance(literals, "ACRL_OWNER_ROUTING", route_key),
-            }
-            for route_key, value in sorted(matching_routes, key=lambda pair: pair[0].casefold())
-        ]
-        routing_status = "ROUTED" if route_records else "NOT_ROUTED"
+        route_records: list[dict[str, Any]] = []
+        for route_key, route_owner_key in sorted(
+            matching_routes, key=lambda pair: pair[0].casefold()
+        ):
+            route_provenance = _entry_registry_provenance(
+                literals, "ACRL_OWNER_ROUTING", route_key
+            )
+            provenance_status = (
+                "VERIFIED" if route_provenance is not None else "MISSING_OR_UNVERIFIED"
+            )
+            route_records.append({
+                "route_key": route_key,
+                "owner_key": route_owner_key,
+                "source_provenance": route_provenance,
+                "provenance_status": provenance_status,
+            })
+            if provenance_status != "VERIFIED":
+                unresolved.append({
+                    "owner_code": owner_code,
+                    "owner_directory": owner_directory,
+                    "reason": "ACRL_OWNER_ROUTING_SOURCE_PROVENANCE_MISSING",
+                    "route_key": route_key,
+                })
+
         if not route_records:
+            routing_status = "NOT_ROUTED"
             unresolved.append({
-                "owner_code": owner_code, "owner_directory": owner_directory,
-                "owner_path": owner_path, "reason": "ACRL_OWNER_ROUTING_NOT_REGISTERED",
+                "owner_code": owner_code,
+                "owner_directory": owner_directory,
+                "owner_path": owner_path,
+                "reason": "ACRL_OWNER_ROUTING_NOT_REGISTERED",
                 "expected_owner_key": expected_owner_key,
             })
+        elif all(item["provenance_status"] == "VERIFIED" for item in route_records):
+            routing_status = "ROUTED_AND_PROVENANCE_VERIFIED"
+        else:
+            routing_status = "ROUTED_WITH_MISSING_PROVENANCE"
+
         owners.append({
-            "owner_code": owner_code, "owner_directory": owner_directory,
-            "owner_key": expected_owner_key, "owner_path": owner_path,
+            "owner_code": owner_code,
+            "owner_directory": owner_directory,
+            "owner_key": expected_owner_key,
+            "owner_path": owner_path,
             "directory_status": "TRACKED" if directory_exists else "NOT_TRACKED",
             "directory_evidence": directory_evidence,
-            "source_files": source_files, "source_file_count": len(source_files),
-            "contracts": contracts, "contract_count": len(contracts),
+            "source_files": source_files,
+            "source_file_count": len(source_files),
+            "contracts": contracts,
+            "contract_count": len(contracts),
             "entrypoint_document_registry": document_registration,
-            "acrl_owner_routing": {"status": routing_status, "routes": route_records},
+            "acrl_owner_routing": {
+                "status": routing_status,
+                "routes": route_records,
+            },
         })
 
+    # Surface other Txx directories without creating guessed owner keys.
+    unsupported_directories: dict[str, list[GitEntry]] = {}
+    root_parts = PurePosixPath(ACRL_ROOT_RELATIVE_PATH).parts
+    for entry in entries:
+        parts = PurePosixPath(entry.path).parts
+        if len(parts) <= len(root_parts) or parts[:len(root_parts)] != root_parts:
+            continue
+        directory = parts[len(root_parts)]
+        if (
+            re.fullmatch(r"T\d{2}_.+", directory)
+            and directory not in expected_directories
+        ):
+            unsupported_directories.setdefault(directory, []).append(entry)
+
+    unsupported_owner_directories = [
+        {
+            "owner_code": directory.split("_", 1)[0],
+            "owner_directory": directory,
+            "owner_key": None,
+            "owner_path": root_prefix + directory,
+            "status": "OUTSIDE_TASK2_REGISTER_NO_OWNER_KEY_INFERRED",
+            "source_files": [
+                {
+                    "path": entry.path,
+                    "blob_sha": entry.object_sha,
+                    "file_mode": entry.mode,
+                    "object_type": entry.object_type,
+                }
+                for entry in sorted(
+                    directory_entries,
+                    key=lambda value: value.path.casefold(),
+                )
+            ],
+        }
+        for directory, directory_entries in sorted(
+            unsupported_directories.items(),
+            key=lambda pair: pair[0].casefold(),
+        )
+    ]
+
+    unresolved.sort(key=lambda item: (
+        str(item.get("owner_code", "")).casefold(),
+        str(item.get("reason", "")).casefold(),
+        str(item.get("path", "")).casefold(),
+    ))
     return {
         "status": "COMPLETE" if not unresolved else "PARTIAL",
         "source": "EXISTING_ACRL_OWNER_DIRECTORIES_AND_ENTRYPOINT_REGISTRIES",
         "owner_root": ACRL_ROOT_RELATIVE_PATH,
-        "required_owner_codes": sorted({item[0] for item in _REQUIRED_ACRL_OWNER_SPECS}),
+        "required_owner_codes": sorted({
+            item[0] for item in _REQUIRED_ACRL_OWNER_SPECS
+        }),
         "owner_record_count": len(owners),
         "owners": owners,
-        "unresolved": sorted(
-            unresolved,
-            key=lambda item: (
-                str(item.get("owner_code", "")).casefold(),
-                str(item.get("reason", "")).casefold(),
-                str(item.get("path", "")).casefold(),
-            ),
-        ),
+        "unsupported_owner_directories": unsupported_owner_directories,
+        "unresolved": unresolved,
         "no_owner_or_registry_was_created": True,
+        "no_inferred_owner_key_for_unregistered_directory": True,
     }
 
 
@@ -1219,10 +1546,14 @@ def _t16_owner_integration(
         path = T16_ROOT_RELATIVE_PATH + "/" + suffix
         entry = tree_by_path.get(path)
         if entry is not None:
+            # Fail closed if a T16 owner module in the worktree no longer
+            # matches the exact tracked Git object used as the architecture baseline.
+            _read_verified_tracked_bytes(root, entry)
             component_entries[name] = entry
             components.append({
                 "component": name, "path": entry.path, "blob_sha": entry.object_sha,
                 "file_mode": entry.mode, "object_type": entry.object_type, "role": role,
+                "evidence": "EXACT_TRACKED_GIT_BLOB_SHA_VERIFIED",
             })
 
     owner_records = acrl_owners.get("owners", []) if isinstance(acrl_owners, Mapping) else []
@@ -1440,15 +1771,139 @@ def _t16_owner_integration(
     if not compatible_contracts and contract_graph["failures"]:
         contract_graph["status"] = "INVALID_OR_UNAVAILABLE"
 
+    # Build the ACRL-only dependency view by filtering the existing T16
+    # static-import records. This does not launch a second topology scan.
+    owner_nodes_by_path: dict[str, dict[str, Any]] = {}
+    owner_binding_by_source: dict[str, tuple[str, str]] = {}
+    owner_extensions = {
+        ".py", ".pyi", ".ts", ".tsx", ".js", ".jsx",
+        ".mjs", ".cjs", ".css", ".scss", ".sass", ".less",
+    }
+    for owner in owner_records:
+        for source in owner.get("source_files", []):
+            source_path = source.get("path")
+            entry = tree_by_path.get(source_path) if isinstance(source_path, str) else None
+            if (
+                entry is None
+                or entry.object_type != "blob"
+                or entry.is_symlink
+                or entry.is_submodule
+                or _is_sensitive_path(source_path)
+                or PurePosixPath(source_path).suffix.casefold() not in owner_extensions
+            ):
+                continue
+            owner_nodes_by_path[source_path] = {
+                "path": source_path,
+                "blob_sha": entry.object_sha,
+                "file_mode": entry.mode,
+                "owner_code": owner.get("owner_code"),
+                "owner_key": owner.get("owner_key"),
+                "owner_directory": owner.get("owner_directory"),
+            }
+            owner_binding_by_source[source_path] = (
+                str(owner.get("owner_code", "UNKNOWN")),
+                str(owner.get("owner_key", "")),
+            )
+
+    owner_edges: list[dict[str, Any]] = []
+    for item in imports:
+        source_path = item.get("source_path")
+        binding = (
+            owner_binding_by_source.get(source_path)
+            if isinstance(source_path, str)
+            else None
+        )
+        if binding is None:
+            continue
+        source_entry = tree_by_path.get(source_path)
+        if (
+            source_entry is None
+            or source_entry.object_type != "blob"
+            or source_entry.is_symlink
+            or source_entry.is_submodule
+        ):
+            continue
+        target_path = item.get("resolved_path")
+        target_entry = (
+            tree_by_path.get(target_path)
+            if isinstance(target_path, str)
+            else None
+        )
+        target_is_regular = (
+            target_entry is not None
+            and target_entry.object_type == "blob"
+            and not target_entry.is_symlink
+            and not target_entry.is_submodule
+        )
+        owner_edges.append({
+            "owner_code": binding[0],
+            "owner_key": binding[1],
+            "source_path": source_path,
+            "source_blob_sha": source_entry.object_sha,
+            "imported_name": item.get("imported_name"),
+            "import_kind": item.get("import_kind"),
+            "line_number": item.get("line_number"),
+            "target_path": target_path,
+            "target_blob_sha": target_entry.object_sha if target_is_regular else None,
+            "target_evidence": (
+                "TRACKED_LOCAL_TARGET_SHA_VERIFIED"
+                if target_is_regular
+                else "RESOLVED_TARGET_NOT_A_TRACKED_REGULAR_FILE"
+                if isinstance(target_path, str)
+                else "SYMBOLIC_OR_EXTERNAL_TARGET_NO_LOCAL_BLOB_CLAIM"
+            ),
+            "resolution": item.get("resolution"),
+            "confidence": item.get("confidence"),
+        })
+    owner_edges.sort(key=lambda item: (
+        str(item["source_path"]).casefold(),
+        int(item["line_number"] or 0),
+        str(item["import_kind"]),
+        str(item["imported_name"]),
+    ))
+    owner_graph_payload = {
+        "nodes": [
+            owner_nodes_by_path[path]
+            for path in sorted(owner_nodes_by_path, key=str.casefold)
+        ],
+        "edges": owner_edges,
+    }
+    dependency_graph["acrl_owner_subgraph"] = {
+        "status": "AVAILABLE",
+        "node_count": len(owner_nodes_by_path),
+        "edge_count": len(owner_edges),
+        **owner_graph_payload,
+        "fingerprint": hashlib.sha256(json.dumps(
+            owner_graph_payload,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")).hexdigest(),
+        "evidence_policy": (
+            "FILTER_EXISTING_T16_IMPORT_EVIDENCE; SOURCE_BLOB_SHA_REQUIRED; "
+            "TARGET_BLOB_SHA_ONLY_WHEN_EXACT_TRACKED_REGULAR_FILE"
+        ),
+        "second_repository_topology_scan_performed": False,
+    }
+
+    missing_components = sorted(
+        {name for name, _, _ in T16_COMPONENT_SPECS}.difference(component_entries),
+        key=str.casefold,
+    )
+
     return {
         "owner": "EXISTING_ACRL_T16",
         "status": "AVAILABLE" if (
             dependency_graph["status"] == "AVAILABLE"
             and symbol_intelligence["status"] == "AVAILABLE"
             and contract_graph["status"] in {"AVAILABLE", "NO_COMPATIBLE_MICROMODULE_CONTRACTS"}
+            and not missing_components
         ) else "PARTIAL",
-        "components": components, "dependency_graph": dependency_graph,
-        "symbol_intelligence": symbol_intelligence, "contract_graph": contract_graph,
+        "components": components,
+        "missing_components": missing_components,
+        "dependency_graph": dependency_graph,
+        "symbol_intelligence": symbol_intelligence,
+        "contract_graph": contract_graph,
         "second_repository_topology_scan_performed": False,
         "symbol_snapshot_policy": "REUSE_T16_SINGLE_FILE_SYMBOL_EXTRACTOR; DO_NOT_CALL_FULL_REPOSITORY_SYMBOL_SNAPSHOT",
         "no_duplicate_t16_engine_created": True,
@@ -1714,6 +2169,171 @@ def validate_atlas(atlas: Mapping[str, Any]) -> None:
     if coverage.get("all_repository_code_semantics_proven") is not False:
         raise AtlasGenerationError("Atlas must not claim complete repository semantic coverage.")
 
+    architecture = atlas.get("architecture")
+    inventory_by_path = {item["path"]: item for item in entries}
+    entrypoint_blob_sha = baseline.get("entrypoint_blob_sha")
+    if isinstance(architecture, Mapping):
+        acrl = architecture.get("acrl_owner_integration")
+        if acrl is not None:
+            if not isinstance(acrl, Mapping):
+                raise AtlasGenerationError("ACRL owner integration is malformed.")
+            owners = acrl.get("owners")
+            if not isinstance(owners, list) or acrl.get("owner_record_count") != len(owners):
+                raise AtlasGenerationError("ACRL owner record count is inconsistent.")
+            owner_paths: set[str] = set()
+            owner_keys: set[str] = set()
+            for owner in owners:
+                if not isinstance(owner, Mapping):
+                    raise AtlasGenerationError("ACRL owner evidence contains a non-object record.")
+                owner_path = owner.get("owner_path")
+                owner_key = owner.get("owner_key")
+                if not isinstance(owner_path, str) or _safe_repo_path(owner_path) != owner_path:
+                    raise AtlasGenerationError("ACRL owner path is unsafe.")
+                if owner_path in owner_paths or owner_key in owner_keys:
+                    raise AtlasGenerationError("Duplicate ACRL owner directory or owner key.")
+                owner_paths.add(owner_path)
+                owner_keys.add(owner_key)
+                source_files = owner.get("source_files")
+                if not isinstance(source_files, list) or owner.get("source_file_count") != len(source_files):
+                    raise AtlasGenerationError("ACRL owner source-file count is inconsistent.")
+                for source_file in source_files:
+                    if (
+                        not isinstance(source_file, Mapping)
+                        or not isinstance(source_file.get("path"), str)
+                        or not SHA_RE.fullmatch(str(source_file.get("blob_sha", "")))
+                    ):
+                        raise AtlasGenerationError("ACRL owner source file lacks exact Git blob identity.")
+                    tracked = inventory_by_path.get(source_file["path"])
+                    if (
+                        tracked is None
+                        or tracked.get("object_sha") != source_file["blob_sha"]
+                        or not source_file["path"].startswith(owner_path + "/")
+                    ):
+                        raise AtlasGenerationError("ACRL owner source-file evidence does not match inventory.")
+                contracts = owner.get("contracts")
+                if not isinstance(contracts, list) or owner.get("contract_count") != len(contracts):
+                    raise AtlasGenerationError("ACRL owner contract count is inconsistent.")
+                for contract in contracts:
+                    if (
+                        not isinstance(contract, Mapping)
+                        or not isinstance(contract.get("path"), str)
+                        or not SHA_RE.fullmatch(str(contract.get("blob_sha", "")))
+                    ):
+                        raise AtlasGenerationError("ACRL contract evidence lacks exact Git blob identity.")
+                    tracked = inventory_by_path.get(contract["path"])
+                    if tracked is None or tracked.get("object_sha") != contract["blob_sha"]:
+                        raise AtlasGenerationError("ACRL contract evidence does not match inventory.")
+                registration = owner.get("entrypoint_document_registry", {})
+                if isinstance(registration, Mapping):
+                    provenance = registration.get("source_provenance")
+                    if registration.get("status") == "REGISTERED_AND_PATH_MATCHES":
+                        if (
+                            not isinstance(provenance, Mapping)
+                            or provenance.get("source_path") != ENTRYPOINT_RELATIVE_PATH
+                            or provenance.get("source_blob_sha") != entrypoint_blob_sha
+                        ):
+                            raise AtlasGenerationError("ACRL document registration lacks exact EntryPoint provenance.")
+                    target_path = registration.get("registered_path")
+                    target_sha = registration.get("registered_target_blob_sha")
+                    if target_sha is not None and (
+                        target_path not in inventory_by_path
+                        or inventory_by_path[target_path].get("object_sha") != target_sha
+                    ):
+                        raise AtlasGenerationError("ACRL registry target SHA does not match inventory.")
+                route_state = owner.get("acrl_owner_routing", {})
+                if isinstance(route_state, Mapping):
+                    for route in route_state.get("routes", []):
+                        if isinstance(route, Mapping) and route.get("provenance_status") == "VERIFIED":
+                            provenance = route.get("source_provenance")
+                            if (
+                                not isinstance(provenance, Mapping)
+                                or provenance.get("source_path") != ENTRYPOINT_RELATIVE_PATH
+                                or provenance.get("source_blob_sha") != entrypoint_blob_sha
+                            ):
+                                raise AtlasGenerationError("ACRL route claims invalid EntryPoint provenance.")
+            t14_directories = {
+                owner.get("owner_directory")
+                for owner in owners
+                if isinstance(owner, Mapping) and owner.get("owner_code") == "T14"
+            }
+            if t14_directories != {
+                "T14_Repository_Intelligence_Context",
+                "T14_Full_Regression",
+            }:
+                raise AtlasGenerationError("T14 Context and T14 Full Regression must remain separate owners.")
+            if (
+                acrl.get("no_owner_or_registry_was_created") is not True
+                or acrl.get("no_inferred_owner_key_for_unregistered_directory") is not True
+            ):
+                raise AtlasGenerationError("ACRL discovery must never create owners or guess owner keys.")
+
+        t16 = architecture.get("t16_owner_integration")
+        if t16 is not None:
+            if not isinstance(t16, Mapping) or t16.get("owner") != "EXISTING_ACRL_T16":
+                raise AtlasGenerationError("T16 integration does not use the existing T16 owner.")
+            if (
+                t16.get("second_repository_topology_scan_performed") is not False
+                or t16.get("no_duplicate_t16_engine_created") is not True
+                or t16.get("no_full_repository_dependency_or_symbol_scan_invoked") is not True
+            ):
+                raise AtlasGenerationError("T16 integration violates the existing single-owner boundary.")
+            for component in t16.get("components", []):
+                if not isinstance(component, Mapping) or not SHA_RE.fullmatch(str(component.get("blob_sha", ""))):
+                    raise AtlasGenerationError("T16 component lacks exact tracked blob SHA.")
+                tracked = inventory_by_path.get(component.get("path"))
+                if tracked is None or tracked.get("object_sha") != component.get("blob_sha"):
+                    raise AtlasGenerationError("T16 component SHA does not match exact inventory.")
+            dependency = t16.get("dependency_graph", {})
+            subgraph = dependency.get("acrl_owner_subgraph") if isinstance(dependency, Mapping) else None
+            if not isinstance(subgraph, Mapping):
+                raise AtlasGenerationError("T16 ACRL dependency subgraph is missing.")
+            nodes, edges = subgraph.get("nodes"), subgraph.get("edges")
+            if (
+                not isinstance(nodes, list)
+                or not isinstance(edges, list)
+                or subgraph.get("node_count") != len(nodes)
+                or subgraph.get("edge_count") != len(edges)
+            ):
+                raise AtlasGenerationError("T16 ACRL subgraph counts are inconsistent.")
+            node_shas: dict[str, str] = {}
+            for node in nodes:
+                if (
+                    not isinstance(node, Mapping)
+                    or not isinstance(node.get("path"), str)
+                    or not SHA_RE.fullmatch(str(node.get("blob_sha", "")))
+                ):
+                    raise AtlasGenerationError("T16 ACRL graph node lacks exact source SHA.")
+                tracked = inventory_by_path.get(node["path"])
+                if tracked is None or tracked.get("object_sha") != node["blob_sha"]:
+                    raise AtlasGenerationError("T16 ACRL graph node does not match repository inventory.")
+                node_shas[node["path"]] = node["blob_sha"]
+            for edge in edges:
+                if (
+                    not isinstance(edge, Mapping)
+                    or edge.get("source_path") not in node_shas
+                    or edge.get("source_blob_sha") != node_shas.get(edge.get("source_path"))
+                ):
+                    raise AtlasGenerationError("T16 ACRL graph edge source provenance is inconsistent.")
+                target_path = edge.get("target_path")
+                target_sha = edge.get("target_blob_sha")
+                if target_sha is not None and (
+                    target_path not in inventory_by_path
+                    or inventory_by_path[target_path].get("object_sha") != target_sha
+                ):
+                    raise AtlasGenerationError("T16 ACRL graph edge target SHA does not match inventory.")
+            graph_payload = {"nodes": nodes, "edges": edges}
+            expected_fingerprint = hashlib.sha256(json.dumps(
+                graph_payload,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            ).encode("utf-8")).hexdigest()
+            if (
+                subgraph.get("fingerprint") != expected_fingerprint
+                or subgraph.get("second_repository_topology_scan_performed") is not False
+            ):
+                raise AtlasGenerationError("T16 ACRL subgraph fingerprint or single-scan boundary is invalid.")
+
     integrity = atlas.get("integrity")
     if not isinstance(integrity, Mapping) or integrity.get("algorithm") != "sha256":
         raise AtlasGenerationError("Atlas integrity algorithm is invalid.")
@@ -1831,6 +2451,14 @@ def build_atlas(root: Path, *, require_t16: bool = True,
             "documentation_reference_edges": len(documentation_refs),
             "workflow_files": len(workflow_records),
             "test_files": len(indexes["tests"]),
+            "acrl_required_owner_record_count": acrl_integration["owner_record_count"],
+            "acrl_owner_integration_status": acrl_integration["status"],
+            "acrl_unresolved_owner_finding_count": len(acrl_integration["unresolved"]),
+            "acrl_unregistered_directory_count": len(acrl_integration["unsupported_owner_directories"]),
+            "t16_component_count": len(t16_owner_integration["components"]),
+            "t16_missing_component_count": len(t16_owner_integration["missing_components"]),
+            "t16_acrl_dependency_node_count": t16_owner_integration["dependency_graph"]["acrl_owner_subgraph"]["node_count"],
+            "t16_acrl_dependency_edge_count": t16_owner_integration["dependency_graph"]["acrl_owner_subgraph"]["edge_count"],
             "semantic_coverage": "PARTIAL_BY_DESIGN",
             "runtime_relationships_proven": False,
             "all_repository_code_semantics_proven": False,
@@ -1899,6 +2527,12 @@ def build_atlas(root: Path, *, require_t16: bool = True,
             "T16 dependency relationships reuse the existing single discovery snapshot and static import records.",
             "T16 symbol intelligence uses only the existing per-file AST extractor; the full repository symbol snapshot is not invoked.",
             "Only contracts matching the complete T16 MicroModuleContract field shape enter that graph; incompatible ACRL contracts remain explicit unsupported records.",
+            "ACRL owner registration accepts exact owner-directory or tracked descendant paths; T07 file-level registration is reconciled to its containing owner directory.",
+            "Verified ACRL document and routing bindings retain EntryPoint source path, blob SHA and line provenance.",
+            "Unregistered ACRL Txx directories remain unmapped; no owner key is guessed from a directory name.",
+            "The ACRL dependency subgraph filters the existing T16 static-import records and does not trigger a second repository topology scan.",
+            "Every imported T16 component is verified against its exact tracked Git blob SHA before use.",
+            "EntryPoint static AST extraction uses bounded source-byte, AST-node and nesting-depth budgets.",
 
             "Unsupported or unresolved EntryPoint registry expressions are never executed; they are omitted only at the affected key and retained in architecture.registry_extraction with exact source provenance.",
             "state.json values and current task position are not duplicated; fetch live state.json separately for every task decision.",
