@@ -297,8 +297,7 @@ def _path_category(entry: GitEntry) -> str:
         return "SENSITIVE_OR_SECRET_MATERIAL"
     if "node_modules" in parts or "vendor" in parts or "third_party" in parts:
         return "VENDOR"
-    if any(part in {"dist", "build", "coverage", "generated", "__pycache__"} for part in parts):
-            return "GENERATED_OR_BUILD_OUTPUT"
+           return "GENERATED_OR_BUILD_OUTPUT"
     if TEST_NAME_RE.match(name.rsplit(".", 1)[0]) or "tests" in parts or "test" in parts:
         return "TEST"
     if suffix in {".md", ".rst", ".txt", ".adoc"}:
@@ -598,7 +597,7 @@ def _load_entrypoint_literals(
                     continue
 
                 child_path = key_path + [key]
-                value = evaluate_static_node(
+                 value = evaluate_static_node(
                     value_node,
                     registry_name=registry_name,
                     key_path=child_path,
@@ -898,136 +897,7 @@ def _load_t16(root: Path, required: bool) -> tuple[Any | None, dict[str, Any]]:
         "metadata": metadata,
         "modules": module_records,
         "excluded_paths": list(snapshot.excluded_paths),
-    }, {
-        "status": "AVAILABLE",
-        "snapshot_count": len(snapshot.files),
-        "module_count": len(snapshot.modules),
-    }
-
-
-def _safe_relative_import_path(value: str) -> str | None:
-    if not isinstance(value, str) or not value.strip():
-        return None
-    try:
-        path = _safe_repo_path(value)
-    except AtlasGenerationError:
-        return None
-    return path
-
-
-def _git_blob_sha(raw: bytes) -> str:
-    return hashlib.sha1(
-        f"blob {len(raw)}\0".encode("ascii") + raw
-    ).hexdigest()
-
-
-def _git_blob_bytes(root: Path, sha: str) -> bytes:
-    if not SHA_RE.fullmatch(sha):
-        raise AtlasGenerationError("Refusing to read a blob with an invalid SHA.")
-    return _run_git_bytes(root, "cat-file", "blob", sha)
-
-
-def _entry_by_path(entries: Iterable[GitEntry]) -> dict[str, GitEntry]:
-    result: dict[str, GitEntry] = {}
-    for entry in entries:
-        if entry.path in result:
-            raise AtlasGenerationError(
-                f"Duplicate tracked path while building indexes: {entry.path!r}"
-            )
-        result[entry.path] = entry
-    return result
-
-
-def _tracked_file_text(
-    root: Path,
-    entry: GitEntry,
-    *,
-    max_bytes: int = 2_000_000,
-) -> str | None:
-    if entry.object_type != "blob" or entry.is_symlink or entry.is_submodule:
-        return None
-    if entry.size_bytes is None or entry.size_bytes > max_bytes:
-        return None
-    raw = _git_blob_bytes(root, entry.object_sha)
-    if _git_blob_sha(raw) != entry.object_sha:
-        raise AtlasGenerationError(
-            f"Git blob failed SHA verification: {entry.path}"
-        )
-    try:
-        return raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        return None
-
-
-def _document_reference_index(
-    root: Path,
-    entries: list[GitEntry],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Extract exact backtick paths from tracked documentation files."""
-    known = {entry.path for entry in entries}
-    references: list[dict[str, Any]] = []
-    skipped: list[dict[str, Any]] = []
-    for entry in entries:
-        if _path_category(entry) != "DOCUMENTATION" or _is_sensitive_path(entry.path):
-            continue
-        text = _tracked_file_text(root, entry, max_bytes=1_000_000)
-        if text is None:
-            continue
-        for match in PATH_IN_CODE_RE.finditer(text):
-            candidate = match.group(1).strip().strip("/")
-            if candidate in known and candidate != entry.path:
-                references.append({
-                    "source_path": entry.path,
-                    "target_path": candidate,
-                    "evidence": "EXACT_BACKTICK_PATH",
-                })
-            elif "/" in candidate and not candidate.startswith(("http://", "https://")):
-                skipped.append({
-                    "source_path": entry.path,
-                    "candidate": candidate[:240],
-                    "reason": "NOT_AN_EXACT_TRACKED_PATH",
-                })
-    references.sort(key=lambda item: (item["source_path"], item["target_path"]))
-    skipped.sort(key=lambda item: (item["source_path"], item["candidate"]))
-    return references, skipped
-
-
-def _workflow_reference_index(
-    root: Path,
-    entries: list[GitEntry],
-) -> list[dict[str, Any]]:
-    """Record exact reusable workflow/action references from tracked YAML."""
-    known = {entry.path for entry in entries}
-    results: list[dict[str, Any]] = []
-    patterns = (
-        re.compile(r"uses:\s*\./([A-Za-z0-9_./@-]+)"),
-        re.compile(r"uses:\s*\.github/(actions|workflows)/([A-Za-z0-9_./@-]+)"),
-    )
-    for entry in entries:
-        if not entry.path.startswith(".github/workflows/") or entry.size_bytes is None:
-            continue
-        text = _tracked_file_text(root, entry, max_bytes=1_000_000)
-        if text is None:
-            continue
-        for line_number, line in enumerate(text.splitlines(), start=1):
-            for pattern in patterns:
-                match = pattern.search(line)
-                if not match:
-                    continue
-                raw = match.group(1) if len(match.groups()) == 1 else match.group(0).split("uses:", 1)[1].strip()
-                raw = raw.split("@", 1)[0].strip()
-                path = raw if raw.startswith(".github/") else ".github/" + raw.removeprefix("./")
-                path = path.lstrip("/")
-                if path in known:
-                    results.append({
-                        "workflow_path": entry.path,
-                        "line": line_number,
-                        "target_path": path,
-                        "evidence": "EXACT_LOCAL_REUSABLE_WORKFLOW_REFERENCE",
-                    })
-    results.sort(key=lambda item: (item["workflow_path"], item["line"], item["target_path"]))
-    return results
-            "fingerprint": str(snapshot.fingerprint),
+         "fingerprint": str(snapshot.fingerprint),
     }, {
         "status": "AVAILABLE",
         "schema_version": str(snapshot.schema_version),
@@ -1633,7 +1503,6 @@ def _acrl_owner_records(
                     "blob_sha": entry.object_sha,
                     "file_mode": entry.mode,
                     "object_type": entry.object_type,
-                }
                 for entry in sorted(
                     directory_entries,
                     key=lambda value: value.path.casefold(),
@@ -2527,14 +2396,14 @@ def build_atlas(root: Path, *, require_t16: bool = True,
         raise AtlasGenerationError("The Atlas JSON Schema is missing from the tracked Git tree.")
     try:
         schema_payload = json.loads((root / SCHEMA_RELATIVE_PATH).read_text(encoding="utf-8"))
-       except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise AtlasGenerationError("The Atlas JSON Schema cannot be read as valid JSON.") from exc
     validate_schema_contract(schema_payload)
 
     tracked_count = len(entries)
     t16_classified = len(t16_snapshot.get("metadata", {})) if t16_snapshot else 0
     t16_modules = t16_snapshot.get("modules", []) if t16_snapshot else []
-    parse_invalid = [item["path"] for item in t16_modules if not item["parse_valid"]]
+        parse_invalid = [item["path"] for item in t16_modules if not item["parse_valid"]]
     inventory_complete = len(inventory) == tracked_count and len({x["path"] for x in inventory}) == tracked_count
     if not inventory_complete:
         raise AtlasGenerationError("Git tracked inventory coverage failed exact-set integrity check.")
@@ -2730,10 +2599,7 @@ def main(argv: list[str] | None = None) -> int:
         "output": str(args.output),
     }, indent=2))
     return 0
-
-
 if __name__ == "__main__":
-    raise SystemExit(main())     
+    raise SystemExit(main())                
+if any(part in {"dist", "build", "coverage", "generated", "__pycache__"} for part in parts):
     
-            
-                
