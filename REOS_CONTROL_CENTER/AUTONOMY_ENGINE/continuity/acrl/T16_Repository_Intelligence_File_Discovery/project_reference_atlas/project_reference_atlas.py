@@ -1,4 +1,3 @@
-
 """Generate a provenance-bound HOMIO / REOS technical reference atlas.
 
 This module reuses ACRL T16 for repository classification and static source
@@ -465,6 +464,8 @@ def _load_entrypoint_literals(
 
         if isinstance(node, ast.Dict):
             result: dict[str, Any] = {}
+            failure_count_before = len(failures)
+
             for key_node, value_node in zip(node.keys, node.values):
                 if key_node is None:
                     record_unresolved(
@@ -514,6 +515,13 @@ def _load_entrypoint_literals(
                     "source_path": ENTRYPOINT_RELATIVE_PATH,
                     "source_blob_sha": source_blob_sha,
                 })
+
+            # Keep genuinely empty literal dictionaries, such as an empty
+            # optional routing table. But when every child failed resolution,
+            # propagate the sentinel so a parent cannot publish an empty
+            # dictionary as a successfully extracted registry owner.
+            if not result and len(failures) > failure_count_before:
+                return _STATIC_UNRESOLVED
             return result
 
         if isinstance(node, (ast.List, ast.Tuple)):
@@ -956,14 +964,18 @@ def _entrypoint_owner_records(literals: Mapping[str, Any]) -> list[dict[str, Any
                 continue
 
             owner_path = value.get("path")
-            if isinstance(owner_path, str):
-                previous_owner = seen_paths.get(owner_path)
-                if previous_owner is not None:
-                    raise AtlasGenerationError(
-                        "Duplicate document registry owner path "
-                        f"{owner_path!r}: {previous_owner!r} and {str(key)!r}."
-                    )
-                seen_paths[owner_path] = str(key)
+            if not isinstance(owner_path, str) or not owner_path.strip():
+                # A pathless or dynamically-derived registry fragment is not
+                # sufficient evidence to publish a document owner.
+                continue
+
+            previous_owner = seen_paths.get(owner_path)
+            if previous_owner is not None:
+                raise AtlasGenerationError(
+                    "Duplicate document registry owner path "
+                    f"{owner_path!r}: {previous_owner!r} and {str(key)!r}."
+                )
+            seen_paths[owner_path] = str(key)
 
             source_record = resolved_by_key.get(str(key))
             if (
