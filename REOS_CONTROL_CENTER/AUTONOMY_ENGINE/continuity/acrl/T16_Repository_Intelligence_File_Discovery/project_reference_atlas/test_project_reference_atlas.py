@@ -567,3 +567,319 @@ ACRL_OWNER_ROUTING = {}
 
             with self.assertRaises(atlas.AtlasGenerationError):
                 atlas._entrypoint_owner_records(literals)
+
+
+class ACRLOwnerAndT16IntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.repository_root = HERE.parents[5]
+        root_text = str(cls.repository_root)
+        if root_text not in sys.path:
+            sys.path.insert(0, root_text)
+        cls.entries = atlas._git_entries(cls.repository_root)
+        cls.entrypoint_entry = next(
+            item for item in cls.entries
+            if item.path == atlas.ENTRYPOINT_RELATIVE_PATH
+        )
+        cls.literals = atlas._load_entrypoint_literals(
+            cls.repository_root,
+            source_blob_sha=cls.entrypoint_entry.object_sha,
+        )
+
+    def test_required_acrl_owners_are_discovered_with_exact_tree_evidence(self):
+        integration = atlas._acrl_owner_records(
+            self.repository_root, self.entries, self.literals
+        )
+        expected_codes = {
+            "T02", "T05", "T07", "T09", "T10", "T14", "T16", "T17",
+            "T19", "T20", "T21", "T23", "T24", "T25", "T28", "T29", "T30",
+        }
+        self.assertEqual(set(integration["required_owner_codes"]), expected_codes)
+        self.assertEqual(
+            {item["owner_code"] for item in integration["owners"]},
+            expected_codes,
+        )
+
+        tree_by_path = {item.path: item for item in self.entries}
+        for owner in integration["owners"]:
+            evidence = owner["directory_evidence"]
+            self.assertIn(evidence["path"], tree_by_path)
+            self.assertEqual(
+                evidence["blob_sha"], tree_by_path[evidence["path"]].object_sha
+            )
+            for contract in owner["contracts"]:
+                self.assertIn(contract["path"], tree_by_path)
+                self.assertEqual(
+                    contract["blob_sha"], tree_by_path[contract["path"]].object_sha
+                )
+                self.assertIn(
+                    contract["contract_format"],
+                    {
+                        "T16_MICROMODULE_CONTRACT",
+                        "ACRL_MODULE_CONTRACT",
+                        "ACRL_SYSTEM_CONTRACT",
+                        "UNKNOWN",
+                    },
+                )
+
+    def test_t14_context_and_full_regression_remain_distinct_owners(self):
+        integration = atlas._acrl_owner_records(
+            self.repository_root, self.entries, self.literals
+        )
+        t14 = [
+            item for item in integration["owners"]
+            if item["owner_code"] == "T14"
+        ]
+        by_directory = {item["owner_directory"]: item for item in t14}
+        self.assertEqual(
+            set(by_directory),
+            {
+                "T14_Repository_Intelligence_Context",
+                "T14_Full_Regression",
+            },
+        )
+        self.assertEqual(
+            by_directory["T14_Repository_Intelligence_Context"]["owner_key"],
+            "acrl_t14",
+        )
+        self.assertEqual(
+            by_directory["T14_Full_Regression"]["owner_key"],
+            "acrl_t14_full_regression",
+        )
+        self.assertNotEqual(
+            by_directory["T14_Repository_Intelligence_Context"]["owner_path"],
+            by_directory["T14_Full_Regression"]["owner_path"],
+        )
+
+    def test_missing_entrypoint_registration_and_routing_are_explicit(self):
+        integration = atlas._acrl_owner_records(
+            self.repository_root, self.entries, self.literals
+        )
+        by_owner = {
+            (item["owner_code"], item["owner_directory"]): item
+            for item in integration["owners"]
+        }
+        for code, directory in (
+            ("T02", "T02_Architecture_Lock"),
+            ("T05", "T05_Dependency_Authority_Map"),
+            ("T10", "T10_Drift_Detection"),
+        ):
+            owner = by_owner[(code, directory)]
+            self.assertEqual(
+                owner["entrypoint_document_registry"]["status"],
+                "NOT_REGISTERED",
+            )
+            self.assertIsNone(
+                owner["entrypoint_document_registry"]["source_provenance"]
+            )
+
+        t02 = by_owner[("T02", "T02_Architecture_Lock")]
+        self.assertEqual(t02["acrl_owner_routing"]["status"], "NOT_ROUTED")
+        reasons = {item["reason"] for item in integration["unresolved"]}
+        self.assertIn("ENTRYPOINT_DOCUMENT_REGISTRY_NOT_REGISTERED", reasons)
+        self.assertIn("ACRL_OWNER_ROUTING_NOT_REGISTERED", reasons)
+
+    def test_inventory_owner_resolution_does_not_merge_the_two_t14_directories(self):
+        context_path = (
+            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+            "T14_Repository_Intelligence_Context/repository_context.py"
+        )
+        regression_path = (
+            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+            "T14_Full_Regression/regression_identity.py"
+        )
+        context_owner = atlas._infer_owner(context_path, {})
+        regression_owner = atlas._infer_owner(regression_path, {})
+        self.assertEqual(context_owner["owner_key"], "acrl_t14")
+        self.assertEqual(
+            regression_owner["owner_key"], "acrl_t14_full_regression"
+        )
+        self.assertNotEqual(context_owner["owner_path"], regression_owner["owner_path"])
+
+    def test_t16_owners_are_reused_without_a_second_repository_scan(self):
+        integration = atlas._acrl_owner_records(
+            self.repository_root, self.entries, self.literals
+        )
+        t16 = atlas._t16_owner_integration(
+            self.repository_root, self.entries, integration, []
+        )
+        tree_by_path = {item.path: item for item in self.entries}
+        self.assertEqual(t16["owner"], "EXISTING_ACRL_T16")
+        self.assertFalse(t16["second_repository_topology_scan_performed"])
+        self.assertEqual(
+            t16["symbol_snapshot_policy"],
+            "REUSE_T16_SINGLE_FILE_SYMBOL_EXTRACTOR; "
+            "DO_NOT_CALL_FULL_REPOSITORY_SYMBOL_SNAPSHOT",
+        )
+        for component in t16["components"]:
+            self.assertIn(component["path"], tree_by_path)
+            self.assertEqual(
+                component["blob_sha"], tree_by_path[component["path"]].object_sha
+            )
+
+        self.assertIn(t16["dependency_graph"]["status"], {"AVAILABLE", "PARTIAL"})
+        self.assertIn(
+            t16["symbol_intelligence"]["status"], {"AVAILABLE", "PARTIAL"}
+        )
+        self.assertGreater(t16["symbol_intelligence"]["source_file_count"], 0)
+        for symbol in t16["symbol_intelligence"]["records"]:
+            self.assertEqual(
+                symbol["source_blob_sha"],
+                tree_by_path[symbol["source_path"]].object_sha,
+            )
+        self.assertIn(
+            t16["contract_graph"]["status"],
+            {
+                "AVAILABLE",
+                "PARTIAL",
+                "NO_COMPATIBLE_MICROMODULE_CONTRACTS",
+                "INVALID_OR_UNAVAILABLE",
+            },
+        )
+        for contract in t16["contract_graph"]["unsupported_contracts"]:
+            self.assertEqual(
+                contract["blob_sha"], tree_by_path[contract["path"]].object_sha
+            )
+
+
+class EndToEndAtlasTests(unittest.TestCase):
+    def _write(self, root: Path, relative: str, content: str) -> None:
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+
+    def test_full_git_bound_atlas_builds_with_existing_t16_owner(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            package = (
+                "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+                "T16_Repository_Intelligence_File_Discovery"
+            )
+            for folder in (
+                "REOS_CONTROL_CENTER",
+                "REOS_CONTROL_CENTER/AUTONOMY_ENGINE",
+                "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity",
+                "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl",
+                package,
+                package + "/source_intelligence",
+            ):
+                self._write(root, folder + "/__init__.py", "")
+
+            self._write(
+                root,
+                package + "/repository_intelligence.py",
+                "from types import SimpleNamespace\n"
+                "class RepositoryIntelligenceEngine:\n"
+                "    def __init__(self, root): self.root = root\n"
+                "    def discover(self):\n"
+                "        return SimpleNamespace(schema_version='test', files=(), modules=(), excluded_paths=(), fingerprint='t16-test-snapshot')\n",
+            )
+            self._write(
+                root, package + "/source_intelligence/__init__.py", ""
+            )
+            self._write(
+                root,
+                package + "/source_intelligence/source_parser.py",
+                "def parse_imports(root, path): return ()\n",
+            )
+            self._write(
+                root,
+                package + "/source_intelligence/web_source_parser.py",
+                "def parse_web_imports(root, path): return ()\n",
+            )
+            self._write(
+                root,
+                "REOS_CONTROL_CENTER/data/state.json",
+                '{"meta":{"version":"test"}}\n',
+            )
+            self._write(
+                root,
+                "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py",
+                "ENTRYPOINT_RELATIVE_PATH = 'REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py'\n"
+                "DOCUMENT_REGISTRY = {'backend_master': {'path': 'REOS_CONTROL_CENTER/architecture/backend/plans/HOMIO_Backend_Structure', 'role': 'Master', 'authority': 'PLAN'}}\n"
+                "WORKSTREAM_ROUTING = {'BACKEND': {'master_reference': 'REOS_CONTROL_CENTER/architecture/backend/plans/HOMIO_Backend_Structure'}}\n"
+                "ACRL_OWNER_ROUTING = {'repository_discovery_and_snapshot': 'acrl_t16'}\n",
+            )
+            source_schema = HERE.parents[5] / atlas.SCHEMA_RELATIVE_PATH
+            self._write(
+                root,
+                atlas.SCHEMA_RELATIVE_PATH,
+                source_schema.read_text(encoding="utf-8"),
+            )
+            self._write(
+                root,
+                atlas.GENERATOR_RELATIVE_PATH,
+                Path(atlas.__file__).read_text(encoding="utf-8"),
+            )
+            self._write(
+                root,
+                "README.md",
+                "# Index\nSee `REOS_CONTROL_CENTER/data/state.json`.\n",
+            )
+            self._write(root, "module.py", "VALUE = 1\n")
+            self._write(root, ".gitignore", "__pycache__/\n*.pyc\n")
+            self._write(
+                root,
+                ".github/workflows/demo.yml",
+                "name: Demo\njobs:\n  verify:\n    runs-on: ubuntu-latest\n",
+            )
+
+            subprocess.run(
+                ["git", "init", "-b", "reos-development"],
+                cwd=root, check=True, capture_output=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Test Owner"],
+                cwd=root, check=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.email", "test@example.invalid"],
+                cwd=root, check=True,
+            )
+            subprocess.run(
+                [
+                    "git", "remote", "add", "origin",
+                    "https://github.com/prajaktaranjane80-sketch/Homio.git",
+                ],
+                cwd=root, check=True,
+            )
+            subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "commit", "-m", "test baseline"],
+                cwd=root, check=True, capture_output=True,
+            )
+
+            built = atlas.build_atlas(
+                root, require_t16=True, require_live_tip=False
+            )
+            atlas.validate_atlas(built)
+            self.assertTrue(built["coverage"]["inventory_complete"])
+            self.assertEqual(
+                built["coverage"]["tracked_entry_count"],
+                built["coverage"]["inventory_entry_count"],
+            )
+            self.assertEqual(built["status"], "CURRENT")
+            self.assertEqual(
+                built["source_baseline"]["source_branch"],
+                "reos-development",
+            )
+            self.assertEqual(
+                built["source_baseline"]["reference_branch"],
+                "reos-project-reference",
+            )
+            self.assertTrue(
+                any(
+                    item["target_path"] == "REOS_CONTROL_CENTER/data/state.json"
+                    for item in built["relationships"]["documentation_references"]
+                )
+            )
+            self.assertEqual(
+                built["architecture"]["ci_workflows"][0]["job_names"],
+                ["verify"],
+            )
+            self.assertTrue(built["integrity"]["sha256"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
+
