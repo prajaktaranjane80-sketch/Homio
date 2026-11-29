@@ -648,7 +648,7 @@ def _load_entrypoint_literals(
                 key_path=key_path,
                 failures=failures,
                 resolved=resolved,
-            )
+                            )
             index = evaluate_static_node(
                 node.slice,
                 registry_name=registry_name,
@@ -1039,14 +1039,34 @@ def _workflow_jobs(root: Path, entries: Iterable[GitEntry]) -> list[dict[str, An
                 record["job_parser"] = "UNREADABLE"
         result.append(record)
     return sorted(result, key=lambda item: item["path"].casefold())
-                isinstance(item, Mapping)
+
+
+def _git_blob_sha(raw: bytes) -> str:
+    """Return the canonical Git SHA-1 for a blob's exact byte content."""
+    return hashlib.sha1(f"blob {len(raw)}\0".encode("ascii") + raw).hexdigest()
+
+
+def _entry_registry_provenance(
+    literals: Mapping[str, Any],
+    registry_name: str,
+    key: str,
+) -> dict[str, Any] | None:
+    extraction = literals.get("extraction", {})
+    if not isinstance(extraction, Mapping):
+        return None
+
+    for item in extraction.get("resolved_entries", []):
+        if not (
+            isinstance(item, Mapping)
             and item.get("registry") == registry_name
             and item.get("key_path") == [key]
         ):
             continue
+
         source_path = item.get("source_path")
         source_blob_sha = item.get("source_blob_sha")
         source_line = item.get("source_line")
+
         if (
             source_path != ENTRYPOINT_RELATIVE_PATH
             or not isinstance(source_blob_sha, str)
@@ -1056,6 +1076,7 @@ def _workflow_jobs(root: Path, entries: Iterable[GitEntry]) -> list[dict[str, An
             or source_line < 1
         ):
             return None
+
         return {
             "source_path": source_path,
             "source_blob_sha": source_blob_sha,
@@ -1065,6 +1086,7 @@ def _workflow_jobs(root: Path, entries: Iterable[GitEntry]) -> list[dict[str, An
             "value_source_line": item.get("value_source_line"),
             "evidence": "SAFE_STATIC_AST_REGISTRY_EXTRACTION",
         }
+
     return None
 
 
@@ -1183,7 +1205,7 @@ def _acrl_owner_records(
                 "file_mode": evidence_entry.mode,
                 "object_type": evidence_entry.object_type,
                 "evidence": "TRACKED_DESCENDANT_PROVES_DIRECTORY_BOUNDARY",
-            }
+                            }
 
         source_files = [
             {
@@ -1798,7 +1820,7 @@ def _t16_owner_integration(
 
     owner_edges: list[dict[str, Any]] = []
     for item in imports:
-        source_path = item.get("source_path")
+                source_path = item.get("source_path")
         binding = (
             owner_binding_by_source.get(source_path)
             if isinstance(source_path, str)
@@ -2588,6 +2610,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-
-
