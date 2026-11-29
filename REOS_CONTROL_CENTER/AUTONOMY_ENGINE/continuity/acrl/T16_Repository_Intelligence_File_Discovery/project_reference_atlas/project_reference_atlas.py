@@ -1,3 +1,4 @@
+
 """Generate a provenance-bound HOMIO / REOS technical reference atlas.
 
 This module reuses ACRL T16 for repository classification and static source
@@ -7,7 +8,7 @@ scanner exclusions therefore cannot silently remove tracked files.
 The generator reads repository metadata and source text for static parsing only.
 It never imports or executes HOMIO business code, changes state.json, authorizes
 work, or writes to the source branch. Publication is owned by the GitHub Actions
-workflow, which writes the generated JSON to a separate reference branch.
+workflow.
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ import ast
 import hashlib
 import importlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -47,6 +49,13 @@ SENSITIVE_PARTS = {
 SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".secret"}
 TEST_NAME_RE = re.compile(r"(^test_.*|.*_test|.*\.test|.*\.spec)$", re.I)
 PATH_IN_CODE_RE = re.compile(r"`([^`\r\n]{2,240})`")
+
+_STATIC_UNRESOLVED = object()
+_STATIC_REGISTRIES = {
+    "DOCUMENT_REGISTRY": "document_registry",
+    "WORKSTREAM_ROUTING": "workstream_routing",
+    "ACRL_OWNER_ROUTING": "acrl_owner_routing",
+}
 
 
 class AtlasGenerationError(RuntimeError):
@@ -334,39 +343,400 @@ def _infer_owner(path: str, registry: Mapping[str, Any]) -> dict[str, str | None
     }
 
 
-def _load_entrypoint_literals(root: Path) -> dict[str, Any]:
+def _load_entrypoint_literals(
+    root: Path,
+    *,
+    source_blob_sha: str | None = None,
+) -> dict[str, Any]:
+    """Extract safe registry values without importing or executing EntryPoint.
+
+    Registry dictionaries are resolved per key. One unsupported dynamic value
+    therefore cannot erase unrelated literal entries. Only a bounded allowlist
+    of AST nodes is interpreted; calls, imports, attributes, comprehensions,
+    lambdas, and arbitrary expressions are never evaluated.
+    """
     path = root / ENTRYPOINT_RELATIVE_PATH
+    empty_registries = {
+        "document_registry": {},
+        "workstream_routing": {},
+        "acrl_owner_routing": {},
+    }
     if not path.is_file():
-        return {"document_registry": {}, "workstream_routing": {}, "acrl_owner_routing": {}}
+        return {
+            **empty_registries,
+            "extraction": {
+                "status": "MISSING",
+                "source_path": ENTRYPOINT_RELATIVE_PATH,
+                "source_blob_sha": None,
+                "registries": {},
+                "resolved_entries": [],
+                "unresolved": [],
+            },
+        }
+
     try:
-        source = path.read_text(encoding="utf-8-sig")
+        raw_source = path.read_bytes()
+        source = raw_source.decode("utf-8-sig")
         module = ast.parse(source, filename=str(path))
     except (OSError, UnicodeError, SyntaxError) as exc:
         raise AtlasGenerationError(
             "The existing AI_AGENT_ENTRYPOINT.py could not be parsed safely."
         ) from exc
-    wanted = {"DOCUMENT_REGISTRY", "WORKSTREAM_ROUTING", "ACRL_OWNER_ROUTING"}
-    found: dict[str, Any] = {}
+
+    actual_blob_sha = hashlib.sha1(
+        f"blob {len(raw_source)}\0".encode("ascii") + raw_source
+    ).hexdigest()
+    if source_blob_sha is not None and source_blob_sha != actual_blob_sha:
+        raise AtlasGenerationError(
+            "The on-disk AI_AGENT_ENTRYPOINT.py does not match its exact Git tree blob SHA."
+        )
+    source_blob_sha = actual_blob_sha
+    if not SHA_RE.fullmatch(source_blob_sha):
+        raise AtlasGenerationError("AI_AGENT_ENTRYPOINT.py has an invalid Git blob SHA.")
+
+    found = dict(empty_registries)
+    namespace: dict[str, Any] = {}
+    unresolved: list[dict[str, Any]] = []
+    resolved_entries: list[dict[str, Any]] = []
+
+    def record_unresolved(
+        target: list[dict[str, Any]],
+        *,
+        registry_name: str,
+        key_path: list[Any],
+        node: ast.AST,
+        reason: str,
+    ) -> None:
+        target.append({
+            "registry": registry_name,
+            "key_path": [str(item) for item in key_path],
+            "reason": reason,
+            "expression_type": type(node).__name__,
+            "source_line": getattr(node, "lineno", None),
+            "source_path": ENTRYPOINT_RELATIVE_PATH,
+            "source_blob_sha": source_blob_sha,
+        })
+
+    def evaluate_static_node(
+        node: ast.AST | None,
+        *,
+        registry_name: str,
+        key_path: list[Any],
+        failures: list[dict[str, Any]],
+        resolved: list[dict[str, Any]],
+    ) -> Any:
+        """Interpret only explicitly supported Python literal AST forms."""
+        if node is None:
+            record_unresolved(
+                failures,
+                registry_name=registry_name,
+                key_path=key_path,
+                node=ast.Constant(value=None),
+                reason="MISSING_VALUE",
+            )
+            return _STATIC_UNRESOLVED
+
+        if isinstance(node, ast.Constant):
+            value = node.value
+            if value is None or isinstance(value, (str, int, bool)):
+                return value
+            if isinstance(value, float) and math.isfinite(value):
+                return value
+            record_unresolved(
+                failures,
+                registry_name=registry_name,
+                key_path=key_path,
+                node=node,
+                reason="UNSUPPORTED_CONSTANT_TYPE",
+            )
+            return _STATIC_UNRESOLVED
+
+        if isinstance(node, ast.Name):
+            if node.id in namespace:
+                return namespace[node.id]
+            record_unresolved(
+                failures,
+                registry_name=registry_name,
+                key_path=key_path,
+                node=node,
+                reason="UNRESOLVED_NAME_REFERENCE",
+            )
+            return _STATIC_UNRESOLVED
+
+        if isinstance(node, ast.Dict):
+            result: dict[str, Any] = {}
+            for key_node, value_node in zip(node.keys, node.values):
+                if key_node is None:
+                    record_unresolved(
+                        failures,
+                        registry_name=registry_name,
+                        key_path=key_path,
+                        node=value_node,
+                        reason="UNSUPPORTED_DICTIONARY_UNPACK",
+                    )
+                    continue
+
+                key = evaluate_static_node(
+                    key_node,
+                    registry_name=registry_name,
+                    key_path=key_path + ["<key>"],
+                    failures=failures,
+                    resolved=resolved,
+                )
+                if key is _STATIC_UNRESOLVED:
+                    continue
+                if not isinstance(key, str):
+                    record_unresolved(
+                        failures,
+                        registry_name=registry_name,
+                        key_path=key_path,
+                        node=key_node,
+                        reason="UNSUPPORTED_REGISTRY_KEY_TYPE",
+                    )
+                    continue
+
+                child_path = key_path + [key]
+                value = evaluate_static_node(
+                    value_node,
+                    registry_name=registry_name,
+                    key_path=child_path,
+                    failures=failures,
+                    resolved=resolved,
+                )
+                if value is _STATIC_UNRESOLVED:
+                    continue
+
+                result[key] = value
+                resolved.append({
+                    "registry": registry_name,
+                    "key_path": [str(item) for item in child_path],
+                    "source_line": getattr(key_node, "lineno", None),
+                    "source_path": ENTRYPOINT_RELATIVE_PATH,
+                    "source_blob_sha": source_blob_sha,
+                })
+            return result
+
+        if isinstance(node, (ast.List, ast.Tuple)):
+            values: list[Any] = []
+            for index, item in enumerate(node.elts):
+                value = evaluate_static_node(
+                    item,
+                    registry_name=registry_name,
+                    key_path=key_path + [index],
+                    failures=failures,
+                    resolved=resolved,
+                )
+                if value is _STATIC_UNRESOLVED:
+                    return _STATIC_UNRESOLVED
+                values.append(value)
+            return tuple(values) if isinstance(node, ast.Tuple) else values
+
+        if isinstance(node, ast.Subscript):
+            base = evaluate_static_node(
+                node.value,
+                registry_name=registry_name,
+                key_path=key_path,
+                failures=failures,
+                resolved=resolved,
+            )
+            index = evaluate_static_node(
+                node.slice,
+                registry_name=registry_name,
+                key_path=key_path + ["<index>"],
+                failures=failures,
+                resolved=resolved,
+            )
+            if base is _STATIC_UNRESOLVED or index is _STATIC_UNRESOLVED:
+                return _STATIC_UNRESOLVED
+
+            if isinstance(base, Mapping):
+                if index not in base:
+                    record_unresolved(
+                        failures,
+                        registry_name=registry_name,
+                        key_path=key_path,
+                        node=node,
+                        reason="UNRESOLVED_DICTIONARY_REFERENCE",
+                    )
+                    return _STATIC_UNRESOLVED
+                return base[index]
+
+            if (
+                isinstance(base, (list, tuple, str))
+                and isinstance(index, int)
+                and not isinstance(index, bool)
+            ):
+                try:
+                    return base[index]
+                except IndexError:
+                    record_unresolved(
+                        failures,
+                        registry_name=registry_name,
+                        key_path=key_path,
+                        node=node,
+                        reason="UNRESOLVED_SEQUENCE_REFERENCE",
+                    )
+                    return _STATIC_UNRESOLVED
+
+            record_unresolved(
+                failures,
+                registry_name=registry_name,
+                key_path=key_path,
+                node=node,
+                reason="UNSUPPORTED_SUBSCRIPT_BASE",
+            )
+            return _STATIC_UNRESOLVED
+
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            left = evaluate_static_node(
+                node.left,
+                registry_name=registry_name,
+                key_path=key_path,
+                failures=failures,
+                resolved=resolved,
+            )
+            right = evaluate_static_node(
+                node.right,
+                registry_name=registry_name,
+                key_path=key_path,
+                failures=failures,
+                resolved=resolved,
+            )
+            if left is _STATIC_UNRESOLVED or right is _STATIC_UNRESOLVED:
+                return _STATIC_UNRESOLVED
+
+            allowed_types = (str, int, float, list, tuple)
+            if (
+                type(left) is type(right)
+                and isinstance(left, allowed_types)
+                and not isinstance(left, bool)
+            ):
+                try:
+                    result = left + right
+                    if not isinstance(result, float) or math.isfinite(result):
+                        return result
+                except (TypeError, OverflowError):
+                    pass
+
+            record_unresolved(
+                failures,
+                registry_name=registry_name,
+                key_path=key_path,
+                node=node,
+                reason="UNSAFE_BINARY_OPERATION",
+            )
+            return _STATIC_UNRESOLVED
+
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            value = evaluate_static_node(
+                node.operand,
+                registry_name=registry_name,
+                key_path=key_path,
+                failures=failures,
+                resolved=resolved,
+            )
+            if value is _STATIC_UNRESOLVED:
+                return _STATIC_UNRESOLVED
+            if (
+                isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and (not isinstance(value, float) or math.isfinite(value))
+            ):
+                return +value if isinstance(node.op, ast.UAdd) else -value
+
+            record_unresolved(
+                failures,
+                registry_name=registry_name,
+                key_path=key_path,
+                node=node,
+                reason="UNSAFE_UNARY_OPERATION",
+            )
+            return _STATIC_UNRESOLVED
+
+        record_unresolved(
+            failures,
+            registry_name=registry_name,
+            key_path=key_path,
+            node=node,
+            reason="UNSUPPORTED_DYNAMIC_EXPRESSION",
+        )
+        return _STATIC_UNRESOLVED
+
     for node in module.body:
         if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            name = node.target.id
-            value = node.value
-        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-            name = node.targets[0].id
-            value = node.value
+            target_names = [node.target.id]
+            value_node = node.value
+        elif isinstance(node, ast.Assign):
+            target_names = [
+                target.id
+                for target in node.targets
+                if isinstance(target, ast.Name)
+            ]
+            value_node = node.value
         else:
             continue
-        if name in wanted:
-            try:
-                found[name] = ast.literal_eval(value)
-            except (ValueError, TypeError):
-                # Dynamic expressions are not executed or guessed.
-                found[name] = {}
-    return {
-        "document_registry": found.get("DOCUMENT_REGISTRY", {}),
-        "workstream_routing": found.get("WORKSTREAM_ROUTING", {}),
-        "acrl_owner_routing": found.get("ACRL_OWNER_ROUTING", {}),
+
+        if not target_names:
+            continue
+
+        for name in target_names:
+            if name in _STATIC_REGISTRIES:
+                value = evaluate_static_node(
+                    value_node,
+                    registry_name=name,
+                    key_path=[],
+                    failures=unresolved,
+                    resolved=resolved_entries,
+                )
+                registry_value = (
+                    value if isinstance(value, dict) else {}
+                )
+                found[_STATIC_REGISTRIES[name]] = registry_value
+                if isinstance(value, dict):
+                    namespace[name] = registry_value
+                else:
+                    namespace.pop(name, None)
+                continue
+
+            # Ordinary top-level constants are usable only when their whole
+            # expression is statically resolvable. Diagnostics are emitted
+            # later only when an unresolved name is actually referenced by a
+            # wanted registry; arbitrary unrelated EntryPoint expressions do
+            # not pollute the registry extraction report.
+            ignored_failures: list[dict[str, Any]] = []
+            ignored_resolved: list[dict[str, Any]] = []
+            value = evaluate_static_node(
+                value_node,
+                registry_name="__CONSTANTS__",
+                key_path=[name],
+                failures=ignored_failures,
+                resolved=ignored_resolved,
+            )
+            if value is _STATIC_UNRESOLVED:
+                namespace.pop(name, None)
+            else:
+                namespace[name] = value
+
+    registry_counts: dict[str, dict[str, int]] = {}
+    for registry_name, output_name in _STATIC_REGISTRIES.items():
+        registry_failures = [
+            item for item in unresolved
+            if item["registry"] == registry_name
+        ]
+        registry_counts[output_name] = {
+            "resolved_entry_count": len(found[output_name]),
+            "unresolved_entry_count": len(registry_failures),
+        }
+
+    extraction = {
+        "status": "PARTIAL" if unresolved else "COMPLETE",
+        "source_path": ENTRYPOINT_RELATIVE_PATH,
+        "source_blob_sha": source_blob_sha,
+        "registries": registry_counts,
+        "resolved_entries": resolved_entries,
+        "unresolved": unresolved,
     }
+    return {**found, "extraction": extraction}
 
 
 def _load_t16(root: Path, required: bool) -> tuple[Any | None, dict[str, Any]]:
@@ -565,16 +935,60 @@ def _workflow_jobs(root: Path, entries: Iterable[GitEntry]) -> list[dict[str, An
 def _entrypoint_owner_records(literals: Mapping[str, Any]) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     registry = literals.get("document_registry", {})
+    extraction = literals.get("extraction", {})
+    source_path = extraction.get("source_path") if isinstance(extraction, Mapping) else None
+    source_blob_sha = extraction.get("source_blob_sha") if isinstance(extraction, Mapping) else None
+
+    resolved_by_key = {
+        item["key_path"][0]: item
+        for item in extraction.get("resolved_entries", [])
+        if (
+            isinstance(item, Mapping)
+            and item.get("registry") == "DOCUMENT_REGISTRY"
+            and len(item.get("key_path", [])) == 1
+        )
+    } if isinstance(extraction, Mapping) else {}
+
+    seen_paths: dict[str, str] = {}
     if isinstance(registry, Mapping):
         for key, value in sorted(registry.items(), key=lambda pair: str(pair[0]).casefold()):
             if not isinstance(value, Mapping):
                 continue
+
+            owner_path = value.get("path")
+            if isinstance(owner_path, str):
+                previous_owner = seen_paths.get(owner_path)
+                if previous_owner is not None:
+                    raise AtlasGenerationError(
+                        "Duplicate document registry owner path "
+                        f"{owner_path!r}: {previous_owner!r} and {str(key)!r}."
+                    )
+                seen_paths[owner_path] = str(key)
+
+            source_record = resolved_by_key.get(str(key))
+            if (
+                source_record is None
+                or not isinstance(source_path, str)
+                or not isinstance(source_blob_sha, str)
+                or not SHA_RE.fullmatch(source_blob_sha)
+            ):
+                raise AtlasGenerationError(
+                    f"Document registry owner {str(key)!r} has no exact EntryPoint source provenance."
+                )
+
             records.append({
                 "owner_key": str(key),
-                "path": value.get("path"),
+                "path": owner_path,
                 "role": value.get("role"),
                 "authority": value.get("authority"),
                 "evidence": "AI_AGENT_ENTRYPOINT_DOCUMENT_REGISTRY",
+                "source_provenance": {
+                    "source_path": source_path,
+                    "source_blob_sha": source_blob_sha,
+                    "source_symbol": "DOCUMENT_REGISTRY",
+                    "entry_key": str(key),
+                    "source_line": source_record.get("source_line"),
+                },
             })
     return records
 
@@ -787,7 +1201,18 @@ def build_atlas(root: Path, *, require_t16: bool = True,
     if not entries:
         raise AtlasGenerationError("Git source tree is empty; refusing to publish an empty atlas.")
     known_paths = {item.path for item in entries}
-    literals = _load_entrypoint_literals(root)
+
+    entrypoint_tree_entry = next(
+        (item for item in entries if item.path == ENTRYPOINT_RELATIVE_PATH),
+        None,
+    )
+    if entrypoint_tree_entry is None:
+        raise AtlasGenerationError("Canonical AI_AGENT_ENTRYPOINT.py is missing from the tracked Git tree.")
+
+    literals = _load_entrypoint_literals(
+        root,
+        source_blob_sha=entrypoint_tree_entry.object_sha,
+    )
     t16_snapshot, t16_status = _load_t16(root, required=require_t16)
     imports, import_failures, attempted = _static_imports_from_one_t16_snapshot(root, t16_snapshot)
     documentation_refs, skipped_docs = _documentation_references(root, entries, known_paths)
@@ -827,11 +1252,22 @@ def build_atlas(root: Path, *, require_t16: bool = True,
     if not inventory_complete:
         raise AtlasGenerationError("Git tracked inventory coverage failed exact-set integrity check.")
 
+    registry_unresolved = literals.get("extraction", {}).get("unresolved", [])
+    registry_parse_failures = [
+        "ENTRYPOINT_REGISTRY:"
+        + str(item.get("registry", "UNKNOWN"))
+        + ":"
+        + "/".join(item.get("key_path", []))
+        + ":"
+        + str(item.get("reason", "UNRESOLVED"))
+        for item in registry_unresolved
+    ]
+
     atlas: dict[str, Any] = {
         "atlas_schema_version": "1.0.0",
         "status": _atlas_status(
             t16_available=t16_snapshot is not None,
-            parser_failures=import_failures,
+            parser_failures=[*import_failures, *registry_parse_failures],
             invalid_t16_modules=parse_invalid,
         ),
         "repository": REPOSITORY_FULL_NAME,
@@ -877,6 +1313,7 @@ def build_atlas(root: Path, *, require_t16: bool = True,
             "document_registry_owners": _entrypoint_owner_records(literals),
             "workstream_routing": literals.get("workstream_routing", {}),
             "acrl_owner_routing": literals.get("acrl_owner_routing", {}),
+            "registry_extraction": literals.get("extraction", {}),
             "ci_workflows": workflow_records,
             "api_and_contracts": indexes["api_and_contracts"],
             "database_and_persistence": indexes["database_and_persistence"],
@@ -904,6 +1341,12 @@ def build_atlas(root: Path, *, require_t16: bool = True,
             "parser_attempts": attempted,
             "source_parse_failures": import_failures,
             "t16_invalid_python_module_paths": sorted(parse_invalid, key=str.casefold),
+            "entrypoint_registry_extraction": {
+                "source_path": literals.get("extraction", {}).get("source_path"),
+                "source_blob_sha": literals.get("extraction", {}).get("source_blob_sha"),
+                "status": literals.get("extraction", {}).get("status"),
+                "unresolved_count": len(registry_unresolved),
+            },
             "documentation_files_skipped": skipped_docs,
             "no_repository_source_is_copied_into_atlas": True,
             "secrets_and_secret_values_are_not_copied": True,
@@ -917,6 +1360,7 @@ def build_atlas(root: Path, *, require_t16: bool = True,
             "Database, API, event, and dependency indexes are path-based discovery indexes, not validated semantic contracts or proof of production wiring.",
             "Test-to-source links are only emitted when a local static import resolves; absence does not prove missing tests.",
             "Owner labels are emitted only from the existing EntryPoint registry, explicit ACRL folder boundaries, or explicit backend/.github paths; other ownership remains unresolved.",
+            "Unsupported or unresolved EntryPoint registry expressions are never executed; they are omitted only at the affected key and retained in architecture.registry_extraction with exact source provenance.",
             "state.json values and current task position are not duplicated; fetch live state.json separately for every task decision.",
             "External services, runtime environment variables, secrets, cloud resources, production topology, and dynamically loaded code are not inspected.",
         ],
