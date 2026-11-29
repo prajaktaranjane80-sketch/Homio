@@ -178,8 +178,8 @@ def _normalized_origin(origin: str) -> str:
     parsed = urlsplit(value)
     if parsed.scheme != "https" or (parsed.hostname or "").lower() != "github.com":
         raise AtlasGenerationError("Git origin is not the canonical GitHub host.")
-    path = parsed.path.removesuffix(".git").strip("/").lower()
-    return "https://github.com/" + path
+    path = parsed.path.removesuffix(".git").strip("/")
+    return "https://github.com/" + path.lower()
 
 
 def _identity(root: Path, expected_branch: str, require_live_tip: bool) -> dict[str, str]:
@@ -297,7 +297,8 @@ def _path_category(entry: GitEntry) -> str:
         return "SENSITIVE_OR_SECRET_MATERIAL"
     if "node_modules" in parts or "vendor" in parts or "third_party" in parts:
         return "VENDOR"
-           return "GENERATED_OR_BUILD_OUTPUT"
+    if any(part in {"dist", "build", "coverage", "generated", "__pycache__"} for part in parts):
+        return "GENERATED_OR_BUILD_OUTPUT"
     if TEST_NAME_RE.match(name.rsplit(".", 1)[0]) or "tests" in parts or "test" in parts:
         return "TEST"
     if suffix in {".md", ".rst", ".txt", ".adoc"}:
@@ -597,7 +598,7 @@ def _load_entrypoint_literals(
                     continue
 
                 child_path = key_path + [key]
-                 value = evaluate_static_node(
+                value = evaluate_static_node(
                     value_node,
                     registry_name=registry_name,
                     key_path=child_path,
@@ -897,7 +898,7 @@ def _load_t16(root: Path, required: bool) -> tuple[Any | None, dict[str, Any]]:
         "metadata": metadata,
         "modules": module_records,
         "excluded_paths": list(snapshot.excluded_paths),
-         "fingerprint": str(snapshot.fingerprint),
+        "fingerprint": str(snapshot.fingerprint),
     }, {
         "status": "AVAILABLE",
         "schema_version": str(snapshot.schema_version),
@@ -1038,23 +1039,7 @@ def _workflow_jobs(root: Path, entries: Iterable[GitEntry]) -> list[dict[str, An
                 record["job_parser"] = "UNREADABLE"
         result.append(record)
     return sorted(result, key=lambda item: item["path"].casefold())
-
-
-def _git_blob_sha(raw: bytes) -> str:
-    return hashlib.sha1(f"blob {len(raw)}\0".encode("ascii") + raw).hexdigest()
-
-
-def _entry_registry_provenance(
-    literals: Mapping[str, Any],
-    registry_name: str,
-    key: str,
-) -> dict[str, Any] | None:
-    extraction = literals.get("extraction", {})
-    if not isinstance(extraction, Mapping):
-        return None
-    for item in extraction.get("resolved_entries", []):
-        if not (
-            isinstance(item, Mapping)
+                isinstance(item, Mapping)
             and item.get("registry") == registry_name
             and item.get("key_path") == [key]
         ):
@@ -1503,6 +1488,7 @@ def _acrl_owner_records(
                     "blob_sha": entry.object_sha,
                     "file_mode": entry.mode,
                     "object_type": entry.object_type,
+                }
                 for entry in sorted(
                     directory_entries,
                     key=lambda value: value.path.casefold(),
@@ -2403,7 +2389,7 @@ def build_atlas(root: Path, *, require_t16: bool = True,
     tracked_count = len(entries)
     t16_classified = len(t16_snapshot.get("metadata", {})) if t16_snapshot else 0
     t16_modules = t16_snapshot.get("modules", []) if t16_snapshot else []
-        parse_invalid = [item["path"] for item in t16_modules if not item["parse_valid"]]
+    parse_invalid = [item["path"] for item in t16_modules if not item["parse_valid"]]
     inventory_complete = len(inventory) == tracked_count and len({x["path"] for x in inventory}) == tracked_count
     if not inventory_complete:
         raise AtlasGenerationError("Git tracked inventory coverage failed exact-set integrity check.")
@@ -2536,7 +2522,7 @@ def build_atlas(root: Path, *, require_t16: bool = True,
             "Verified ACRL document and routing bindings retain EntryPoint source path, blob SHA and line provenance.",
             "Unregistered ACRL Txx directories remain unmapped; no owner key is guessed from a directory name.",
             "The ACRL dependency subgraph filters the existing T16 static-import records and does not trigger a second repository topology scan.",
-            "Every imported T16 component is verified against its exact tracked Git blob SHA before use.",
+            "Every imported T16 component is verified against its exact tracked Git blob SHA.",
             "EntryPoint static AST extraction uses bounded source-byte, AST-node and nesting-depth budgets.",
 
             "Unsupported or unresolved EntryPoint registry expressions are never executed; they are omitted only at the affected key and retained in architecture.registry_extraction with exact source provenance.",
@@ -2599,7 +2585,9 @@ def main(argv: list[str] | None = None) -> int:
         "output": str(args.output),
     }, indent=2))
     return 0
+
 if __name__ == "__main__":
-    raise SystemExit(main())                
-if any(part in {"dist", "build", "coverage", "generated", "__pycache__"} for part in parts):
-    
+    raise SystemExit(main())
+
+
+
