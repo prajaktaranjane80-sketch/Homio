@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import hashlib
@@ -328,7 +329,24 @@ def startup_instructions():
         self.assertEqual(atlas_one["atlas_schema_version"], "2.0.0")
         self.assertEqual(atlas_one["repository"], REPOSITORY)
         self.assertTrue(atlas_one["coverage"]["inventory_complete"])
-        self.assertNotEqual(atlas_one["status"], "INVALID")
+
+        integrity_errors = atlas_one.get(
+            "integrity_validation",
+            {},
+        ).get("errors", [])
+
+        self.assertNotEqual(
+            atlas_one["status"],
+            "INVALID",
+            msg=(
+                "Atlas integrity validation failed: "
+                + json.dumps(
+                    integrity_errors,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                )
+            ),
+        )
 
         self.assertEqual(
             atlas_one["integrity"]["sha256"],
