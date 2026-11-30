@@ -87,14 +87,14 @@ class EndToEndAtlasAcceptanceTests(unittest.TestCase):
         }
 
         state_file = root / STATE_PATH
-        state_file.parent.mkdir(parents=True)
+        state_file.parent.mkdir(parents=True, exist_ok=True)
         state_file.write_text(
             json.dumps(state, sort_keys=True) + "\n",
             encoding="utf-8",
         )
 
         entrypoint = root / ENTRYPOINT_PATH
-        entrypoint.parent.mkdir(parents=True)
+        entrypoint.parent.mkdir(parents=True, exist_ok=True)
         entrypoint.write_text(
             """ACRL_OWNER_ROUTING = {
     "bootstrap": "acrl_t07",
@@ -108,7 +108,7 @@ def startup_instructions():
         )
 
         plan = root / PLAN_PATH
-        plan.parent.mkdir(parents=True)
+        plan.parent.mkdir(parents=True, exist_ok=True)
         plan.write_text(
             "# Atlas implementation plan\n",
             encoding="utf-8",
@@ -122,11 +122,11 @@ def startup_instructions():
         )
 
         schema = root / SCHEMA_PATH
-        schema.parent.mkdir(parents=True)
+        schema.parent.mkdir(parents=True, exist_ok=True)
         schema.write_bytes(_find_live_schema().read_bytes())
 
         generator = root / GENERATOR_PATH
-        generator.parent.mkdir(parents=True)
+        generator.parent.mkdir(parents=True, exist_ok=True)
         generator.write_text(
             '"""Synthetic generator path for source provenance."""\n',
             encoding="utf-8",
@@ -152,13 +152,13 @@ def startup_instructions():
             "T14_Full_Regression",
         ):
             directory = acrl_root / name
-            directory.mkdir(parents=True)
+            directory.mkdir(parents=True, exist_ok=True)
             (directory / "owner.py").write_text(
                 "OWNER_PRESENT = True\n",
                 encoding="utf-8",
             )
 
-        (root / "fixture").mkdir()
+        (root / "fixture").mkdir(exist_ok=True)
         (root / "fixture" / "alpha.py").write_text(
             "import fixture.beta\n",
             encoding="utf-8",
@@ -168,7 +168,7 @@ def startup_instructions():
             encoding="utf-8",
         )
 
-        (root / "tests").mkdir()
+        (root / "tests").mkdir(exist_ok=True)
         (root / "tests" / "test_alpha.py").write_text(
             "import fixture.alpha\n",
             encoding="utf-8",
