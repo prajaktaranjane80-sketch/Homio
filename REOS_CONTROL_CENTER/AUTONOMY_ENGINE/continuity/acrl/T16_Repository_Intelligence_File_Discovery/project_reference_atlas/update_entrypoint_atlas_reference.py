@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Losslessly integrate the HOMIO Atlas and quality contract into EntryPoint.
-
-The updater never executes project code, accesses the network, changes Git
-references, or mutates state.json. It generates a complete replacement file
-for review and saved-file readback.
-"""
+"""Losslessly integrate Atlas navigation and quality policy into EntryPoint."""
 from __future__ import annotations
 
 import argparse
@@ -19,16 +14,6 @@ from typing import Any
 BEGIN = "# BEGIN HOMIO PROJECT REFERENCE ATLAS (managed)"
 END = "# END HOMIO PROJECT REFERENCE ATLAS (managed)"
 CLI_MARKER = "# 24. CLI"
-
-ENTRYPOINT_PATH = "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
-ATLAS_PATH = "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json"
-SCHEMA_PATH = "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json"
-GENERATOR_PATH = (
-    "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
-    "T16_Repository_Intelligence_File_Discovery/"
-    "project_reference_atlas/project_reference_atlas.py"
-)
-WORKFLOW_PATH = ".github/workflows/homio-project-reference-atlas.yml"
 SOURCE_BRANCH = "reos-development"
 
 READ_ORDER_INSERTION = (
@@ -48,21 +33,22 @@ WORKFLOW_INSERTION = (
     "current source."
 )
 
-LEGACY_READ_ORDER_INSERTION = (
-    "Before broad source reads, retrieve the exact Atlas from the "
-    "reos-project-reference branch when available; validate repository, "
-    "source branch, source HEAD, source tree SHA, state.json blob SHA and "
-    "EntryPoint blob SHA against live reos-development. Treat any mismatch "
-    "as stale and use the existing T14/T16 targeted or full-audit boundary."
-)
+LEGACY_INSERTIONS = {
+    (
+        "Before broad source reads, retrieve the exact Atlas from the "
+        "reos-project-reference branch when available; validate repository, "
+        "source branch, source HEAD, source tree SHA, state.json blob SHA and "
+        "EntryPoint blob SHA against live reos-development. Treat any mismatch "
+        "as stale and use the existing T14/T16 targeted or full-audit boundary."
+    ),
+    (
+        "Validate the derived project reference Atlas against live repository "
+        "identity and source SHAs before using it; use it only as a technical "
+        "navigation/index aid, never as task state, authorization or evidence."
+    ),
+}
 
-LEGACY_WORKFLOW_INSERTION = (
-    "Validate the derived project reference Atlas against live repository "
-    "identity and source SHAs before using it; use it only as a technical "
-    "navigation/index aid, never as task state, authorization or evidence."
-)
-
-REQUIRED_QUALITY_BEHAVIORS = (
+QUALITY_KEYS = (
     "intent_routing",
     "approved_reference_fidelity",
     "architecture_change_requires_approval",
@@ -84,12 +70,17 @@ REQUIRED_QUALITY_BEHAVIORS = (
     "chat_to_project_knowledge_capture",
 )
 
-QUALITY_CONTRACT = {
-    name: True for name in REQUIRED_QUALITY_BEHAVIORS
-}
+ROUTE_KEYS = (
+    "project_reference_atlas",
+    "project_reference_atlas_resume_and_freshness",
+    "project_reference_atlas_change_impact",
+    "project_reference_atlas_test_selection",
+    "project_reference_atlas_evidence_resolution",
+    "project_reference_atlas_new_chat_bootstrap",
+)
 
 MANAGED_BLOCK = r'''# BEGIN HOMIO PROJECT REFERENCE ATLAS (managed)
-# Derived technical navigation only. Live GitHub source and state.json remain authoritative.
+# Derived technical navigation only. Live GitHub and state.json remain authoritative.
 
 PROJECT_REFERENCE_ATLAS_REFERENCE: dict[str, str] = {
     "repository": "prajaktaranjane80-sketch/Homio",
@@ -115,6 +106,7 @@ PROJECT_REFERENCE_ATLAS_RULES: tuple[str, ...] = (
     "Atlas and updater do not mutate state.json or advance any Control Center gate.",
     "UNKNOWN, PARTIAL, STALE, FAILED and UNAVAILABLE are never equivalent to VERIFIED.",
 )
+
 
 PROACTIVE_ENGINEERING_QUALITY_CONTRACT: dict[str, bool] = {
     "intent_routing": True,
@@ -232,7 +224,6 @@ def startup_instructions() -> dict[str, Any]:
 
 def _bindings(tree: ast.Module) -> dict[str, ast.AST | None]:
     result: dict[str, ast.AST | None] = {}
-
     for node in tree.body:
         if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             result[node.target.id] = node.value
@@ -240,24 +231,54 @@ def _bindings(tree: ast.Module) -> dict[str, ast.AST | None]:
             for target in node.targets:
                 if isinstance(target, ast.Name):
                     result[target.id] = node.value
-
     return result
 
 
 def _functions(tree: ast.Module) -> set[str]:
     return {
-        node.name
-        for node in tree.body
+        node.name for node in tree.body
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     }
 
 
+def _literal_string_keys(tree: ast.Module, name: str) -> list[str]:
+    node = _bindings(tree).get(name)
+    if not isinstance(node, ast.Dict):
+        raise ValueError(f"EntryPoint {name} must remain a literal dictionary.")
+
+    keys: list[str] = []
+    for key_node in node.keys:
+        try:
+            value = ast.literal_eval(key_node)
+        except (ValueError, TypeError, SyntaxError) as exc:
+            raise ValueError(
+                f"EntryPoint {name} contains a non-literal key."
+            ) from exc
+
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                f"EntryPoint {name} contains an invalid key."
+            )
+        keys.append(value)
+
+    duplicates = sorted({
+        key for key in keys if keys.count(key) > 1
+    })
+    if duplicates:
+        raise ValueError(
+            f"EntryPoint {name} contains duplicate keys: "
+            + ", ".join(duplicates)
+        )
+
+    return keys
+
+
 def _validate_base(source: str) -> ast.Module:
     try:
-        tree = ast.parse(source, filename=ENTRYPOINT_PATH)
+        tree = ast.parse(source, filename="AI_AGENT_ENTRYPOINT.py")
     except SyntaxError as exc:
         raise ValueError(
-            f"EntryPoint source has invalid Python syntax: {exc}"
+            f"Existing EntryPoint has invalid Python syntax: {exc}"
         ) from exc
 
     bindings = _bindings(tree)
@@ -272,34 +293,42 @@ def _validate_base(source: str) -> ast.Module:
 
     if missing:
         raise ValueError(
-            "EntryPoint is missing required existing owners: "
-            + ", ".join(missing)
+            "EntryPoint is missing existing owners: " + ", ".join(missing)
         )
 
     for name in (
-        "DOCUMENT_REGISTRY",
-        "SOURCE_OF_TRUTH",
-        "ACRL_OWNER_ROUTING",
+        "NEW_SESSION_READ_ORDER",
+        "NEW_SESSION_WORKFLOW",
     ):
-        if not isinstance(bindings[name], ast.Dict):
-            raise ValueError(
-                f"EntryPoint {name} must remain a literal dictionary."
-            )
-
-    for name in ("NEW_SESSION_READ_ORDER", "NEW_SESSION_WORKFLOW"):
         if not isinstance(bindings[name], (ast.Tuple, ast.List)):
-            raise ValueError(
-                f"EntryPoint {name} must remain a tuple/list."
-            )
+            raise ValueError(f"EntryPoint {name} must remain a tuple/list.")
 
-    required_functions = {
-        "repository_paths",
-        "startup_instructions",
-    }
-    missing_functions = sorted(required_functions - _functions(tree))
+    registry_keys = _literal_string_keys(tree, "DOCUMENT_REGISTRY")
+    truth_keys = _literal_string_keys(tree, "SOURCE_OF_TRUTH")
+    route_keys = _literal_string_keys(tree, "ACRL_OWNER_ROUTING")
+
+    if "project_reference_atlas" in registry_keys:
+        raise ValueError(
+            "DOCUMENT_REGISTRY already contains project_reference_atlas."
+        )
+    if "project_reference_atlas" in truth_keys:
+        raise ValueError(
+            "SOURCE_OF_TRUTH already contains project_reference_atlas."
+        )
+
+    duplicate_routes = sorted(set(route_keys) & set(ROUTE_KEYS))
+    if duplicate_routes:
+        raise ValueError(
+            "ACRL_OWNER_ROUTING already contains Atlas routes: "
+            + ", ".join(duplicate_routes)
+        )
+
+    missing_functions = sorted(
+        {"repository_paths", "startup_instructions"} - _functions(tree)
+    )
     if missing_functions:
         raise ValueError(
-            "EntryPoint is missing required public functions: "
+            "EntryPoint is missing public functions: "
             + ", ".join(missing_functions)
         )
 
@@ -307,22 +336,19 @@ def _validate_base(source: str) -> ast.Module:
 
 
 def _remove_managed_block(source: str) -> str:
-    begin_count = source.count(BEGIN)
-    end_count = source.count(END)
-
-    if begin_count != end_count or begin_count > 1:
+    starts = source.count(BEGIN)
+    ends = source.count(END)
+    if starts != ends or starts > 1:
         raise ValueError(
             "Managed Atlas block is incomplete or duplicated."
         )
-
-    if begin_count == 0:
+    if starts == 0:
         return source
 
     start = source.index(BEGIN)
     end = source.index(END, start) + len(END)
-
     if end <= start:
-        raise ValueError("Managed Atlas block markers are out of order.")
+        raise ValueError("Managed Atlas markers are out of order.")
 
     return source[:start] + source[end:]
 
@@ -331,24 +357,21 @@ def _remove_instruction_entries(
     source: str,
     instructions: set[str],
 ) -> str:
-    tree = ast.parse(source, filename=ENTRYPOINT_PATH)
-    remove_lines: set[int] = set()
-
-    for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.Constant)
-            and isinstance(node.value, str)
-            and node.value in instructions
-        ):
-            remove_lines.add(node.lineno)
+    tree = ast.parse(source, filename="AI_AGENT_ENTRYPOINT.py")
+    remove_lines = {
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and node.value in instructions
+    }
 
     if not remove_lines:
         return source
 
     lines = source.splitlines(keepends=True)
     return "".join(
-        line
-        for index, line in enumerate(lines, start=1)
+        line for index, line in enumerate(lines, start=1)
         if index not in remove_lines
     )
 
@@ -359,9 +382,8 @@ def _tuple_marker_line(
     marker: str,
 ) -> int:
     node = _bindings(tree).get(variable)
-
     if not isinstance(node, (ast.Tuple, ast.List)):
-        raise ValueError(f"Cannot locate the {variable} tuple.")
+        raise ValueError(f"Cannot locate {variable} tuple.")
 
     matches = [
         item for item in node.elts
@@ -371,13 +393,10 @@ def _tuple_marker_line(
             and marker in item.value
         )
     ]
-
     if len(matches) != 1:
         raise ValueError(
-            f"Expected exactly one {marker!r} item in {variable}; "
-            f"found {len(matches)}."
+            f"Expected one {marker!r} item in {variable}; found {len(matches)}."
         )
-
     return matches[0].lineno
 
 
@@ -387,37 +406,29 @@ def _insert_tuple_instruction(
     marker: str,
     instruction: str,
 ) -> str:
-    tree = ast.parse(source, filename=ENTRYPOINT_PATH)
+    tree = ast.parse(source, filename="AI_AGENT_ENTRYPOINT.py")
     lines = source.splitlines(keepends=True)
-
     line_number = _tuple_marker_line(tree, variable, marker)
-    target_line = lines[line_number - 1]
-    indent = target_line[:len(target_line) - len(target_line.lstrip())]
-    newline = "\r\n" if target_line.endswith("\r\n") else "\n"
+    target = lines[line_number - 1]
+    indent = target[:len(target) - len(target.lstrip())]
+    newline = "\r\n" if target.endswith("\r\n") else "\n"
 
-    lines.insert(
-        line_number - 1,
-        f"{indent}{instruction!r},{newline}",
-    )
+    lines.insert(line_number - 1, f"{indent}{instruction!r},{newline}")
     return "".join(lines)
 
 
 def _insert_managed_block(source: str) -> str:
-    if source.count(CLI_MARKER) > 1:
-        raise ValueError("EntryPoint contains duplicate CLI section markers.")
+    count = source.count(CLI_MARKER)
+    if count > 1:
+        raise ValueError("EntryPoint has duplicate CLI section markers.")
 
     block = MANAGED_BLOCK.rstrip() + "\n\n"
-    if CLI_MARKER not in source:
+    if count == 0:
         return source.rstrip() + "\n\n" + block
 
-    marker_position = source.index(CLI_MARKER)
-    line_start = source.rfind("\n", 0, marker_position) + 1
-
-    return (
-        source[:line_start]
-        + block
-        + source[line_start:]
-    )
+    marker = source.index(CLI_MARKER)
+    line_start = source.rfind("\n", 0, marker) + 1
+    return source[:line_start] + block + source[line_start:]
 
 
 def _validate_managed(source: str) -> None:
@@ -425,74 +436,89 @@ def _validate_managed(source: str) -> None:
         raise ValueError("Expected exactly one complete managed Atlas block.")
 
     if source.index(BEGIN) >= source.index(END):
-        raise ValueError("Managed Atlas markers are in the wrong order.")
+        raise ValueError("Managed Atlas block markers are out of order.")
 
     if CLI_MARKER in source and source.index(BEGIN) > source.index(CLI_MARKER):
-        raise ValueError("Managed Atlas integration must precede the CLI block.")
+        raise ValueError("Managed block must precede the CLI section.")
 
-    tree = ast.parse(source, filename=ENTRYPOINT_PATH)
+    tree = ast.parse(source, filename="AI_AGENT_ENTRYPOINT.py")
     bindings = _bindings(tree)
 
-    required_bindings = (
+    required = (
         "PROJECT_REFERENCE_ATLAS_REFERENCE",
         "PROJECT_REFERENCE_ATLAS_RULES",
         "PROACTIVE_ENGINEERING_QUALITY_CONTRACT",
     )
-    for name in required_bindings:
-        if name not in bindings:
-            raise ValueError(f"Managed block is missing {name}.")
+    missing = [name for name in required if name not in bindings]
+    if missing:
+        raise ValueError(
+            "Managed block is missing: " + ", ".join(missing)
+        )
 
-    quality_node = bindings["PROACTIVE_ENGINEERING_QUALITY_CONTRACT"]
     try:
-        quality = ast.literal_eval(quality_node)
+        quality = ast.literal_eval(
+            bindings["PROACTIVE_ENGINEERING_QUALITY_CONTRACT"]
+        )
     except (ValueError, TypeError, SyntaxError) as exc:
         raise ValueError(
-            "Quality contract must remain a literal dictionary."
+            "Quality contract must be a literal dictionary."
         ) from exc
 
     if not isinstance(quality, dict):
         raise ValueError("Quality contract must be a dictionary.")
 
-    missing = [
-        name for name in REQUIRED_QUALITY_BEHAVIORS
+    missing_quality = [
+        name for name in QUALITY_KEYS
         if quality.get(name) is not True
     ]
-    if missing:
+    if missing_quality:
         raise ValueError(
-            "Quality contract is incomplete: " + ", ".join(missing)
+            "Quality contract is incomplete: "
+            + ", ".join(missing_quality)
         )
 
-    for name in (
+    required_functions = {
         "project_reference_atlas_rules",
         "project_reference_atlas_generation",
-        "startup_instructions",
         "repository_paths",
-    ):
-        if name not in _functions(tree):
-            raise ValueError(
-                f"EntryPoint integration is missing function {name}."
-            )
+        "startup_instructions",
+    }
+    missing_functions = sorted(required_functions - _functions(tree))
+    if missing_functions:
+        raise ValueError(
+            "Managed EntryPoint functions are missing: "
+            + ", ".join(missing_functions)
+        )
 
-    read_order = _bindings(tree)["NEW_SESSION_READ_ORDER"]
-    workflow = _bindings(tree)["NEW_SESSION_WORKFLOW"]
-
-    if not any(
-        isinstance(item, ast.Constant)
-        and item.value == READ_ORDER_INSERTION
-        for item in read_order.elts
-    ):
+    if READ_ORDER_INSERTION not in source:
         raise ValueError("Atlas read-order instruction is missing.")
+    if WORKFLOW_INSERTION not in source:
+        raise ValueError("Atlas workflow instruction is missing.")
 
-    if not any(
-        isinstance(item, ast.Constant)
-        and item.value == WORKFLOW_INSERTION
-        for item in workflow.elts
-    ):
-        raise ValueError("Atlas startup-workflow instruction is missing.")
+    if "reos-project-reference" in source:
+        raise ValueError("Legacy secondary publication branch remains in EntryPoint.")
+
+    startup = next(
+        node for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "startup_instructions"
+    )
+    startup_references = {
+        child.id for child in ast.walk(startup)
+        if isinstance(child, ast.Name)
+    }
+    if "PROACTIVE_ENGINEERING_QUALITY_CONTRACT" not in startup_references:
+        raise ValueError(
+            "startup_instructions does not expose the quality contract."
+        )
+    if "PROJECT_REFERENCE_ATLAS_REFERENCE" not in startup_references:
+        raise ValueError(
+            "startup_instructions does not expose the Atlas reference."
+        )
 
 
 def update_entrypoint(source: str) -> str:
-    """Return a complete, lossless and idempotent EntryPoint replacement."""
+    """Generate a complete, lossless and idempotent EntryPoint replacement."""
     if not isinstance(source, str) or not source.strip():
         raise ValueError("EntryPoint source must be a non-empty string.")
 
@@ -502,11 +528,9 @@ def update_entrypoint(source: str) -> str:
         {
             READ_ORDER_INSERTION,
             WORKFLOW_INSERTION,
-            LEGACY_READ_ORDER_INSERTION,
-            LEGACY_WORKFLOW_INSERTION,
+            *LEGACY_INSERTIONS,
         },
     )
-
     _validate_base(cleaned)
 
     updated = _insert_tuple_instruction(
@@ -523,22 +547,8 @@ def update_entrypoint(source: str) -> str:
     )
     updated = _insert_managed_block(updated)
 
-    try:
-        compile(updated, ENTRYPOINT_PATH, "exec")
-    except SyntaxError as exc:
-        raise ValueError(
-            f"Generated EntryPoint is invalid Python: {exc}"
-        ) from exc
-
+    compile(updated, "AI_AGENT_ENTRYPOINT.py", "exec")
     _validate_managed(updated)
-
-    second_pass = _remove_managed_block(updated)
-    second_pass = _remove_instruction_entries(
-        second_pass,
-        {READ_ORDER_INSERTION, WORKFLOW_INSERTION},
-    )
-    _validate_base(second_pass)
-
     return updated
 
 
@@ -551,13 +561,10 @@ def _write_atomic(path: Path, content: str) -> None:
     )
 
     try:
-        with os.fdopen(
-            fd, "w", encoding="utf-8", newline="\n"
-        ) as handle:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
-
         os.replace(temporary_name, path)
     except Exception:
         try:
@@ -578,38 +585,30 @@ def main(argv: list[str] | None = None) -> int:
 
     if source_path == output_path:
         parser.error(
-            "--output must differ from --source; source EntryPoint is never overwritten."
+            "Output must differ from source; original EntryPoint is never overwritten."
         )
 
     original = source_path.read_text(encoding="utf-8-sig")
     replacement = update_entrypoint(original)
+    second = update_entrypoint(replacement)
 
-    compile(replacement, str(source_path), "exec")
+    if second != replacement:
+        raise SystemExit("EntryPoint updater is not idempotent.")
+
     _write_atomic(output_path, replacement)
-
-    second_generation = update_entrypoint(replacement)
 
     print(json.dumps({
         "status": "GENERATED_COMPLETE_ENTRYPOINT_REPLACEMENT",
         "source_path": str(source_path),
         "output_path": str(output_path),
-        "source_sha256": hashlib.sha256(
-            original.encode("utf-8")
-        ).hexdigest(),
+        "source_sha256": hashlib.sha256(original.encode("utf-8")).hexdigest(),
         "replacement_sha256": hashlib.sha256(
             replacement.encode("utf-8")
         ).hexdigest(),
-        "source_lines": len(original.splitlines()),
-        "replacement_lines": len(replacement.splitlines()),
-        "atlas_publication_branch": SOURCE_BRANCH,
-        "quality_contract_key_count": len(REQUIRED_QUALITY_BEHAVIORS),
-        "managed_block_before_cli": (
-            CLI_MARKER not in replacement
-            or replacement.index(BEGIN) < replacement.index(CLI_MARKER)
-        ),
-        "idempotent": second_generation == replacement,
+        "quality_contract_key_count": len(QUALITY_KEYS),
+        "idempotent": True,
+        "original_source_overwritten": False,
     }, indent=2))
-
     return 0
 
 
