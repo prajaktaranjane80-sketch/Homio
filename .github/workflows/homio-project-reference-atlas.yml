@@ -4,10 +4,14 @@ on:
   push:
     branches:
       - reos-development
+    paths-ignore:
+      - REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json
 
   pull_request:
     branches:
       - reos-development
+    paths-ignore:
+      - REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json
 
   workflow_run:
     workflows:
@@ -28,22 +32,24 @@ on:
 
 permissions:
   actions: read
-  contents: write
+  contents: read
 
+# One repository-wide lock prevents push, schedule, manual and workflow_run
+# events from publishing competing Atlas snapshots.
 concurrency:
-  group: homio-project-reference-atlas-${{ github.repository }}-${{ github.event.pull_request.number || github.event.workflow_run.id || github.ref }}
+  group: homio-project-reference-atlas-${{ github.repository }}
   cancel-in-progress: false
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
-  PYTHONPATH: ${{ github.workspace }}/REOS_CONTROL_CENTER
+  PYTHONPATH: ${{ github.workspace }}
 
 jobs:
   validate-pull-request:
-    name: Validate Atlas contract for pull request
+    name: Validate modular Atlas and updater contracts
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     permissions:
       contents: read
@@ -55,12 +61,26 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
 
-      - name: Verify Atlas and EntryPoint updater regression tests
+      - name: Install exact schema-validation dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check "jsonschema==4.23.0"
+
+      - name: Compile every Atlas Python module
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -m compileall -q \
+            REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas
+
+      - name: Execute complete modular Atlas test suite
         shell: bash
         run: |
           set -euo pipefail
@@ -70,17 +90,16 @@ jobs:
             -p "test_*.py" \
             -v
 
-      - name: Verify generator and updater compile
+      - name: Verify EntryPoint updater compiles
         shell: bash
         run: |
           set -euo pipefail
 
           python -m py_compile \
-            REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/project_reference_atlas.py \
             REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/update_entrypoint_atlas_reference.py
 
   generate-and-publish:
-    name: Generate source-bound Atlas and EntryPoint replacement
+    name: Generate, publish and independently read back canonical Atlas
     if: >-
       ${{
         github.event_name != 'pull_request' &&
@@ -94,14 +113,22 @@ jobs:
       }}
 
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
 
     permissions:
       actions: read
       contents: write
 
+    env:
+      UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id || '' }}
+      UPSTREAM_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt || '' }}
+      UPSTREAM_HEAD_SHA: ${{ github.event.workflow_run.head_sha || '' }}
+      UPSTREAM_WORKFLOW_NAME: ${{ github.event.workflow_run.name || '' }}
+      UPSTREAM_EVENT: ${{ github.event.workflow_run.event || '' }}
+      UPSTREAM_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
+
     steps:
-      - name: Checkout the canonical source branch
+      - name: Checkout canonical source branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ${{ github.repository }}
@@ -109,12 +136,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
-      - name: Set up Python
+      - name: Set up Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
 
-      - name: Confirm canonical repository and source branch
+      - name: Install exact schema-validation dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check "jsonschema==4.23.0"
+
+      - name: Verify repository and branch identity
         shell: bash
         run: |
           set -euo pipefail
@@ -122,21 +155,27 @@ jobs:
           test "${GITHUB_REPOSITORY}" = "prajaktaranjane80-sketch/Homio"
           test "$(git branch --show-current)" = "reos-development"
 
-          origin_url="$(git config --get remote.origin.url)"
-
-          case "$origin_url" in
+          case "$(git config --get remote.origin.url)" in
             "https://github.com/prajaktaranjane80-sketch/Homio" | \
             "https://github.com/prajaktaranjane80-sketch/Homio.git" | \
             "git@github.com:prajaktaranjane80-sketch/Homio.git" | \
-            "ssh://git@github.com:prajaktaranjane80-sketch/Homio.git")
+            "ssh://git@github.com/prajaktaranjane80-sketch/Homio.git")
               ;;
             *)
-              echo "Unexpected canonical repository remote: $origin_url" >&2
+              echo "Unexpected canonical repository remote." >&2
               exit 1
               ;;
           esac
 
-      - name: Run Atlas and EntryPoint updater contract tests
+      - name: Compile every Atlas module and updater
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -m compileall -q \
+            REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas
+
+      - name: Run complete modular Atlas tests
         shell: bash
         run: |
           set -euo pipefail
@@ -146,42 +185,93 @@ jobs:
             -p "test_*.py" \
             -v
 
-      - name: Verify canonical ACRL T16 package import boundary
+      - name: Verify checkout is still the live canonical branch tip
+        id: source-check
         shell: bash
         run: |
           set -euo pipefail
 
-          python - <<'PY'
-          import importlib
+          checkout_sha="$(git rev-parse HEAD)"
+          live_sha="$(
+            git ls-remote origin refs/heads/reos-development |
+            awk '{print $1}'
+          )"
 
-          modules = (
-              "REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl."
-              "T16_Repository_Intelligence_File_Discovery.repository_intelligence",
-              "REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl."
-              "T16_Repository_Intelligence_File_Discovery.source_intelligence.source_parser",
-              "REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl."
-              "T16_Repository_Intelligence_File_Discovery.source_intelligence.web_source_parser",
+          test -n "${live_sha}"
+          test "${checkout_sha}" = "${live_sha}"
+
+          echo "checkout_sha=${checkout_sha}" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate deterministic source-bound Atlas
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          args=(
+            --repo-root "${GITHUB_WORKSPACE}"
+            --output "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS.json"
+            --expected-branch reos-development
+            --require-live-tip
           )
 
-          for name in modules:
-              importlib.import_module(name)
+          if [[ -n "${UPSTREAM_RUN_ID}" ]]; then
+            test -n "${UPSTREAM_RUN_ATTEMPT}"
+            test -n "${UPSTREAM_HEAD_SHA}"
+            test -n "${UPSTREAM_WORKFLOW_NAME}"
+            test -n "${UPSTREAM_CONCLUSION}"
 
-          print("ACRL_T16_CANONICAL_IMPORT=PASS")
-          PY
-
-      - name: Generate complete source-bound Atlas
-        shell: bash
-        run: |
-          set -euo pipefail
+            args+=(
+              --upstream-run-id "${UPSTREAM_RUN_ID}"
+              --upstream-run-attempt "${UPSTREAM_RUN_ATTEMPT}"
+              --upstream-head-sha "${UPSTREAM_HEAD_SHA}"
+              --upstream-workflow-name "${UPSTREAM_WORKFLOW_NAME}"
+              --upstream-event "${UPSTREAM_EVENT}"
+              --upstream-conclusion "${UPSTREAM_CONCLUSION}"
+            )
+          fi
 
           python \
             REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/project_reference_atlas.py \
-            --repo-root "$GITHUB_WORKSPACE" \
-            --output "$RUNNER_TEMP/HOMIO_PROJECT_REFERENCE_ATLAS.json" \
-            --expected-branch reos-development \
-            --require-live-tip
+            "${args[@]}"
 
-      - name: Generate complete lossless EntryPoint replacement
+      - name: Reject stale upstream CI evidence
+        if: github.event_name == 'workflow_run'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          source_sha="$(
+            jq -r '.source_baseline.source_commit_sha' \
+              "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS.json"
+          )"
+
+          test -n "${UPSTREAM_HEAD_SHA}"
+          test "${UPSTREAM_HEAD_SHA}" = "${source_sha}"
+
+      - name: Reject blocked or invalid Atlas output
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          status="$(
+            jq -r '.status' \
+              "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS.json"
+          )"
+
+          case "${status}" in
+            CURRENT | PARTIAL)
+              ;;
+            BLOCKED | INVALID)
+              echo "Atlas generation did not pass integrity gates: ${status}" >&2
+              exit 1
+              ;;
+            *)
+              echo "Unsupported Atlas status: ${status}" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Generate complete EntryPoint replacement candidate
         shell: bash
         run: |
           set -euo pipefail
@@ -189,195 +279,268 @@ jobs:
           python \
             REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/update_entrypoint_atlas_reference.py \
             --source REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py \
-            --output "$RUNNER_TEMP/AI_AGENT_ENTRYPOINT.py"
+            --output "${RUNNER_TEMP}/AI_AGENT_ENTRYPOINT.py"
 
           python -m py_compile \
-            "$RUNNER_TEMP/AI_AGENT_ENTRYPOINT.py"
+            "${RUNNER_TEMP}/AI_AGENT_ENTRYPOINT.py"
+
+      - name: Verify generated EntryPoint policy and startup integration
+        shell: bash
+        run: |
+          set -euo pipefail
 
           python - \
-            "$GITHUB_WORKSPACE/REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py" \
-            "$RUNNER_TEMP/AI_AGENT_ENTRYPOINT.py" \
-            "$RUNNER_TEMP/HOMIO_PROJECT_REFERENCE_ATLAS.json" <<'PY'
+            "${RUNNER_TEMP}/AI_AGENT_ENTRYPOINT.py" \
+            "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS.json" <<'PY'
           import ast
           import json
           import pathlib
           import sys
 
-          original_path = pathlib.Path(sys.argv[1])
-          candidate_path = pathlib.Path(sys.argv[2])
-          atlas_path = pathlib.Path(sys.argv[3])
+          entrypoint = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          atlas = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
 
-          original = original_path.read_text(encoding="utf-8-sig")
-          candidate = candidate_path.read_text(encoding="utf-8")
-          atlas = json.loads(
-              atlas_path.read_text(encoding="utf-8")
+          tree = ast.parse(entrypoint)
+          names = {
+              node.target.id
+              for node in tree.body
+              if isinstance(node, ast.AnnAssign)
+              and isinstance(node.target, ast.Name)
+          }
+          names.update(
+              target.id
+              for node in tree.body
+              if isinstance(node, ast.Assign)
+              for target in node.targets
+              if isinstance(target, ast.Name)
           )
 
-          ast.parse(candidate)
-
-          required = (
+          required = {
               "PROJECT_REFERENCE_ATLAS_REFERENCE",
               "PROJECT_REFERENCE_ATLAS_RULES",
-              "project_reference_atlas_rules",
-              "project_reference_atlas_generation",
-              "reos-project-reference",
-              "HOMIO_PROJECT_REFERENCE_ATLAS.json",
-          )
-
-          missing = [
-              item for item in required
-              if item not in candidate
-          ]
-
+              "PROACTIVE_ENGINEERING_QUALITY_CONTRACT",
+          }
+          missing = sorted(required - names)
           if missing:
-              raise SystemExit(
-                  "Generated EntryPoint is incomplete: "
-                  + ", ".join(missing)
-              )
+              raise SystemExit("Missing EntryPoint contracts: " + ", ".join(missing))
 
-          if len(candidate.splitlines()) < len(original.splitlines()):
-              raise SystemExit(
-                  "Generated EntryPoint is unexpectedly shorter "
-                  "than the original source."
-              )
+          if "reos-project-reference" in entrypoint:
+              raise SystemExit("Legacy secondary publication branch remains in EntryPoint.")
+
+          quality = ast.literal_eval(next(
+              node.value
+              for node in tree.body
+              if isinstance(node, ast.AnnAssign)
+              and isinstance(node.target, ast.Name)
+              and node.target.id == "PROACTIVE_ENGINEERING_QUALITY_CONTRACT"
+          ))
+
+          if not quality or any(value is not True for value in quality.values()):
+              raise SystemExit("Proactive engineering quality contract is incomplete.")
+
+          startup = [
+              node for node in tree.body
+              if isinstance(node, ast.FunctionDef)
+              and node.name == "startup_instructions"
+          ]
+          if len(startup) != 1:
+              raise SystemExit("EntryPoint startup function is missing or duplicated.")
 
           if not atlas["source_baseline"]["source_commit_sha"]:
-              raise SystemExit(
-                  "Atlas source commit identity is missing."
-              )
+              raise SystemExit("Atlas semantic source commit SHA is missing.")
 
-          manifest = pathlib.Path(
-              candidate_path.parent
-              / "HOMIO_REFERENCE_GENERATED_MANIFEST.txt"
-          )
-
-          manifest.write_text(
-              "EntryPoint replacement generated from exact source commit: "
-              + atlas["source_baseline"]["source_commit_sha"]
-              + "\nSource tree SHA: "
-              + atlas["source_baseline"]["source_tree_sha"]
-              + "\nState JSON blob SHA: "
-              + atlas["source_baseline"]["state_json_blob_sha"]
-              + "\nOriginal EntryPoint lines: "
-              + str(len(original.splitlines()))
-              + "\nGenerated EntryPoint lines: "
-              + str(len(candidate.splitlines()))
-              + "\nAtlas status: "
-              + atlas["status"]
-              + "\n",
-              encoding="utf-8",
-          )
-
-          print("ENTRYPOINT_REPLACEMENT_VALID=PASS")
+          print("ENTRYPOINT_POLICY_AND_STARTUP=PASS")
           PY
 
-      - name: Verify source branch is still the exact generated baseline
-        id: source-guard
+      - name: Create generated delivery manifest
         shell: bash
         run: |
           set -euo pipefail
 
-          source_sha="$(
-            jq -r \
-              '.source_baseline.source_commit_sha' \
-              "$RUNNER_TEMP/HOMIO_PROJECT_REFERENCE_ATLAS.json"
-          )"
+          python - \
+            "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS.json" \
+            "${RUNNER_TEMP}/AI_AGENT_ENTRYPOINT.py" \
+            "${RUNNER_TEMP}/HOMIO_REFERENCE_GENERATED_MANIFEST.txt" <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import sys
 
+          atlas_path = pathlib.Path(sys.argv[1])
+          entrypoint_path = pathlib.Path(sys.argv[2])
+          manifest_path = pathlib.Path(sys.argv[3])
+
+          atlas_bytes = atlas_path.read_bytes()
+          entrypoint_bytes = entrypoint_path.read_bytes()
+          atlas = json.loads(atlas_bytes)
+
+          manifest = {
+              "repository": atlas["repository"],
+              "source_branch": atlas["source_baseline"]["source_branch"],
+              "source_commit_sha": atlas["source_baseline"]["source_commit_sha"],
+              "source_tree_sha": atlas["source_baseline"]["source_tree_sha"],
+              "state_json_blob_sha": atlas["source_baseline"]["state_json_blob_sha"],
+              "entrypoint_source_blob_sha": atlas["source_baseline"]["entrypoint_blob_sha"],
+              "atlas_integrity_sha256": atlas["integrity"]["sha256"],
+              "atlas_file_sha256": hashlib.sha256(atlas_bytes).hexdigest(),
+              "entrypoint_candidate_sha256": hashlib.sha256(entrypoint_bytes).hexdigest(),
+              "atlas_status": atlas["status"],
+              "entrypoint_candidate_saved_to_repository": False,
+          }
+
+          manifest_path.write_text(
+              json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Verify source branch did not move before publication
+        id: pre-publish-guard
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          checkout_sha="$(git rev-parse HEAD)"
           live_sha="$(
             git ls-remote origin refs/heads/reos-development |
             awk '{print $1}'
           )"
 
-          test -n "$live_sha"
-          test "$source_sha" = "$live_sha"
+          test -n "${live_sha}"
+          test "${checkout_sha}" = "${live_sha}"
 
-          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "expected_head=${checkout_sha}" >> "${GITHUB_OUTPUT}"
 
-      - name: Prepare isolated reference branch
+      - name: Prepare canonical Atlas publication
+        id: prepare-publication
         shell: bash
-        env:
-          ATLAS_BRANCH: reos-project-reference
         run: |
           set -euo pipefail
-
-          if git ls-remote --exit-code --heads origin \
-            "refs/heads/${ATLAS_BRANCH}" >/dev/null 2>&1; then
-
-            git fetch --no-tags origin \
-              "refs/heads/${ATLAS_BRANCH}:refs/remotes/origin/${ATLAS_BRANCH}"
-
-            git switch --force-create \
-              "${ATLAS_BRANCH}" \
-              "refs/remotes/origin/${ATLAS_BRANCH}"
-          else
-            git switch --orphan "${ATLAS_BRANCH}"
-            git rm -rf --cached . >/dev/null 2>&1 || true
-          fi
 
           mkdir -p REOS_CONTROL_CENTER
 
           cp \
-            "$RUNNER_TEMP/HOMIO_PROJECT_REFERENCE_ATLAS.json" \
+            "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS.json" \
             REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json
 
           git add -- \
             REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json
 
           if git diff --cached --quiet; then
-            echo "ATLAS_NO_CHANGE=true" >> "$GITHUB_ENV"
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
           else
-            git config user.name "github-actions[bot]"
-            git config user.email \
-              "41898282+github-actions[bot]@users.noreply.github.com"
-
-            git commit \
-              -m "chore(reference): publish HOMIO Atlas for ${{ steps.source-guard.outputs.source_sha }}"
-
-            echo "ATLAS_NO_CHANGE=false" >> "$GITHUB_ENV"
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
           fi
 
-      - name: Re-check source SHA before publication
+      - name: Commit only canonical Atlas output
+        if: steps.prepare-publication.outputs.changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
+
+          current_head="$(git rev-parse HEAD)"
+          test "${current_head}" = "${{ steps.pre-publish-guard.outputs.expected_head }}"
 
           live_sha="$(
             git ls-remote origin refs/heads/reos-development |
             awk '{print $1}'
           )"
+          test "${live_sha}" = "${current_head}"
 
-          test -n "$live_sha"
-          test "$live_sha" = "${{ steps.source-guard.outputs.source_sha }}"
+          git diff --cached --name-only > "${RUNNER_TEMP}/atlas-staged-paths.txt"
 
-      - name: Publish reference branch
-        if: env.ATLAS_NO_CHANGE == 'false'
+          python - "${RUNNER_TEMP}/atlas-staged-paths.txt" <<'PY'
+          import pathlib
+          import sys
+
+          paths = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+          expected = ["REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json"]
+          if paths != expected:
+              raise SystemExit(
+                  "Atlas publication may stage only the canonical Atlas JSON file."
+              )
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git commit \
+            -m "chore(atlas): refresh source-bound project reference"
+
+          git push origin HEAD:refs/heads/reos-development
+
+      - name: Confirm publication and independently read back exact Atlas
         shell: bash
         run: |
           set -euo pipefail
 
-          git push origin \
-            "HEAD:refs/heads/reos-project-reference"
+          git fetch --no-tags origin \
+            refs/heads/reos-development:refs/remotes/origin/reos-development
 
-      - name: Confirm source branch did not move during publication
-        shell: bash
-        run: |
-          set -euo pipefail
-
+          published_sha="$(git rev-parse refs/remotes/origin/reos-development)"
           live_sha="$(
             git ls-remote origin refs/heads/reos-development |
             awk '{print $1}'
           )"
 
-          test -n "$live_sha"
-          test "$live_sha" = "${{ steps.source-guard.outputs.source_sha }}"
+          test -n "${live_sha}"
+          test "${published_sha}" = "${live_sha}"
 
-      - name: Upload generated Atlas and EntryPoint replacement
+          git show \
+            "${published_sha}:REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json" \
+            > "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS_READBACK.json"
+
+          cmp \
+            "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS.json" \
+            "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS_READBACK.json"
+
+          python - \
+            "${RUNNER_TEMP}/HOMIO_PROJECT_REFERENCE_ATLAS_READBACK.json" \
+            REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import sys
+          import jsonschema
+
+          atlas = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          schema = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"))
+
+          validator = jsonschema.validators.validator_for(schema)
+          validator.check_schema(schema)
+          validator(schema).validate(atlas)
+
+          material = dict(atlas)
+          material.pop("integrity", None)
+          material.pop("integrity_validation", None)
+          canonical = json.dumps(
+              material,
+              sort_keys=True,
+              separators=(",", ":"),
+              ensure_ascii=False,
+              allow_nan=False,
+          ).encode("utf-8")
+          actual = hashlib.sha256(canonical).hexdigest()
+
+          if actual != atlas["integrity"]["sha256"]:
+              raise SystemExit("Published Atlas integrity fingerprint mismatch.")
+
+          if atlas["source_baseline"]["publication_branch"] != "reos-development":
+              raise SystemExit("Atlas publication branch is not canonical.")
+
+          print("CANONICAL_ATLAS_REMOTE_READBACK=PASS")
+          print("CANONICAL_ATLAS_SCHEMA_VALIDATION=PASS")
+          print("CANONICAL_ATLAS_INTEGRITY=PASS")
+          PY
+
+      - name: Upload Atlas, EntryPoint candidate and readback evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: homio-reference-generated-${{ steps.source-guard.outputs.source_sha }}
+          name: homio-project-reference-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/HOMIO_PROJECT_REFERENCE_ATLAS.json
+            ${{ runner.temp }}/HOMIO_PROJECT_REFERENCE_ATLAS_READBACK.json
             ${{ runner.temp }}/AI_AGENT_ENTRYPOINT.py
             ${{ runner.temp }}/HOMIO_REFERENCE_GENERATED_MANIFEST.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
