@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -11,6 +12,9 @@ from typing import Any
 from intelligence.architecture_intelligence import (
     build_architecture_intelligence,
 )
+from intelligence.contract_intelligence import (
+    build_contract_intelligence,
+)
 from intelligence.contracts import AtlasContext
 from intelligence.dependency_intelligence import (
     build_dependency_intelligence,
@@ -20,6 +24,11 @@ from intelligence.ownership_intelligence import (
 )
 from intelligence.quality_intelligence import (
     build_quality_intelligence,
+)
+
+T16_CONTRACT_DIRECTORY = (
+    "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+    "T16_Repository_Intelligence_File_Discovery/contracts"
 )
 
 
@@ -319,6 +328,70 @@ def startup_instructions():
         ))
         self.assertFalse(
             dependency_graph["runtime_call_graph_proven"]
+        )
+
+    def test_contract_adapter_does_not_parse_system_contract_as_module_graph(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._create_repository(root)
+
+            contract_dir = root / T16_CONTRACT_DIRECTORY
+            contract_dir.mkdir(parents=True)
+
+            # This represents the tracked ACRL system-level contract shape.
+            # It intentionally has no MicroModuleContract identity fields.
+            system_contract = {
+                "contract_version": "1.0",
+                "system_id": "REOS-ACRL",
+                "system_name": "Autonomous Continuity and Recovery Layer",
+                "status": "ACTIVE",
+                "owner": "REOS_CONTROL_CENTER",
+                "modules": {
+                    "identity_rule": (
+                        "Each ACRL micro-module must have a unique module_id."
+                    ),
+                },
+            }
+
+            (contract_dir / "acrl.contract.json").write_text(
+                json.dumps(system_contract, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+
+            _git(root, "add", "-A")
+            _git(root, "commit", "-m", "Add system-level ACRL contract fixture")
+
+            result = build_contract_intelligence(
+                self._context(root)
+            )
+
+        self.assertEqual(result.module, "contract_intelligence")
+        self.assertEqual(result.status.value, "UNKNOWN")
+        self.assertEqual(result.errors, ())
+
+        record = result.records[0]
+        self.assertEqual(
+            record["status"],
+            "UNKNOWN_NO_MICROMODULE_CONTRACT_INPUTS",
+        )
+        self.assertFalse(record["graph_reader_invoked"])
+
+        reconciliation = record["reconciliation"]
+        self.assertEqual(
+            reconciliation["tracked_contract_file_count"],
+            1,
+        )
+        self.assertEqual(
+            reconciliation["module_contract_input_count"],
+            0,
+        )
+        self.assertEqual(
+            reconciliation["graph_contract_count"],
+            0,
+        )
+        self.assertEqual(
+            reconciliation["excluded_non_module_contract_paths"],
+            [T16_CONTRACT_DIRECTORY + "/acrl.contract.json"],
         )
 
 
