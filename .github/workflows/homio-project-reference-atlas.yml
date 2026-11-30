@@ -1,3 +1,4 @@
+
 name: HOMIO Project Reference Atlas
 
 on:
@@ -74,6 +75,8 @@ jobs:
 
       - name: Compile every Atlas Python module
         shell: bash
+        env:
+          PYTHONPYCACHEPREFIX: ${{ runner.temp }}/homio-atlas-pycache
         run: |
           set -euo pipefail
 
@@ -92,6 +95,8 @@ jobs:
 
       - name: Verify EntryPoint updater compiles
         shell: bash
+        env:
+          PYTHONPYCACHEPREFIX: ${{ runner.temp }}/homio-atlas-pycache
         run: |
           set -euo pipefail
 
@@ -169,6 +174,8 @@ jobs:
 
       - name: Compile every Atlas module and updater
         shell: bash
+        env:
+          PYTHONPYCACHEPREFIX: ${{ runner.temp }}/homio-atlas-pycache
         run: |
           set -euo pipefail
 
