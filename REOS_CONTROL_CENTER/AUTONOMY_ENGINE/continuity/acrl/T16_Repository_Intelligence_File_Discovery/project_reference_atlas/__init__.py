@@ -29,7 +29,10 @@ if _existing_alias is None:
     sys.modules["project_reference_atlas"] = _current_package
 else:
     _existing_file = getattr(_existing_alias, "__file__", None)
-    if _existing_file is None or Path(_existing_file).resolve() != Path(__file__).resolve():
+    if (
+        _existing_file is None
+        or Path(_existing_file).resolve() != Path(__file__).resolve()
+    ):
         raise ImportError(
             "A different project_reference_atlas package is already loaded; "
             "refusing to mix repository owners."
@@ -77,6 +80,7 @@ from intelligence.contracts import (
     sha256_json,
 )
 from .project_reference_atlas import (
+    SOURCE_BRANCH,
     AtlasGenerationError,
     build_atlas,
     build_atlas_from_context,
@@ -102,6 +106,7 @@ __all__ = [
     "ModuleStatus",
     "PLAN_RELATIVE_PATH",
     "REPOSITORY_FULL_NAME",
+    "SOURCE_BRANCH",
     "STATE_RELATIVE_PATH",
     "SourceReference",
     "build_atlas",
