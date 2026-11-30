@@ -1,249 +1,330 @@
-
 """Shared, dependency-light contracts for the HOMIO Project Reference Atlas.
 
-This module contains value types and pure validation helpers only.  It does
-not discover files, read project state, invoke ACRL owners, publish artifacts,
-or authorize work.
+This module defines data contracts only. It owns no repository scanner,
+research cache, evidence registry, execution authority, or persistence.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+from enum import Enum
 import hashlib
 import json
 import re
-from dataclasses import dataclass, field
-from enum import Enum
 from pathlib import Path, PurePosixPath
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
-SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
-SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+REPOSITORY_FULL_NAME = "prajaktaranjane80-sketch/Homio"
+CANONICAL_BRANCH = "reos-development"
+ATLAS_SCHEMA_VERSION = "2.0.0"
+ATLAS_RELATIVE_PATH = "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json"
+STATE_RELATIVE_PATH = "REOS_CONTROL_CENTER/data/state.json"
+ENTRYPOINT_RELATIVE_PATH = "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
+PLAN_RELATIVE_PATH = "REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md"
+GENERATION_PLAN_RELATIVE_PATH = "REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan"
+
+_SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+class AtlasError(RuntimeError):
+    """Base error for Atlas contract and composition failures."""
+
+
+class AtlasValidationError(AtlasError):
+    """An input or output violates an explicit Atlas contract."""
+
+
+class AtlasIntegrityError(AtlasError):
+    """An exact source or deterministic fingerprint does not match."""
+
+
+class AtlasSecurityError(AtlasError):
+    """A path, source, or payload crosses a prohibited boundary."""
+
+
+class AtlasOwnerUnavailableError(AtlasError):
+    """A required existing owner cannot be loaded or safely called."""
 
 
 class ModuleStatus(str, Enum):
-    COMPLETE = "COMPLETE"
+    CURRENT = "CURRENT"
     PARTIAL = "PARTIAL"
     UNKNOWN = "UNKNOWN"
-    STALE = "STALE"
+    UNAVAILABLE = "UNAVAILABLE"
+    BLOCKED = "BLOCKED"
     FAILED = "FAILED"
     NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
-class AtlasGenerationError(RuntimeError):
-    """Raised when a trustworthy Atlas cannot be generated."""
-
-
-class AtlasModuleError(AtlasGenerationError):
-    """A module failed without being silently converted into empty data."""
-
-    def __init__(self, module_name: str, message: str) -> None:
-        self.module_name = module_name
-        super().__init__(f"{module_name}: {message}")
+class AtlasStatus(str, Enum):
+    CURRENT = "CURRENT"
+    PARTIAL = "PARTIAL"
+    BLOCKED = "BLOCKED"
+    INVALID = "INVALID"
 
 
 @dataclass(frozen=True, slots=True)
 class SourceReference:
+    """Immutable provenance for one source file or owner contract."""
+
     path: str
     blob_sha: str
-    role: str
-    line_start: int | None = None
-    line_end: int | None = None
+    source_commit_sha: str
+    authority: str
+    status: ModuleStatus = ModuleStatus.CURRENT
 
-    def __post_init__(self) -> None:
-        validate_relative_path(self.path)
-        if not SHA1_RE.fullmatch(self.blob_sha):
-            raise ValueError(f"Invalid Git blob SHA for {self.path}")
-        if not self.role.strip():
-            raise ValueError("SourceReference.role must not be blank")
-        if self.line_start is not None and self.line_start < 1:
-            raise ValueError("line_start must be >= 1")
-        if self.line_end is not None and self.line_end < 1:
-            raise ValueError("line_end must be >= 1")
-        if (self.line_start is not None and self.line_end is not None
-                and self.line_end < self.line_start):
-            raise ValueError("line_end cannot precede line_start")
+    def validate(self) -> None:
+        normalize_repo_path(self.path)
+        if not _SHA1_RE.fullmatch(self.blob_sha):
+            raise AtlasValidationError(f"Invalid Git blob SHA for {self.path}")
+        if not _SHA1_RE.fullmatch(self.source_commit_sha):
+            raise AtlasValidationError(f"Invalid source commit SHA for {self.path}")
+        if not isinstance(self.authority, str) or not self.authority.strip():
+            raise AtlasValidationError(f"Missing authority for {self.path}")
 
     def to_dict(self) -> dict[str, Any]:
+        self.validate()
         return {
             "path": self.path,
             "blob_sha": self.blob_sha,
-            "role": self.role,
-            "line_start": self.line_start,
-            "line_end": self.line_end,
+            "source_commit_sha": self.source_commit_sha,
+            "authority": self.authority,
+            "status": self.status.value,
         }
 
 
 @dataclass(frozen=True, slots=True)
-class GitTreeEntry:
-    path: str
-    mode: str
-    object_type: str
-    object_sha: str
-    size_bytes: int | None
+class AtlasContext:
+    """One immutable source snapshot shared by every Atlas adapter.
 
-    def __post_init__(self) -> None:
-        validate_relative_path(self.path)
-        if not re.fullmatch(r"[0-7]{6}", self.mode):
-            raise ValueError(f"Invalid Git file mode for {self.path}")
-        if self.object_type not in {"blob", "commit", "tree"}:
-            raise ValueError(f"Unsupported Git object type for {self.path}")
-        if not SHA1_RE.fullmatch(self.object_sha):
-            raise ValueError(f"Invalid Git object SHA for {self.path}")
-        if self.size_bytes is not None and self.size_bytes < 0:
-            raise ValueError(f"Invalid Git object size for {self.path}")
+    ``tracked_entries`` is Git's complete tracked-tree inventory, not T16's
+    filtered filesystem scan. ``t16_snapshot`` is the one existing T16
+    discovery result reused by downstream adapters.
+    """
+
+    repository_root: Path
+    repository: str
+    branch: str
+    branch_tip_sha: str
+    source_commit_sha: str
+    source_tree_sha: str
+    state_blob_sha: str
+    entrypoint_blob_sha: str
+    plan_blob_sha: str | None
+    tracked_entries: tuple[Mapping[str, Any], ...]
+    t16_snapshot: Any
+    t16_metadata: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    source_snapshot_fingerprint: str = ""
+
+    def validate(self) -> None:
+        root = Path(self.repository_root)
+        if not root.is_dir():
+            raise AtlasValidationError("Repository root must be an existing directory")
+        if self.repository != REPOSITORY_FULL_NAME:
+            raise AtlasValidationError("Unexpected canonical repository identity")
+        if self.branch != CANONICAL_BRANCH:
+            raise AtlasValidationError("Atlas source must be canonical reos-development")
+        for name in ("branch_tip_sha", "source_commit_sha", "source_tree_sha"):
+            value = getattr(self, name)
+            if not _SHA1_RE.fullmatch(value):
+                raise AtlasValidationError(f"{name} must be a 40-character Git SHA")
+        for name in ("state_blob_sha", "entrypoint_blob_sha"):
+            if not _SHA1_RE.fullmatch(getattr(self, name)):
+                raise AtlasValidationError(f"{name} must be a 40-character Git blob SHA")
+        if self.plan_blob_sha is not None and not _SHA1_RE.fullmatch(self.plan_blob_sha):
+            raise AtlasValidationError("plan_blob_sha must be a Git blob SHA or None")
+        if not isinstance(self.tracked_entries, tuple):
+            raise AtlasValidationError("tracked_entries must be an immutable tuple")
+        if not self.source_snapshot_fingerprint or not _SHA256_RE.fullmatch(
+            self.source_snapshot_fingerprint
+        ):
+            raise AtlasValidationError("source_snapshot_fingerprint must be SHA-256")
 
     @property
-    def is_symlink(self) -> bool:
-        return self.mode == "120000"
-
-    @property
-    def is_submodule(self) -> bool:
-        return self.object_type == "commit" or self.mode == "160000"
-
-    @property
-    def is_regular_file(self) -> bool:
-        return self.object_type == "blob" and self.mode in {"100644", "100755"}
+    def tracked_paths(self) -> frozenset[str]:
+        return frozenset(str(item["path"]) for item in self.tracked_entries)
 
     def to_dict(self) -> dict[str, Any]:
+        self.validate()
         return {
-            "path": self.path,
-            "mode": self.mode,
-            "object_type": self.object_type,
-            "object_sha": self.object_sha,
-            "size_bytes": self.size_bytes,
-            "is_symlink": self.is_symlink,
-            "is_submodule": self.is_submodule,
+            "repository": self.repository,
+            "branch": self.branch,
+            "branch_tip_sha": self.branch_tip_sha,
+            "source_commit_sha": self.source_commit_sha,
+            "source_tree_sha": self.source_tree_sha,
+            "state_blob_sha": self.state_blob_sha,
+            "entrypoint_blob_sha": self.entrypoint_blob_sha,
+            "plan_blob_sha": self.plan_blob_sha,
+            "tracked_entry_count": len(self.tracked_entries),
+            "source_snapshot_fingerprint": self.source_snapshot_fingerprint,
         }
-
-
-@dataclass(slots=True)
-class AtlasContext:
-    root: Path
-    repository_full_name: str
-    branch: str
-    commit_sha: str
-    tree_sha: str
-    entries: tuple[GitTreeEntry, ...]
-    state: Mapping[str, Any]
-    state_blob_sha: str
-    entrypoint_source: str
-    entrypoint_blob_sha: str
-    t16_snapshot: Any | None = None
-    t16_status: Mapping[str, Any] = field(default_factory=dict)
-    previous_atlas: Mapping[str, Any] | None = None
-    metadata: dict[str, Any] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        self.root = self.root.resolve()
-        if not SHA1_RE.fullmatch(self.commit_sha):
-            raise ValueError("AtlasContext.commit_sha is not a Git SHA")
-        if not SHA1_RE.fullmatch(self.tree_sha):
-            raise ValueError("AtlasContext.tree_sha is not a Git SHA")
-        if not SHA1_RE.fullmatch(self.state_blob_sha):
-            raise ValueError("AtlasContext.state_blob_sha is not a Git SHA")
-        if not SHA1_RE.fullmatch(self.entrypoint_blob_sha):
-            raise ValueError("AtlasContext.entrypoint_blob_sha is not a Git SHA")
-        paths = [entry.path for entry in self.entries]
-        if len(paths) != len(set(paths)):
-            raise ValueError("Git tree contains duplicate repository paths")
-
-    @property
-    def entry_by_path(self) -> dict[str, GitTreeEntry]:
-        return {entry.path: entry for entry in self.entries}
-
-    def source_ref(self, path: str, role: str, *,
-                   line_start: int | None = None,
-                   line_end: int | None = None) -> SourceReference:
-        entry = self.entry_by_path.get(path)
-        if entry is None or not entry.is_regular_file:
-            raise AtlasGenerationError(
-                f"Cannot attach source provenance to untracked/non-regular path: {path}"
-            )
-        return SourceReference(path, entry.object_sha, role, line_start, line_end)
 
 
 @dataclass(frozen=True, slots=True)
 class ModuleResult:
-    module_name: str
-    status: ModuleStatus
-    data: Mapping[str, Any]
-    sources: tuple[SourceReference, ...] = ()
-    warnings: tuple[str, ...] = ()
-    errors: tuple[str, ...] = ()
-    fingerprint: str = ""
+    """Standard result envelope returned by every intelligence adapter."""
 
-    def __post_init__(self) -> None:
-        if not self.module_name.strip():
-            raise ValueError("ModuleResult.module_name must not be blank")
-        if self.status == ModuleStatus.FAILED and not self.errors:
-            raise ValueError("FAILED ModuleResult must include an error")
-        calculated = stable_fingerprint(self.data)
-        if self.fingerprint and self.fingerprint != calculated:
-            raise ValueError("ModuleResult fingerprint does not match data")
-        object.__setattr__(self, "fingerprint", calculated)
+    module: str
+    status: ModuleStatus
+    records: tuple[Mapping[str, Any], ...] = ()
+    findings: tuple[str, ...] = ()
+    sources: tuple[SourceReference, ...] = ()
+    input_fingerprint: str = ""
+    output_fingerprint: str = ""
+    errors: tuple[str, ...] = ()
+    metrics: Mapping[str, int | float | str | bool] = field(default_factory=dict)
+
+    def validate(self) -> None:
+        if not isinstance(self.module, str) or not self.module.strip():
+            raise AtlasValidationError("ModuleResult.module is required")
+        if not isinstance(self.status, ModuleStatus):
+            raise AtlasValidationError(f"Invalid status for module {self.module}")
+        for name, value in (
+            ("input_fingerprint", self.input_fingerprint),
+            ("output_fingerprint", self.output_fingerprint),
+        ):
+            if value and not _SHA256_RE.fullmatch(value):
+                raise AtlasValidationError(f"{self.module}.{name} must be SHA-256")
+        for source in self.sources:
+            source.validate()
+        if self.status is ModuleStatus.CURRENT and self.errors:
+            raise AtlasValidationError(
+                f"Module {self.module} cannot be CURRENT while errors are present"
+            )
+        if self.status is ModuleStatus.FAILED and not self.errors:
+            raise AtlasValidationError(
+                f"Module {self.module} must explain a FAILED result"
+            )
 
     def to_dict(self) -> dict[str, Any]:
+        self.validate()
         return {
-            "module_name": self.module_name,
+            "module": self.module,
             "status": self.status.value,
-            "data": dict(self.data),
-            "sources": [source.to_dict() for source in self.sources],
-            "warnings": list(self.warnings),
+            "records": [json_safe(dict(item)) for item in self.records],
+            "findings": list(self.findings),
+            "sources": [item.to_dict() for item in self.sources],
+            "input_fingerprint": self.input_fingerprint,
+            "output_fingerprint": self.output_fingerprint,
             "errors": list(self.errors),
-            "fingerprint": self.fingerprint,
+            "metrics": dict(self.metrics),
         }
 
 
-def validate_relative_path(value: str) -> str:
-    if not isinstance(value, str) or not value or "\x00" in value:
-        raise ValueError("Repository path must be a non-empty string")
-    if "\\" in value:
-        raise ValueError("Repository paths must use POSIX separators")
-    path = PurePosixPath(value)
-    if path.is_absolute() or any(part in {"", ".", ".."} for part in path.parts):
-        raise ValueError(f"Unsafe repository-relative path: {value!r}")
-    if path.as_posix() != value:
-        raise ValueError(f"Non-canonical repository path: {value!r}")
-    return value
+def normalize_repo_path(value: str | Path) -> str:
+    """Normalize a repository-relative path and reject traversal/absolute paths."""
+    raw = str(value)
+    if not raw or "\x00" in raw:
+        raise AtlasSecurityError("Repository path is empty or contains NUL")
+    if "\\" in raw:
+        raise AtlasSecurityError("Repository paths must use POSIX separators")
+    path = PurePosixPath(raw)
+    if path.is_absolute() or raw.startswith("/"):
+        raise AtlasSecurityError("Absolute repository paths are forbidden")
+    if any(part in {"", ".", ".."} for part in path.parts):
+        raise AtlasSecurityError("Repository path traversal is forbidden")
+    normalized = path.as_posix()
+    if normalized in {"", "."}:
+        raise AtlasSecurityError("Repository path is invalid")
+    return normalized
 
 
-def git_object_sha(raw: bytes, object_type: str = "blob") -> str:
-    header = f"{object_type} {len(raw)}\0".encode("ascii")
-    return hashlib.sha1(header + raw).hexdigest()
-
-
-def sha256_bytes(raw: bytes) -> str:
-    return hashlib.sha256(raw).hexdigest()
-
-
-def stable_fingerprint(value: Any) -> str:
-    encoded = json.dumps(
-        value,
-        ensure_ascii=False,
+def canonical_json(value: Any) -> str:
+    """Serialize JSON data deterministically; reject unsupported objects."""
+    return json.dumps(
+        json_safe(value),
         sort_keys=True,
         separators=(",", ":"),
+        ensure_ascii=False,
         allow_nan=False,
-    ).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    )
 
 
-def is_sensitive_path(path: str) -> bool:
-    parts = {part.casefold() for part in PurePosixPath(path).parts}
-    suffix = PurePosixPath(path).suffix.casefold()
-    sensitive_names = {
-        ".env", ".env.local", ".env.production", "secret", "secrets",
-        "credential", "credentials", "private", "token-store", "id_rsa",
-    }
-    sensitive_suffixes = {".pem", ".key", ".p12", ".pfx", ".secret"}
-    return bool(parts & sensitive_names) or suffix in sensitive_suffixes
+def json_safe(value: Any) -> Any:
+    """Convert supported data containers/enums/paths to strict JSON values."""
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, Path):
+        return value.as_posix()
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        if value != value or value in (float("inf"), float("-inf")):
+            raise AtlasValidationError("Non-finite numbers are forbidden in Atlas data")
+        return value
+    if isinstance(value, Mapping):
+        if not all(isinstance(key, str) for key in value):
+            raise AtlasValidationError("Atlas JSON object keys must be strings")
+        return {key: json_safe(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [json_safe(item) for item in value]
+    if hasattr(value, "to_dict") and callable(value.to_dict):
+        return json_safe(value.to_dict())
+    raise AtlasValidationError(f"Unsupported Atlas JSON value: {type(value).__name__}")
+
+
+def sha256_json(value: Any) -> str:
+    return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
 def make_module_result(
-    module_name: str,
+    module: str,
     status: ModuleStatus,
-    data: Mapping[str, Any],
     *,
-    sources: tuple[SourceReference, ...] = (),
-    warnings: tuple[str, ...] = (),
-    errors: tuple[str, ...] = (),
+    records: Sequence[Mapping[str, Any]] = (),
+    findings: Sequence[str] = (),
+    sources: Sequence[SourceReference] = (),
+    input_payload: Any = None,
+    errors: Sequence[str] = (),
+    metrics: Mapping[str, int | float | str | bool] | None = None,
 ) -> ModuleResult:
-    return ModuleResult(module_name, status, dict(data), sources, warnings, errors)
+    input_fp = sha256_json(input_payload if input_payload is not None else {})
+    output_payload = {
+        "module": module,
+        "status": status.value,
+        "records": [json_safe(dict(item)) for item in records],
+        "findings": list(findings),
+        "sources": [item.to_dict() for item in sources],
+        "errors": list(errors),
+        "metrics": dict(metrics or {}),
+    }
+    result = ModuleResult(
+        module=module,
+        status=status,
+        records=tuple(dict(item) for item in records),
+        findings=tuple(findings),
+        sources=tuple(sources),
+        input_fingerprint=input_fp,
+        output_fingerprint=sha256_json(output_payload),
+        errors=tuple(errors),
+        metrics=dict(metrics or {}),
+    )
+    result.validate()
+    return result
+
+
+def source_ref_from_entry(
+    entry: Mapping[str, Any], *, source_commit_sha: str, authority: str
+) -> SourceReference:
+    source = SourceReference(
+        path=str(entry.get("path", "")),
+        blob_sha=str(entry.get("object_sha", entry.get("blob_sha", ""))),
+        source_commit_sha=source_commit_sha,
+        authority=authority,
+        status=ModuleStatus.CURRENT,
+    )
+    source.validate()
+    return source
+
+
+__all__ = [
+    "ATLAS_RELATIVE_PATH", "ATLAS_SCHEMA_VERSION", "AtlasContext", "AtlasError",
+    "AtlasOwnerUnavailableError", "AtlasSecurityError", "AtlasStatus",
+    "AtlasIntegrityError", "AtlasValidationError", "CANONICAL_BRANCH",
+    "ENTRYPOINT_RELATIVE_PATH", "GENERATION_PLAN_RELATIVE_PATH",
+    "ModuleResult", "ModuleStatus", "PLAN_RELATIVE_PATH",
+    "REPOSITORY_FULL_NAME", "STATE_RELATIVE_PATH", "SourceReference",
+    "canonical_json", "json_safe", "make_module_result", "normalize_repo_path",
+    "sha256_json", "source_ref_from_entry",
+]
