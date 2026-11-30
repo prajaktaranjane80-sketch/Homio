@@ -648,7 +648,7 @@ def _load_entrypoint_literals(
                 key_path=key_path,
                 failures=failures,
                 resolved=resolved,
-                            )
+            )
             index = evaluate_static_node(
                 node.slice,
                 registry_name=registry_name,
@@ -845,10 +845,7 @@ def _load_entrypoint_literals(
         "resolved_entries": resolved_entries,
         "unresolved": unresolved,
     }
-    return {**found, "extraction": extraction}
-
-
-def _load_t16(root: Path, required: bool) -> tuple[Any | None, dict[str, Any]]:
+    def _load_t16(root: Path, required: bool) -> tuple[Any | None, dict[str, Any]]:
     """Load and run exactly one existing T16 discovery snapshot."""
     repo_root = str(root)
     if repo_root not in sys.path:
@@ -1205,7 +1202,7 @@ def _acrl_owner_records(
                 "file_mode": evidence_entry.mode,
                 "object_type": evidence_entry.object_type,
                 "evidence": "TRACKED_DESCENDANT_PROVES_DIRECTORY_BOUNDARY",
-                            }
+            }
 
         source_files = [
             {
@@ -1359,7 +1356,7 @@ def _acrl_owner_records(
                     "registry_key": registered_key,
                     "registered_path": registered_path,
                 })
-        elif len(registered_matches) > 1:
+                        elif len(registered_matches) > 1:
             document_registration = {
                 "status": "MULTIPLE_REGISTRATIONS",
                 "registered_owner_key": None,
@@ -1820,7 +1817,7 @@ def _t16_owner_integration(
 
     owner_edges: list[dict[str, Any]] = []
     for item in imports:
-                source_path = item.get("source_path")
+        source_path = item.get("source_path")
         binding = (
             owner_binding_by_source.get(source_path)
             if isinstance(source_path, str)
@@ -1924,7 +1921,6 @@ def _t16_owner_integration(
     }
 
 
-
 def _entrypoint_owner_records(literals: Mapping[str, Any]) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     registry = literals.get("document_registry", {})
@@ -1988,8 +1984,6 @@ def _entrypoint_owner_records(literals: Mapping[str, Any]) -> list[dict[str, Any
                 },
             })
     return records
-
-
 def _index_records(entries: list[GitEntry], t16_snapshot: Mapping[str, Any] | None,
                    entrypoint_literals: Mapping[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     registry = entrypoint_literals.get("document_registry", {})
@@ -2353,6 +2347,8 @@ def validate_atlas(atlas: Mapping[str, Any]) -> None:
     expected = _canonical_fingerprint(atlas)
     if integrity.get("sha256") != expected:
         raise AtlasGenerationError("Atlas integrity fingerprint does not match its content.")
+
+
 def build_atlas(root: Path, *, require_t16: bool = True,
                 require_live_tip: bool = False) -> dict[str, Any]:
     root = root.resolve()
@@ -2608,5 +2604,7 @@ def main(argv: list[str] | None = None) -> int:
     }, indent=2))
     return 0
 
+
 if __name__ == "__main__":
     raise SystemExit(main())
+    return {**found, "extraction": extraction}
