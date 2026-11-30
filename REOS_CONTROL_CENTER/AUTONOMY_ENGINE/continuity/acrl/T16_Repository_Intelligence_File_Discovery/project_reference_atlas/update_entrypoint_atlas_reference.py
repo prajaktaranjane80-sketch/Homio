@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 """Losslessly integrate Atlas navigation and quality policy into EntryPoint."""
 from __future__ import annotations
@@ -436,7 +437,7 @@ def _validate_managed(source: str) -> None:
         raise ValueError("Expected exactly one complete managed Atlas block.")
 
     if source.index(BEGIN) >= source.index(END):
-        raise ValueError("Managed Atlas block markers are out of order.")
+        raise ValueError("Managed block markers are out of order.")
 
     if CLI_MARKER in source and source.index(BEGIN) > source.index(CLI_MARKER):
         raise ValueError("Managed block must precede the CLI section.")
@@ -498,22 +499,64 @@ def _validate_managed(source: str) -> None:
     if "reos-project-reference" in source:
         raise ValueError("Legacy secondary publication branch remains in EntryPoint.")
 
-    startup = next(
+    # Python resolves a module-level function name to its final definition.
+    # The first startup_instructions definition is the preserved original
+    # owner. The last one is the Atlas wrapper that exposes the extra contract.
+    startup_definitions = [
         node for node in tree.body
-        if isinstance(node, ast.FunctionDef)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         and node.name == "startup_instructions"
+    ]
+    if not startup_definitions:
+        raise ValueError(
+            "EntryPoint startup_instructions function is missing."
+        )
+
+    effective_startup = startup_definitions[-1]
+
+    managed_start_line = (
+        source.count("\n", 0, source.index(BEGIN)) + 1
     )
+    managed_end_line = (
+        source.count("\n", 0, source.index(END)) + 1
+    )
+
+    if not (
+        managed_start_line
+        < effective_startup.lineno
+        < managed_end_line
+    ):
+        raise ValueError(
+            "The effective startup_instructions definition must be "
+            "the wrapper inside the managed Atlas block."
+        )
+
     startup_references = {
-        child.id for child in ast.walk(startup)
+        child.id for child in ast.walk(effective_startup)
         if isinstance(child, ast.Name)
     }
+
     if "PROACTIVE_ENGINEERING_QUALITY_CONTRACT" not in startup_references:
         raise ValueError(
-            "startup_instructions does not expose the quality contract."
+            "Effective startup_instructions does not expose the quality contract."
         )
     if "PROJECT_REFERENCE_ATLAS_REFERENCE" not in startup_references:
         raise ValueError(
-            "startup_instructions does not expose the Atlas reference."
+            "Effective startup_instructions does not expose the Atlas reference."
+        )
+
+    startup_string_values = {
+        child.value for child in ast.walk(effective_startup)
+        if isinstance(child, ast.Constant)
+        and isinstance(child.value, str)
+    }
+    if "proactive_engineering_quality_contract" not in startup_string_values:
+        raise ValueError(
+            "startup_instructions quality contract output key is missing."
+        )
+    if "project_reference_atlas" not in startup_string_values:
+        raise ValueError(
+            "startup_instructions Atlas output key is missing."
         )
 
 
