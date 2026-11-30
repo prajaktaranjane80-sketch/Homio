@@ -1,0 +1,126 @@
+1. Jo cover ho raha hai
+Responsibility mapped
+Module	Coverage
+Repository intelligence	Git inventory, SHA, exact source snapshot
+Architecture intelligence	Approved architecture, documents, workstreams
+Ownership intelligence	ACRL owners, ownership conflicts, unresolved owners
+Dependency intelligence	T16 dependency graph, T17 impact inputs
+Contract intelligence	Existing contract graph, API and schema relationships
+Test intelligence	Test mapping, T19 test selection
+CI intelligence	Workflow mapping, run identity, failure history
+Research intelligence	ResearchCache reuse, provenance, freshness
+Change impact intelligence	Changed files, deleted/renamed references, selective invalidation
+Evidence intelligence	T23 evidence and requirement traceability
+Continuity intelligence	Session Pack, T07/T14/T24 resume
+Delivery verification	Saved-file SHA, readback, test and repair evidence
+Quality intelligence	Intent routing, no-repeat behavior, project-reference fidelity
+Integrity validation	Schema, fingerprint, security and fail-closed validation
+
+Ye responsibilities sahi modules mein map ki ja sakti hain. Lekin abhi ye implementation ya test-pass ka proof nahi hai.
+2. Abhi bhi structural gaps
+Needs explicit coverage
+A. Shared module contracts
+
+Har module ke input/output, status, error handling aur provenance ka ek common contract chahiye. __init__.py mein sab logic bharna sahi nahi hoga.
+
+Isliye ek additional file add honi chahiye:
+
+intelligence/contracts.py
+
+Ismein shared AtlasContext, ModuleResult, status types, interfaces aur standard errors define honge. Koi naya intelligence engine nahi.
+
+B. Automatic publishing aur refresh
+
+Tumhare folder mein automatic refresh aur publication workflow nahi hai. Yeh existing external workflow ka responsibility rahega:
+
+.github/workflows/homio-project-reference-atlas.yml
+
+Ismein global concurrency, source-change detection, all-writer refresh coverage, stale-run rejection, canonical-branch publication aur post-publish readback test honge.
+
+C. GPT startup integration
+
+Modules banane se GPT automatically Atlas read nahi karega. Existing updater aur EntryPoint bhi required hain:
+- update_entrypoint_atlas_reference.py
+- AI_AGENT_ENTRYPOINT.py
+New-chat startup mein live HEAD, state, Atlas SHA, integrity aur Session Pack validate hona chahiye.
+
+D. Chat se project knowledge capture
+
+GPT chat mein useful architecture ya engineering decision milne par:
+1. Sahi existing authority document identify ho.
+2. Complete content user ko diya jaye.
+3. Saved file ka exact GitHub readback verify ho.
+4. Saved SHA confirm ho.
+5. Atlas mein provenance ke saath index ho.
+Private chat history ko project database nahi banana hai.
+
+E. Complete requirement traceability
+
+Sirf requirement-to-test mapping nahi. Poora chain chahiye:
+Requirement ID
+
+Authoritative architecture/document
+
+Implementation path + SHA
+
+Test path + SHA
+
+Workflow + exact run/attempt
+
+Verified evidence
+
+F. External dependency verification
+
+GitHub permissions, branch protection, external services, production PostgreSQL/Redis configuration jaise facts repository scan se confirm nahi hote. Unke liye owner, verification method, last verified time, status aur evidence reference chahiye. Secrets kabhi store nahi hone chahiye.
+
+G. Actual GPT retrieval proof
+
+GitHub Actions pass hona enough nahi. Real connected GitHub reader se Atlas retrieve hona, context budget mein usable hona aur genuinely new chat mein correct task resume hona separately prove karna hoga.
+3. Updated final structure
+Tumhare original structure mein bas ek shared contract file add karunga. Baaki intelligence boundaries same rahengi.
+project_reference_atlas/
+│
+├── project_reference_atlas.py
+│
+├── intelligence/
+│   ├── __init__.py
+│   ├── contracts.py
+│   ├── repository_intelligence.py
+│   ├── architecture_intelligence.py
+│   ├── ownership_intelligence.py
+│   ├── dependency_intelligence.py
+│   ├── contract_intelligence.py
+│   ├── test_intelligence.py
+│   ├── ci_intelligence.py
+│   ├── research_intelligence.py
+│   ├── change_impact_intelligence.py
+│   ├── evidence_intelligence.py
+│   ├── continuity_intelligence.py
+│   ├── delivery_verification.py
+│   ├── quality_intelligence.py
+│   └── integrity_validation.py
+│
+└── tests/
+    ├── test_intelligence_integration.py
+    ├── test_module_boundaries.py
+    └── test_end_to_end_acceptance.py
+
+
+Iske bahar existing schema, updater, EntryPoint aur workflow apne approved locations par rahenge. Ye chaar cheezein optional nahi hain.
+4. Final acceptance mein ye bhi prove hona chahiye
+- [ ] Koi duplicate engine, registry, cache ya owner nahi.
+- [ ] Circular imports aur unauthorized module dependencies nahi.
+- [ ] Ek module fail ho toh error silently empty success na bane.
+- [ ] Partial data ka status accurately preserve ho.
+- [ ] Same valid SHA par unnecessary reread/research na ho.
+- [ ] Changed inputs par sirf affected evidence invalidate ho.
+- [ ] Atlas deterministic aur reproducible ho.
+- [ ] Schema migration aur backward compatibility controlled ho.
+- [ ] Workflow concurrent ya stale publication reject kare.
+- [ ] Security, path traversal, symlink aur sensitive-data tests hon.
+- [ ] Real repository Atlas schema validate kare.
+- [ ] GPT startup aur new-chat acceptance separately pass ho.
+- [ ] UNKNOWN evidence kabhi VERIFIED report na ho.
+Mera final assessment: Structure ab kaafi comprehensive hai, lekin contracts, publishing, startup integration, knowledge capture aur external acceptance ke explicit boundaries ke bina ise complete nahi kahenge.
+
+Ab ek important baat: tumhara objective sirf Atlas generate karna nahi, balki GPT ke saath HOMIO engineering mein repeat-work aur generic coding ko rokna hai. Isliye quality_intelligence.py ko sirf recommendations dene wala module nahi, balki measurable behavior contract ke saath design karna hoga. यही system ka sabse important hissa hai.
