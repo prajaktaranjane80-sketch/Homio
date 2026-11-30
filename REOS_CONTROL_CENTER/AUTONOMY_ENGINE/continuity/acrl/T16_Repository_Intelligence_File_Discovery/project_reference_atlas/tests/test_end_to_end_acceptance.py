@@ -9,14 +9,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from intelligence.contracts import (
-    AtlasContext,
-    make_module_result,
-    sha256_json,
-)
+from intelligence.contracts import AtlasContext, sha256_json
 from intelligence.integrity_validation import atlas_fingerprint
 from project_reference_atlas import build_atlas_from_context
-
 
 REPOSITORY = "prajaktaranjane80-sketch/Homio"
 
@@ -29,9 +24,7 @@ PLAN_PATH = (
 GENERATION_PLAN_PATH = (
     "REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan"
 )
-SCHEMA_PATH = (
-    "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json"
-)
+SCHEMA_PATH = "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json"
 GENERATOR_PATH = (
     "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
     "T16_Repository_Intelligence_File_Discovery/"
@@ -47,10 +40,12 @@ def _git(root: Path, *args: str) -> str:
     ).strip()
 
 
-def _blob_sha(raw: bytes) -> str:
-    return hashlib.sha1(
-        f"blob {len(raw)}\0".encode("ascii") + raw
-    ).hexdigest()
+def _find_live_schema() -> Path:
+    for parent in Path(__file__).resolve().parents:
+        candidate = parent / SCHEMA_PATH
+        if candidate.is_file():
+            return candidate
+    raise AssertionError("The checked-in Atlas schema could not be located.")
 
 
 class EndToEndAtlasAcceptanceTests(unittest.TestCase):
@@ -98,9 +93,9 @@ class EndToEndAtlasAcceptanceTests(unittest.TestCase):
             encoding="utf-8",
         )
 
-        entrypoint_file = root / ENTRYPOINT_PATH
-        entrypoint_file.parent.mkdir(parents=True)
-        entrypoint_file.write_text(
+        entrypoint = root / ENTRYPOINT_PATH
+        entrypoint.parent.mkdir(parents=True)
+        entrypoint.write_text(
             """ACRL_OWNER_ROUTING = {
     "bootstrap": "acrl_t07",
     "resume_and_repository_context": "acrl_t14",
@@ -112,9 +107,9 @@ def startup_instructions():
             encoding="utf-8",
         )
 
-        plan_file = root / PLAN_PATH
-        plan_file.parent.mkdir(parents=True)
-        plan_file.write_text(
+        plan = root / PLAN_PATH
+        plan.parent.mkdir(parents=True)
+        plan.write_text(
             "# Atlas implementation plan\n",
             encoding="utf-8",
         )
@@ -126,32 +121,9 @@ def startup_instructions():
             encoding="utf-8",
         )
 
-        schema_file = root / SCHEMA_PATH
-        schema_file.parent.mkdir(parents=True)
-        schema_file.write_text(
-            json.dumps({
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "title": "Synthetic acceptance schema",
-                "type": "object",
-                "required": [
-                    "atlas_schema_version",
-                    "status",
-                    "repository",
-                    "source_baseline",
-                    "authority_model",
-                    "coverage",
-                    "inventory",
-                    "architecture",
-                    "relationships",
-                    "modules",
-                    "provenance",
-                    "known_limitations",
-                    "integrity_validation",
-                    "integrity",
-                ],
-            }, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+        schema = root / SCHEMA_PATH
+        schema.parent.mkdir(parents=True)
+        schema.write_bytes(_find_live_schema().read_bytes())
 
         generator = root / GENERATOR_PATH
         generator.parent.mkdir(parents=True)
@@ -195,14 +167,14 @@ def startup_instructions():
             "VALUE = 1\n",
             encoding="utf-8",
         )
+
         (root / "tests").mkdir()
         (root / "tests" / "test_alpha.py").write_text(
             "import fixture.alpha\n",
             encoding="utf-8",
         )
 
-        # The file name is deliberately sensitive; only its path identity is
-        # represented in the Atlas inventory. No real secret is stored here.
+        # A deliberately non-secret marker verifies sensitive path redaction.
         (root / ".env").write_text(
             "ATLAS_TEST_SENTINEL=NOT_A_SECRET\n",
             encoding="utf-8",
@@ -245,6 +217,7 @@ def startup_instructions():
             )
 
             suffix = Path(path).suffix.casefold()
+
             if path.startswith("tests/") or Path(path).name.startswith("test_"):
                 category = "TEST"
                 source_kind = "TEST"
@@ -355,6 +328,7 @@ def startup_instructions():
         self.assertEqual(atlas_one["atlas_schema_version"], "2.0.0")
         self.assertEqual(atlas_one["repository"], REPOSITORY)
         self.assertTrue(atlas_one["coverage"]["inventory_complete"])
+        self.assertNotEqual(atlas_one["status"], "INVALID")
 
         self.assertEqual(
             atlas_one["integrity"]["sha256"],
@@ -370,7 +344,6 @@ def startup_instructions():
             root = Path(temporary)
             self._fixture_repository(root)
             context = self._make_context(root)
-
             atlas = build_atlas_from_context(context)
 
         paths = [
@@ -393,7 +366,6 @@ def startup_instructions():
             root = Path(temporary)
             self._fixture_repository(root)
             context = self._make_context(root)
-
             atlas = build_atlas_from_context(context)
 
         owners = atlas["architecture"]["ownership_reconciliation"]["owners"]
@@ -410,12 +382,10 @@ def startup_instructions():
             root = Path(temporary)
             self._fixture_repository(root)
             context = self._make_context(root)
-
             atlas = build_atlas_from_context(context)
 
         quality = next(
-            item
-            for item in atlas["modules"]
+            item for item in atlas["modules"]
             if item["module"] == "quality_intelligence"
         )
 
