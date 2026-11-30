@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/prajaktaranjane80-sketch/Homio/blob/reos-project-reference/REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json",
+  "$id": "https://github.com/prajaktaranjane80-sketch/Homio/blob/reos-development/REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json",
   "title": "HOMIO / REOS Project Reference Atlas",
-  "description": "Source-commit-bound derived technical index. Never authoritative for execution state or task authorization.",
+  "description": "Deterministic, source-commit-bound derived technical index. Never authoritative for task state, execution, approvals, or evidence.",
   "type": "object",
-  "additionalProperties": true,
+  "additionalProperties": false,
   "required": [
     "atlas_schema_version",
     "status",
@@ -15,18 +15,22 @@
     "inventory",
     "architecture",
     "relationships",
+    "modules",
     "provenance",
     "known_limitations",
+    "integrity_validation",
     "integrity"
   ],
   "properties": {
     "atlas_schema_version": {
-      "const": "1.0.0"
+      "const": "2.0.0"
     },
     "status": {
       "enum": [
         "CURRENT",
-        "INVENTORY_CURRENT_SEMANTICS_PARTIAL"
+        "PARTIAL",
+        "BLOCKED",
+        "INVALID"
       ]
     },
     "repository": {
@@ -34,6 +38,7 @@
     },
     "source_baseline": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "repository",
         "source_branch",
@@ -43,7 +48,13 @@
         "state_json_blob_sha",
         "entrypoint_path",
         "entrypoint_blob_sha",
-        "reference_branch",
+        "atlas_schema_path",
+        "atlas_schema_blob_sha",
+        "implementation_plan_path",
+        "implementation_plan_blob_sha",
+        "generation_plan_path",
+        "generation_plan_blob_sha",
+        "publication_branch",
         "reference_path"
       ],
       "properties": {
@@ -54,42 +65,98 @@
           "const": "reos-development"
         },
         "source_commit_sha": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40}$"
+          "$ref": "#/$defs/gitSha"
         },
         "source_tree_sha": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40}$"
+          "$ref": "#/$defs/gitSha"
         },
         "state_json_path": {
           "const": "REOS_CONTROL_CENTER/data/state.json"
         },
         "state_json_blob_sha": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40}$"
+          "$ref": "#/$defs/gitSha"
         },
         "entrypoint_path": {
           "const": "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
         },
         "entrypoint_blob_sha": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{40}$"
+          "$ref": "#/$defs/gitSha"
         },
-        "reference_branch": {
-          "const": "reos-project-reference"
+        "atlas_schema_path": {
+          "const": "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json"
+        },
+        "atlas_schema_blob_sha": {
+          "$ref": "#/$defs/gitSha"
+        },
+        "implementation_plan_path": {
+          "const": "REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md"
+        },
+        "implementation_plan_blob_sha": {
+          "$ref": "#/$defs/gitSha"
+        },
+        "generation_plan_path": {
+          "const": "REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan"
+        },
+        "generation_plan_blob_sha": {
+          "$ref": "#/$defs/gitSha"
+        },
+        "publication_branch": {
+          "const": "reos-development"
         },
         "reference_path": {
           "const": "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json"
         }
       }
     },
+    "authority_model": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "atlas_role",
+        "execution_authority",
+        "task_state_authority",
+        "approval_authority",
+        "evidence_authority",
+        "state_json_is_sole_task_status_authority",
+        "github_is_canonical_code_and_history_source",
+        "acrl_is_continuity_and_recovery_boundary_only"
+      ],
+      "properties": {
+        "atlas_role": {
+          "const": "DERIVED_TECHNICAL_REFERENCE_ONLY"
+        },
+        "execution_authority": {
+          "const": false
+        },
+        "task_state_authority": {
+          "const": false
+        },
+        "approval_authority": {
+          "const": false
+        },
+        "evidence_authority": {
+          "const": false
+        },
+        "state_json_is_sole_task_status_authority": {
+          "const": true
+        },
+        "github_is_canonical_code_and_history_source": {
+          "const": true
+        },
+        "acrl_is_continuity_and_recovery_boundary_only": {
+          "const": true
+        }
+      }
+    },
     "coverage": {
       "type": "object",
+      "additionalProperties": true,
       "required": [
         "tracked_entry_count",
         "inventory_entry_count",
         "inventory_complete",
         "t16_classified_entry_count",
+        "t16_coverage_is_not_used_as_git_inventory_coverage",
         "semantic_coverage",
         "runtime_relationships_proven",
         "all_repository_code_semantics_proven"
@@ -126,6 +193,7 @@
     },
     "inventory": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "source",
         "entries",
@@ -133,12 +201,15 @@
       ],
       "properties": {
         "source": {
-          "const": "git ls-tree -r -z --full-tree HEAD"
+          "type": "string",
+          "minLength": 1
         },
         "entries": {
           "type": "array",
+          "maxItems": 250000,
           "items": {
             "type": "object",
+            "additionalProperties": true,
             "required": [
               "path",
               "mode",
@@ -152,7 +223,8 @@
               "risk_classification",
               "classification_evidence",
               "owner",
-              "domains"
+              "domains",
+              "sensitive_path_redacted"
             ],
             "properties": {
               "path": {
@@ -160,7 +232,8 @@
                 "minLength": 1
               },
               "mode": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "object_type": {
                 "enum": [
@@ -169,8 +242,7 @@
                 ]
               },
               "object_sha": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{40}$"
+                "$ref": "#/$defs/gitSha"
               },
               "byte_size": {
                 "type": [
@@ -186,19 +258,24 @@
                 "type": "boolean"
               },
               "category": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "source_kind": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "authority_classification": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "risk_classification": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "classification_evidence": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               },
               "owner": {
                 "type": "object"
@@ -208,6 +285,9 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "sensitive_path_redacted": {
+                "type": "boolean"
               }
             }
           }
@@ -223,17 +303,29 @@
     "relationships": {
       "type": "object"
     },
+    "modules": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/moduleResult"
+      }
+    },
     "provenance": {
       "type": "object"
     },
     "known_limitations": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       }
+    },
+    "integrity_validation": {
+      "$ref": "#/$defs/moduleResult"
     },
     "integrity": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "algorithm",
         "sha256"
@@ -243,13 +335,122 @@
           "const": "sha256"
         },
         "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "gitSha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "moduleResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "module",
+        "status",
+        "records",
+        "findings",
+        "sources",
+        "input_fingerprint",
+        "output_fingerprint",
+        "errors",
+        "metrics"
+      ],
+      "properties": {
+        "module": {
           "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "CURRENT",
+            "PARTIAL",
+            "UNKNOWN",
+            "UNAVAILABLE",
+            "BLOCKED",
+            "FAILED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceReference"
+          }
+        },
+        "input_fingerprint": {
+          "$ref": "#/$defs/sha256"
+        },
+        "output_fingerprint": {
+          "$ref": "#/$defs/sha256"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metrics": {
+          "type": "object"
         }
       }
     },
-    "authority_model": {
-      "type": "object"
+    "sourceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "blob_sha",
+        "source_commit_sha",
+        "authority",
+        "status"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "blob_sha": {
+          "$ref": "#/$defs/gitSha"
+        },
+        "source_commit_sha": {
+          "$ref": "#/$defs/gitSha"
+        },
+        "authority": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "CURRENT",
+            "PARTIAL",
+            "UNKNOWN",
+            "UNAVAILABLE",
+            "BLOCKED",
+            "FAILED",
+            "NOT_APPLICABLE"
+          ]
+        }
+      }
     }
   }
 }
