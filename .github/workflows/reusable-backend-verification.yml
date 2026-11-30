@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        uses: actions/setup-python@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -61,6 +61,13 @@ jobs:
           python -m pip install --disable-pip-version-check pytest
           python -m pip install --disable-pip-version-check \
             -r REOS_CONTROL_CENTER/requirements-auth.txt
+
+      - name: Install exact Atlas JSON Schema validation dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check \
+            "jsonschema==4.23.0"
 
       - name: Install existing search retrieval dependency
         shell: bash
