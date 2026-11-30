@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Losslessly integrate Atlas navigation and quality policy into EntryPoint."""
 from __future__ import annotations
@@ -350,6 +349,18 @@ def _remove_managed_block(source: str) -> str:
     end = source.index(END, start) + len(END)
     if end <= start:
         raise ValueError("Managed Atlas markers are out of order.")
+
+    # _insert_managed_block appends exactly two LF characters after END.
+    # Remove that owned separator with the block. Otherwise the separator
+    # moves in front of the next insertion point and grows on every run.
+    if source.startswith("\r\n\r\n", end):
+        end += 4
+    elif source.startswith("\n\n", end):
+        end += 2
+    elif source.startswith("\r\n", end):
+        end += 2
+    elif source.startswith("\n", end):
+        end += 1
 
     return source[:start] + source[end:]
 
