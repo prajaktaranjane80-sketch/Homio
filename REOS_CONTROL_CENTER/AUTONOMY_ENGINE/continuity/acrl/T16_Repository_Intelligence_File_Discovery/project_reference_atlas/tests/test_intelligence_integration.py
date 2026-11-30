@@ -1,0 +1,326 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+from intelligence.architecture_intelligence import (
+    build_architecture_intelligence,
+)
+from intelligence.contracts import AtlasContext
+from intelligence.dependency_intelligence import (
+    build_dependency_intelligence,
+)
+from intelligence.ownership_intelligence import (
+    build_ownership_intelligence,
+)
+from intelligence.quality_intelligence import (
+    build_quality_intelligence,
+)
+
+
+def _git(root: Path, *args: str) -> str:
+    return subprocess.check_output(
+        ["git", *args],
+        cwd=root,
+        text=True,
+    ).strip()
+
+
+class AtlasAdapterIntegrationTests(unittest.TestCase):
+    def _create_repository(self, root: Path) -> None:
+        _git(root, "init", "-b", "reos-development")
+        _git(root, "config", "user.name", "Atlas Test")
+        _git(root, "config", "user.email", "atlas-test@example.invalid")
+
+        state_dir = root / "REOS_CONTROL_CENTER" / "data"
+        state_dir.mkdir(parents=True)
+
+        state = {
+            "architecture": {
+                "approved": [
+                    {
+                        "id": "ARCH-1",
+                        "name": "Approved architecture",
+                    }
+                ],
+                "pending": [],
+                "locked": True,
+            },
+            "requirements": {
+                "business": [
+                    {
+                        "id": "BUS-1",
+                        "text": "Capture and route leads",
+                    }
+                ],
+                "technical": [
+                    "Retain auditable state transitions",
+                ],
+            },
+        }
+
+        (state_dir / "state.json").write_text(
+            json.dumps(state),
+            encoding="utf-8",
+        )
+
+        entrypoint = """ACRL_OWNER_ROUTING = {
+    "bootstrap": "acrl_t07",
+    "resume_and_repository_context": "acrl_t14",
+}
+
+def startup_instructions():
+    return {}
+"""
+        (
+            root
+            / "REOS_CONTROL_CENTER"
+            / "AI_AGENT_ENTRYPOINT.py"
+        ).write_text(entrypoint, encoding="utf-8")
+
+        architecture_dir = root / "REOS_CONTROL_CENTER" / "architecture"
+        architecture_dir.mkdir(parents=True)
+
+        (architecture_dir / "MASTER.md").write_text(
+            "# Architecture\n"
+            "See `../data/state.json` for canonical state.\n",
+            encoding="utf-8",
+        )
+
+        acrl_root = (
+            root
+            / "REOS_CONTROL_CENTER"
+            / "AUTONOMY_ENGINE"
+            / "continuity"
+            / "acrl"
+        )
+
+        for owner_dir in (
+            "T07_New_Chat_Bootstrap",
+            "T14_Repository_Intelligence_Context",
+            "T14_Full_Regression",
+        ):
+            directory = acrl_root / owner_dir
+            directory.mkdir(parents=True)
+
+            (directory / "owner.py").write_text(
+                "OWNER_PRESENT = True\n",
+                encoding="utf-8",
+            )
+
+        _git(root, "add", "-A")
+        _git(root, "commit", "-m", "Create synthetic Atlas fixture")
+
+    def _context(self, root: Path) -> AtlasContext:
+        raw_tree = subprocess.check_output(
+            [
+                "git",
+                "ls-tree",
+                "-r",
+                "-z",
+                "--full-tree",
+                "HEAD",
+            ],
+            cwd=root,
+        )
+
+        entries: list[dict[str, Any]] = []
+
+        for raw_entry in raw_tree.split(b"\0"):
+            if not raw_entry:
+                continue
+
+            header, raw_path = raw_entry.split(b"\t", 1)
+            mode, _object_type, object_sha = (
+                header.decode("ascii").split(" ")
+            )
+            path = raw_path.decode("utf-8")
+
+            size = int(
+                subprocess.check_output(
+                    ["git", "cat-file", "-s", object_sha],
+                    cwd=root,
+                    text=True,
+                )
+            )
+
+            entries.append({
+                "path": path,
+                "mode": mode,
+                "object_sha": object_sha,
+                "byte_size": size,
+                "source_kind": (
+                    "PYTHON" if path.endswith(".py") else "DOCUMENTATION"
+                ),
+            })
+
+        state_entry = next(
+            item
+            for item in entries
+            if item["path"] == "REOS_CONTROL_CENTER/data/state.json"
+        )
+        entrypoint_entry = next(
+            item
+            for item in entries
+            if item["path"] == "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
+        )
+
+        head_sha = _git(root, "rev-parse", "HEAD")
+        tree_sha = _git(root, "rev-parse", "HEAD^{tree}")
+
+        snapshot = SimpleNamespace(
+            modules=(
+                SimpleNamespace(
+                    module_name="fixture.alpha",
+                    relative_path="fixture/alpha.py",
+                    imports=("fixture.beta", "os"),
+                    parse_valid=True,
+                ),
+                SimpleNamespace(
+                    module_name="fixture.beta",
+                    relative_path="fixture/beta.py",
+                    imports=(),
+                    parse_valid=True,
+                ),
+            )
+        )
+
+        return AtlasContext(
+            repository_root=root,
+            repository="prajaktaranjane80-sketch/Homio",
+            branch="reos-development",
+            branch_tip_sha=head_sha,
+            source_commit_sha=head_sha,
+            source_tree_sha=tree_sha,
+            state_blob_sha=state_entry["object_sha"],
+            entrypoint_blob_sha=entrypoint_entry["object_sha"],
+            plan_blob_sha=None,
+            tracked_entries=tuple(entries),
+            t16_snapshot=snapshot,
+        )
+
+    def test_architecture_resolves_exact_blobs_and_does_not_invent_ids(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._create_repository(root)
+
+            result = build_architecture_intelligence(
+                self._context(root)
+            )
+
+        self.assertEqual(result.module, "architecture_intelligence")
+
+        requirements = result.records[0]["requirements"]
+        self.assertEqual(
+            requirements["business"][0]["requirement_id"],
+            "BUS-1",
+        )
+        self.assertIsNone(
+            requirements["technical"][0]["requirement_id"]
+        )
+
+        resolved = result.records[0]["documentation_references"]["tracked"]
+        self.assertTrue(any(
+            item["target_path"] == "REOS_CONTROL_CENTER/data/state.json"
+            for item in resolved
+        ))
+
+    def test_owner_reconciliation_keeps_both_t14_owners_distinct(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._create_repository(root)
+
+            result = build_ownership_intelligence(
+                self._context(root)
+            )
+
+        owners = result.records[0]["owners"]
+        t14_owners = [
+            item for item in owners
+            if item["family"] == "T14"
+        ]
+
+        self.assertEqual(len(t14_owners), 2)
+        self.assertNotEqual(
+            t14_owners[0]["owner_directory"],
+            t14_owners[1]["owner_directory"],
+        )
+
+        context_owner = next(
+            item for item in t14_owners
+            if item["owner_key"] == "acrl_t14"
+        )
+        regression_owner = next(
+            item for item in t14_owners
+            if item["owner_key"] == "acrl_t14_full_regression"
+        )
+
+        self.assertEqual(
+            context_owner["entrypoint_registration_status"],
+            "EXACT",
+        )
+        self.assertEqual(
+            regression_owner["entrypoint_registration_status"],
+            "NOT_DECLARED_BY_ACRL_OWNER_ROUTING",
+        )
+
+    def test_quality_adapter_never_claims_external_behavior_acceptance(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._create_repository(root)
+
+            result = build_quality_intelligence(
+                self._context(root)
+            )
+
+        self.assertEqual(result.status.value, "UNKNOWN")
+        self.assertEqual(
+            result.records[0]["behavior_acceptance"][
+                "external_chatgpt_behavior_acceptance_status"
+            ],
+            "UNKNOWN_NOT_PROVEN_BY_REPOSITORY_SCAN",
+        )
+
+    def test_dependency_adapter_reuses_supplied_t16_snapshot(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._create_repository(root)
+
+            fixture = root / "fixture"
+            fixture.mkdir()
+
+            (fixture / "alpha.py").write_text(
+                "import fixture.beta\n",
+                encoding="utf-8",
+            )
+            (fixture / "beta.py").write_text(
+                "VALUE = 1\n",
+                encoding="utf-8",
+            )
+
+            _git(root, "add", "-A")
+            _git(root, "commit", "-m", "Add fixture modules")
+
+            result = build_dependency_intelligence(
+                self._context(root)
+            )
+
+        dependency_graph = result.records[0]["dependency_graph"]
+
+        self.assertEqual(dependency_graph["module_count"], 2)
+        self.assertTrue(any(
+            edge["target_path"] == "fixture/beta.py"
+            for edge in dependency_graph["resolved_static_import_edges"]
+        ))
+        self.assertFalse(
+            dependency_graph["runtime_call_graph_proven"]
+        )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
