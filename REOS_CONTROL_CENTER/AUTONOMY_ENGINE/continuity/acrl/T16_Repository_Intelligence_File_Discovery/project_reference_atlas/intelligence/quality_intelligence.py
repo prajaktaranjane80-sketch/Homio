@@ -1,3 +1,4 @@
+
 """Static evidence adapter for the single quality-policy owner in EntryPoint.
 
 Static source presence is not proof of ChatGPT behavior. External acceptance
@@ -20,6 +21,9 @@ from .contracts import (
 
 ENTRYPOINT_PATH = "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
 CONTRACT_NAME = "PROACTIVE_ENGINEERING_QUALITY_CONTRACT"
+
+MANAGED_BEGIN = "# BEGIN HOMIO PROJECT REFERENCE ATLAS (managed)"
+MANAGED_END = "# END HOMIO PROJECT REFERENCE ATLAS (managed)"
 
 REQUIRED_BEHAVIORS = (
     "intent_routing",
@@ -70,6 +74,28 @@ def _read_entrypoint(context: AtlasContext) -> str:
     return raw.decode("utf-8-sig")
 
 
+def _managed_block_lines(source: str) -> tuple[int, int] | None:
+    """Return exact 1-based managed-block marker lines, rejecting ambiguity."""
+    lines = source.splitlines()
+
+    starts = [
+        index + 1 for index, line in enumerate(lines)
+        if line.strip() == MANAGED_BEGIN
+    ]
+    ends = [
+        index + 1 for index, line in enumerate(lines)
+        if line.strip() == MANAGED_END
+    ]
+
+    if len(starts) != 1 or len(ends) != 1:
+        return None
+
+    if starts[0] >= ends[0]:
+        return None
+
+    return starts[0], ends[0]
+
+
 def _assignments(tree: ast.Module) -> list[ast.expr]:
     values: list[ast.expr] = []
 
@@ -94,6 +120,30 @@ def _assignments(tree: ast.Module) -> list[ast.expr]:
     return values
 
 
+def _contract_assignment_lines(tree: ast.Module) -> list[int]:
+    lines: list[int] = []
+
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            names = {
+                target.id
+                for target in node.targets
+                if isinstance(target, ast.Name)
+            }
+            if CONTRACT_NAME in names:
+                lines.append(node.lineno)
+
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == CONTRACT_NAME
+            and node.value is not None
+        ):
+            lines.append(node.lineno)
+
+    return lines
+
+
 def _literal_contract(tree: ast.Module) -> dict[str, Any] | None:
     values = _assignments(tree)
 
@@ -114,7 +164,16 @@ def _literal_contract(tree: ast.Module) -> dict[str, Any] | None:
     return result if isinstance(result, dict) else None
 
 
-def _startup_exposes_contract(tree: ast.Module) -> bool:
+def _startup_exposure(
+    tree: ast.Module,
+    managed_lines: tuple[int, int] | None,
+) -> tuple[bool, str]:
+    """Validate the updater's original-owner plus managed-wrapper design."""
+    if managed_lines is None:
+        return False, "MANAGED_BLOCK_MISSING_OR_DUPLICATED"
+
+    begin_line, end_line = managed_lines
+
     matches = [
         node
         for node in tree.body
@@ -122,10 +181,35 @@ def _startup_exposes_contract(tree: ast.Module) -> bool:
         and node.name == "startup_instructions"
     ]
 
-    if len(matches) != 1:
-        return False
+    before = [
+        node for node in matches
+        if node.lineno < begin_line
+    ]
+    inside = [
+        node for node in matches
+        if begin_line < node.lineno < end_line
+    ]
+    after = [
+        node for node in matches
+        if node.lineno > end_line
+    ]
 
-    return any(
+    if not before:
+        return False, "ORIGINAL_STARTUP_OWNER_NOT_PRESERVED"
+
+    if len(inside) != 1:
+        return False, "EXPECTED_ONE_MANAGED_STARTUP_WRAPPER"
+
+    if after:
+        return False, "UNMANAGED_STARTUP_DEFINITION_SHADOWS_WRAPPER"
+
+    effective = matches[-1]
+    wrapper = inside[0]
+
+    if effective is not wrapper:
+        return False, "MANAGED_WRAPPER_IS_NOT_EFFECTIVE_STARTUP"
+
+    returns_contract = any(
         isinstance(node, ast.Return)
         and node.value is not None
         and any(
@@ -133,8 +217,26 @@ def _startup_exposes_contract(tree: ast.Module) -> bool:
             and child.id == CONTRACT_NAME
             for child in ast.walk(node.value)
         )
-        for node in ast.walk(matches[0])
+        for node in ast.walk(wrapper)
     )
+
+    if not returns_contract:
+        return False, "STARTUP_WRAPPER_DOES_NOT_RETURN_QUALITY_CONTRACT"
+
+    returned_keys = {
+        node.value
+        for node in ast.walk(wrapper)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+    }
+
+    if "proactive_engineering_quality_contract" not in returned_keys:
+        return False, "STARTUP_QUALITY_OUTPUT_KEY_MISSING"
+
+    if "project_reference_atlas" not in returned_keys:
+        return False, "STARTUP_ATLAS_OUTPUT_KEY_MISSING"
+
+    return True, "VALID_ORIGINAL_OWNER_AND_MANAGED_WRAPPER"
 
 
 def build_quality_intelligence(context: AtlasContext) -> ModuleResult:
@@ -142,8 +244,17 @@ def build_quality_intelligence(context: AtlasContext) -> ModuleResult:
     tree = ast.parse(source, filename=ENTRYPOINT_PATH)
 
     assignments = _assignments(tree)
+    assignment_lines = _contract_assignment_lines(tree)
+    managed_lines = _managed_block_lines(source)
+
     contract = _literal_contract(tree)
     contract_present = contract is not None
+
+    assignment_inside_managed_block = (
+        managed_lines is not None
+        and len(assignment_lines) == 1
+        and managed_lines[0] < assignment_lines[0] < managed_lines[1]
+    )
 
     present_true = [
         name
@@ -165,12 +276,46 @@ def build_quality_intelligence(context: AtlasContext) -> ModuleResult:
         )
     ]
 
-    startup_exposes = _startup_exposes_contract(tree)
+    startup_exposes, startup_reason = _startup_exposure(
+        tree,
+        managed_lines,
+    )
+
+    declaration_errors: list[str] = []
+
+    if managed_lines is None:
+        declaration_errors.append(
+            "The EntryPoint does not contain exactly one valid managed Atlas block."
+        )
+
+    if len(assignments) != 1:
+        declaration_errors.append(
+            "The quality contract must have exactly one top-level assignment."
+        )
+
+    if contract_present and not assignment_inside_managed_block:
+        declaration_errors.append(
+            "The quality contract assignment must belong to the managed Atlas block."
+        )
+
+    if missing:
+        declaration_errors.append(
+            "Required quality behavior keys are missing or not true: "
+            + ", ".join(missing)
+        )
+
+    if not startup_exposes:
+        declaration_errors.append(
+            "Effective startup integration is invalid: " + startup_reason
+        )
+
     static_complete = (
         contract_present
         and len(assignments) == 1
+        and assignment_inside_managed_block
         and not missing
         and startup_exposes
+        and not declaration_errors
     )
 
     data = {
@@ -182,7 +327,12 @@ def build_quality_intelligence(context: AtlasContext) -> ModuleResult:
             "constant_assignment_count": len(assignments),
             "contract_present": contract_present,
             "contract_keys": sorted(contract) if contract_present else [],
+            "contract_assignment_inside_managed_block": (
+                assignment_inside_managed_block
+            ),
+            "managed_block_validated": managed_lines is not None,
             "startup_instructions_exposure_validated": startup_exposes,
+            "startup_validation_reason": startup_reason,
         },
         "required_behavior_coverage": {
             "required": list(REQUIRED_BEHAVIORS),
@@ -223,15 +373,24 @@ def build_quality_intelligence(context: AtlasContext) -> ModuleResult:
         },
     }
 
-    # Static declaration alone cannot prove actual model behavior or retrieval.
+    # Static declaration cannot prove actual model behavior or retrieval.
+    # PARTIAL is therefore the highest permitted static-only status.
     status = (
         ModuleStatus.PARTIAL
         if static_complete
         else ModuleStatus.UNKNOWN
     )
+
     findings = (
         "The existing EntryPoint is the only quality-policy owner.",
-        "Static contract coverage does not prove actual model behavior or new-chat retrieval.",
+        (
+            "The updater's original startup function and managed wrapper "
+            "are validated as one effective startup path."
+        ),
+        (
+            "Static contract coverage does not prove actual ChatGPT behavior "
+            "or new-chat retrieval."
+        ),
     )
 
     return make_module_result(
@@ -248,20 +407,16 @@ def build_quality_intelligence(context: AtlasContext) -> ModuleResult:
         input_payload={
             "entrypoint_blob_sha": context.entrypoint_blob_sha,
             "required_behaviors": list(REQUIRED_BEHAVIORS),
+            "managed_block_lines": managed_lines,
+            "startup_exposure_reason": startup_reason,
         },
-        errors=(
-            (
-                "Static quality declaration is incomplete or not exposed "
-                "by startup_instructions."
-            ,)
-            if not static_complete
-            else ()
-        ),
+        errors=tuple(declaration_errors),
         metrics={
             "required_behavior_count": len(REQUIRED_BEHAVIORS),
             "present_and_true_count": len(present_true),
             "static_contract_complete": static_complete,
             "external_acceptance_verified": False,
+            "managed_wrapper_compatible": startup_exposes,
         },
     )
 
