@@ -1,126 +1,296 @@
-1. Jo cover ho raha hai
-Responsibility mapped
-Module	Coverage
-Repository intelligence	Git inventory, SHA, exact source snapshot
-Architecture intelligence	Approved architecture, documents, workstreams
-Ownership intelligence	ACRL owners, ownership conflicts, unresolved owners
-Dependency intelligence	T16 dependency graph, T17 impact inputs
-Contract intelligence	Existing contract graph, API and schema relationships
-Test intelligence	Test mapping, T19 test selection
-CI intelligence	Workflow mapping, run identity, failure history
-Research intelligence	ResearchCache reuse, provenance, freshness
-Change impact intelligence	Changed files, deleted/renamed references, selective invalidation
-Evidence intelligence	T23 evidence and requirement traceability
-Continuity intelligence	Session Pack, T07/T14/T24 resume
-Delivery verification	Saved-file SHA, readback, test and repair evidence
-Quality intelligence	Intent routing, no-repeat behavior, project-reference fidelity
-Integrity validation	Schema, fingerprint, security and fail-closed validation
+HOMIO / REOS — Project Reference Atlas Completion Work Plan
+Operational revision: Evidence-aligned update — 2026-12-02
+Repository: prajaktaranjane80-sketch/Homio
+Branch: reos-development
+Master specification: REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md — Version 2.3, finalized and scope-frozen
+This file's exact repository destination: REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan
+Goal: Complete and prove the existing Project Reference Atlas so GPT-assisted HOMIO / REOS engineering can reuse valid research and evidence, recover the correct project context, avoid unnecessary repeated audits, and deliver source-bound, professional implementation work.
 
-Ye responsibilities sahi modules mein map ki ja sakti hain. Lekin abhi ye implementation ya test-pass ka proof nahi hai.
-2. Abhi bhi structural gaps
-Needs explicit coverage
-A. Shared module contracts
+Architecture: Implement only the finalized two-reference model and the existing Atlas/ACRL owners. The EntryPoint remains the stable operating policy; the Atlas remains generated repository knowledge. state.json remains the sole execution/task authority. No new engine, registry, database, project-reference file, branch, or orchestration layer is authorized by this work plan.
 
-Har module ke input/output, status, error handling aur provenance ka ek common contract chahiye. __init__.py mein sab logic bharna sahi nahi hoga.
+Important: This is an operational implementation tracker, not a task authority. It cannot activate work, change a Control Center task, approve architecture, or override REOS_CONTROL_CENTER/data/state.json.
 
-Isliye ek additional file add honi chahiye:
-
-intelligence/contracts.py
-
-Ismein shared AtlasContext, ModuleResult, status types, interfaces aur standard errors define honge. Koi naya intelligence engine nahi.
-
-B. Automatic publishing aur refresh
-
-Tumhare folder mein automatic refresh aur publication workflow nahi hai. Yeh existing external workflow ka responsibility rahega:
-
-.github/workflows/homio-project-reference-atlas.yml
-
-Ismein global concurrency, source-change detection, all-writer refresh coverage, stale-run rejection, canonical-branch publication aur post-publish readback test honge.
-
-C. GPT startup integration
-
-Modules banane se GPT automatically Atlas read nahi karega. Existing updater aur EntryPoint bhi required hain:
-- update_entrypoint_atlas_reference.py
-- AI_AGENT_ENTRYPOINT.py
-New-chat startup mein live HEAD, state, Atlas SHA, integrity aur Session Pack validate hona chahiye.
-
-D. Chat se project knowledge capture
-
-GPT chat mein useful architecture ya engineering decision milne par:
-1. Sahi existing authority document identify ho.
-2. Complete content user ko diya jaye.
-3. Saved file ka exact GitHub readback verify ho.
-4. Saved SHA confirm ho.
-5. Atlas mein provenance ke saath index ho.
-Private chat history ko project database nahi banana hai.
-
-E. Complete requirement traceability
-
-Sirf requirement-to-test mapping nahi. Poora chain chahiye:
-Requirement ID
-
-Authoritative architecture/document
-
-Implementation path + SHA
-
-Test path + SHA
-
-Workflow + exact run/attempt
-
-Verified evidence
-
-F. External dependency verification
-
-GitHub permissions, branch protection, external services, production PostgreSQL/Redis configuration jaise facts repository scan se confirm nahi hote. Unke liye owner, verification method, last verified time, status aur evidence reference chahiye. Secrets kabhi store nahi hone chahiye.
-
-G. Actual GPT retrieval proof
-
-GitHub Actions pass hona enough nahi. Real connected GitHub reader se Atlas retrieve hona, context budget mein usable hona aur genuinely new chat mein correct task resume hona separately prove karna hoga.
-3. Updated final structure
-Tumhare original structure mein bas ek shared contract file add karunga. Baaki intelligence boundaries same rahengi.
-project_reference_atlas/
-│
-├── project_reference_atlas.py
-│
-├── intelligence/
-│   ├── __init__.py
-│   ├── contracts.py
-│   ├── repository_intelligence.py
-│   ├── architecture_intelligence.py
-│   ├── ownership_intelligence.py
-│   ├── dependency_intelligence.py
-│   ├── contract_intelligence.py
-│   ├── test_intelligence.py
-│   ├── ci_intelligence.py
-│   ├── research_intelligence.py
-│   ├── change_impact_intelligence.py
-│   ├── evidence_intelligence.py
-│   ├── continuity_intelligence.py
-│   ├── delivery_verification.py
-│   ├── quality_intelligence.py
-│   └── integrity_validation.py
-│
-└── tests/
-    ├── test_intelligence_integration.py
-    ├── test_module_boundaries.py
-    └── test_end_to_end_acceptance.py
+1. Authority and scope lock
+The governing documents and their roles are:
+Source	Role	Rule
+REOS_CONTROL_CENTER/data/state.json	Current task, gate, status and transition authority	Always wins for execution order and task activation
+REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md	Approved Atlas architecture and acceptance contract	Version 2.3 is finalized; scope is frozen
+REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py	Stable operating policy and repository navigation	Preserve existing policy; integrate through the existing updater
+This work plan	Evidence-backed operational checklist	Tracks implementation and proof; does not authorize a task transition
+Live GitHub source, tests and Actions	Implementation and verification evidence	Exact branch, file SHA, run and readback must be recorded
 
 
-Iske bahar existing schema, updater, EntryPoint aur workflow apne approved locations par rahenge. Ye chaar cheezein optional nahi hain.
-4. Final acceptance mein ye bhi prove hona chahiye
-- [ ] Koi duplicate engine, registry, cache ya owner nahi.
-- [ ] Circular imports aur unauthorized module dependencies nahi.
-- [ ] Ek module fail ho toh error silently empty success na bane.
-- [ ] Partial data ka status accurately preserve ho.
-- [ ] Same valid SHA par unnecessary reread/research na ho.
-- [ ] Changed inputs par sirf affected evidence invalidate ho.
-- [ ] Atlas deterministic aur reproducible ho.
-- [ ] Schema migration aur backward compatibility controlled ho.
-- [ ] Workflow concurrent ya stale publication reject kare.
-- [ ] Security, path traversal, symlink aur sensitive-data tests hon.
-- [ ] Real repository Atlas schema validate kare.
-- [ ] GPT startup aur new-chat acceptance separately pass ho.
-- [ ] UNKNOWN evidence kabhi VERIFIED report na ho.
-Mera final assessment: Structure ab kaafi comprehensive hai, lekin contracts, publishing, startup integration, knowledge capture aur external acceptance ke explicit boundaries ke bina ise complete nahi kahenge.
+Live task authority — 2026-12-02
+The current live state.json still reports:
+- current_gate: BACKEND-001
+- current_task: BACKEND-001-B4: PostgreSQL integration.
+- current_subtask: BACKEND-001-B4
+- status: CONTROL_CENTER_DRIVEN
+- state.json blob SHA: df35b7a4888e17110d8e04dad76d3e278053ce41
+Therefore this document does not silently replace B4 with an Atlas task. Before implementation of an Atlas task that is not already authorized by the live Control Center, the appropriate existing guarded Control Center activation/authorization must establish that task. Do not edit state.json directly, skip a guard, or claim an Atlas transition from a plan update.
 
-Ab ek important baat: tumhara objective sirf Atlas generate karna nahi, balki GPT ke saath HOMIO engineering mein repeat-work aur generic coding ko rokna hai. Isliye quality_intelligence.py ko sirf recommendations dene wala module nahi, balki measurable behavior contract ke saath design karna hoga. यही system ka sabse important hissa hai.
+B4's scope, acceptance criteria, evidence and guarded completion requirements must not be modified by Atlas work. A successful Atlas workflow is not B4 completion evidence.
+Frozen scope
+1. Exactly two primary project references remain on reos-development:
+   - REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py
+   - REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json
+2. The Session Pack is a section inside the Atlas JSON, not a third reference file.
+3. Keep the existing Atlas package, module owners, updater, schema, tests and workflow. Reuse their responsibilities.
+4. Do not create another research engine, repository scanner, evidence registry, continuity store, task manager, workflow orchestrator, cache or API.
+5. Do not introduce another branch for Atlas publication.
+6. Do not treat the generated Atlas as task authority or a production runtime security component.
+7. Do not change application UI or unrelated backend code as part of Atlas completion.
+2. Live repository and evidence baseline
+All identities below were read from the live reos-development branch during this revision.
+Item	Current verified identity
+Branch HEAD	7fbfa3c00c901cffff984f50934a22955817b0a5
+HEAD commit purpose	Atlas-only publisher refresh: chore(atlas): refresh source-bound project reference
+HEAD parent	30990762ea106ebfed901138bda28594795b4387
+state.json blob	df35b7a4888e17110d8e04dad76d3e278053ce41
+EntryPoint blob	f21a5d993fb2692838c77acc442f7059b9861958
+Master plan blob	2ef6bb53cfe559df4dfbf006f22bc9c71df3fe03
+Previous work-plan blob (before this replacement)	3e8633ea21a7f6887e69b077cb2975346b318dbf
+Published Atlas JSON blob	c4c88092a394462a665358430953a2a8b565fd54
+Atlas schema blob	71be7e07f1f1703b84fc6c245e8c505bb72a8898
+Atlas generator blob	fec821493bdee0d8683347bc41bce592b757a2fb
+EntryPoint updater blob	091963a6ff49f8d1465059ffeaa8656f2d62bae2
+Atlas workflow blob	a3532ac7660ebd8aa76808a9b30258cc28dbad08
+
+
+Identity rule: These are a dated evidence baseline, not permanent constants. Re-check only the relevant source identities when the corresponding source changes. Do not repeat the whole repository audit when the verified inputs remain unchanged.
+Published workflow evidence
+Workflow	Run	Commit tested	Result	What it proves / does not prove
+HOMIO Project Reference Atlas	#97 — 46761161555	30990762ea106ebfed901138bda28594795b4387	success	The Generate, publish and independently read back canonical Atlas job passed. The separate Validate modular Atlas and updater contracts job was skipped for this event; do not claim that skipped job ran.
+HOMIO Backend and ACRL Runtime CI	#1205 — 46761162072	30990762ea106ebfed901138bda28594795b4387	success	Backend/T21/ACRL runtime verification and B2 guard regression jobs passed. The guarded B4 completion job was skipped; this run does not complete or re-verify B4 acceptance.
+
+
+The Atlas publisher then created commit 7fbfa3c00c901cffff984f50934a22955817b0a5, now the branch HEAD. The run's tested source commit (3099076…) and the later publisher commit (7fbfa3…) are intentionally recorded separately. Do not describe #97 or #1205 as workflows executed against 7fbfa3….
+
+The earlier Atlas run #95 / backend run #1204 failures were associated with an earlier schema/generator mismatch. The schema-trigger correction and subsequent #97 / #1205 successes are current evidence. Do not reopen that resolved trigger issue unless a new failure or source change invalidates the evidence.
+3. What exists now — and what is actually proven
+A file's existence is not proof that its behavior is integrated, invoked, complete or accepted. Use the statuses below precisely.
+3.1 Existing implementation inventory
+The existing project_reference_atlas package contains the generator and these module owners:
+- intelligence/__init__.py
+- intelligence/contracts.py
+- intelligence/architecture_intelligence.py
+- intelligence/change_impact_intelligence.py
+- intelligence/ci_intelligence.py
+- intelligence/continuity_intelligence.py
+- intelligence/contract_intelligence.py
+- intelligence/delivery_verification.py
+- intelligence/dependency_intelligence.py
+- intelligence/evidence_intelligence.py
+- intelligence/integrity_validation.py
+- intelligence/ownership_intelligence.py
+- intelligence/quality_intelligence.py
+- intelligence/repository_intelligence.py
+- intelligence/research_intelligence.py
+- intelligence/test_intelligence.py
+The current test package includes:
+- tests/test_end_to_end_acceptance.py
+- tests/test_entrypoint_updater.py
+- tests/test_intelligence_integration.py
+- tests/test_module_boundaries.py
+- tests/test_quality_intelligence.py
+- tests/test_session_pack_traceability.py
+- tests/test_symlink_security.py
+The schema, EntryPoint updater and .github/workflows/homio-project-reference-atlas.yml also exist at their approved locations. backend-ci.yml has already been updated to include Atlas schema changes in its push-path coverage; do not replace it again without a new, evidence-backed defect.
+3.2 Current generated Atlas observations
+The published Atlas payload (source snapshot from commit 30990762…) reports:
+Atlas area	Published status / observation	Interpretation
+Repository intelligence	CURRENT; 2,417 file records	Tracked inventory is present and reported complete
+Ownership intelligence	CURRENT; 18 owner mappings	Owner map exists; verify owner invocation and edge cases in acceptance tests
+Architecture intelligence	PARTIAL; 32 documents; 10 business and 9 technical requirements; 10/19 matched; 1,030 unresolved document references	Traceability and reference resolution remain incomplete
+Dependency intelligence	PARTIAL; 1,252 modules; 42 resolved import edges; 2,469 unresolved imports; 10,113 symbols; 47 symbol errors	Do not present the graph as complete
+Contract intelligence	UNKNOWN; graph reader not invoked; one tracked metadata contract file	Existing owner is present, but runtime integration is not proven
+Test intelligence	PARTIAL; 436 test files; T19 selection not invoked	Inventory exists; intelligent selection/diagnosis is not proven
+CI intelligence	PARTIAL; 26 workflows; zero validated run observations	Workflow inventory exists; actual run evidence is not integrated
+Research intelligence	UNKNOWN; ResearchCache owner exists but was not invoked; ResearchGate not invoked	Reuse/freshness behavior is not proven
+Change-impact intelligence	PARTIAL; T17 was not invoked	Change-impact results are incomplete
+Evidence intelligence	UNKNOWN; zero evidence references; T23 not invoked; 19 requirements detected	Requirement/evidence traceability is incomplete
+Continuity intelligence	UNKNOWN; files discovered but no validated T07/T14/T24 outcomes supplied	New-chat resume is not proven
+Delivery verification	UNKNOWN; no verified saved-file readback supplied	Code delivery acceptance is not proven
+Quality intelligence	UNKNOWN; EntryPoint managed integration absent; 0/19 behavior keys present	Proactive engineering quality contract is not installed or accepted
+
+
+The Atlas overall status is PARTIAL. This is the correct status while these areas remain unresolved. A successful generator or publication job must never force the overall status to CURRENT or COMPLETE.
+3.3 Serialization and retrieval findings
+- The current pretty-printed Atlas is approximately 16.94 million characters.
+- A compact serialization estimate was approximately 12.17 MB.
+- The top-level modules collection repeats module records also represented by dedicated sections; the observed duplicated record content is approximately 6.66 MB.
+- The Session Pack is marked AVAILABLE, but it appears at top-level key position 24 of 31, rather than near the beginning as required by the master specification.
+- In this session, GitHub blob retrieval successfully returned the large Atlas content. The connected fetch_file route returned zero characters for this large file. These are two different retrieval-path outcomes; do not generalize the latter into “GitHub cannot serve the Atlas.”
+- Successful blob retrieval is not proof that a normal new ChatGPT session can ingest the useful subset within its practical context budget, find targeted records quickly, or resume the correct task.
+- The 1 MiB-style size target must not be assumed. The master specification requires an empirical retrieval/context benchmark, not an invented hard limit.
+3.4 EntryPoint and updater status
+- Current EntryPoint blob: f21a5d993fb2692838c77acc442f7059b9861958.
+- The existing updater contains a managed-block candidate and a 19-behavior requirement set.
+- The managed integration block has not been proven present in the current EntryPoint.
+- The quality module correctly reports UNKNOWN while the managed contract is absent. This must not be changed to VERIFIED by weakening the check.
+- The updater must be inspected and tested as a complete existing owner before any full-file replacement. Preserve all existing EntryPoint policy and registry content.
+4. Remaining work — ordered to the finalized Master Plan
+These are work packages, not automatic task activation. Execute only when the live Control Center authorizes the relevant Atlas subtask. Keep changes grouped by owner and avoid re-auditing unchanged files.
+Work Package 1 — Safe registry and owner extraction
+Master Plan mapping: Task 1.
+Existing owners: repository, ownership and integrity intelligence; existing T16 discovery and owner contracts.
+- [ ] Verify that registry extraction handles the real repository formats, including dynamic or non-literal assignments, without unsafe evaluation.
+- [ ] Confirm every required repository path has one legitimate owner or a clearly recorded unresolved status.
+- [ ] Detect duplicate ownership, conflicting ownership, missing owner files and stale references.
+- [ ] Reuse existing ACRL owner contracts; do not create parallel ownership registries.
+- [ ] Preserve exact Git blob SHA and file-mode provenance for every tracked file.
+- [ ] Test deterministic output, malformed registries, missing paths, renamed/deleted files and symlink/path traversal cases.
+Exit evidence: owner/source map tied to exact commit and passing focused tests; unresolved items remain explicitly unresolved.
+Work Package 2 — Complete ACRL and T16 integration
+Master Plan mapping: Task 2.
+Existing owners: T16, T17, T19, T23 and continuity owners T07/T14/T24.
+- [ ] Wire the existing T16 repository-discovery output into the current Atlas pipeline.
+- [ ] Invoke existing T17 change-impact analysis against the actual changed-path set; do not infer impact from file names alone.
+- [ ] Invoke existing T19 test selection/diagnosis and preserve its actual result identity.
+- [ ] Invoke existing T23 evidence resolution for requirement/evidence relationships.
+- [ ] Reuse validated T07/T14/T24 continuity and resume evidence.
+- [ ] Use existing owner outputs and contracts; do not reimplement these ACRL functions inside Atlas.
+- [ ] For each adapter, test success, partial result, unavailable owner, malformed response, timeout/failure where relevant, and provenance preservation.
+Exit evidence: owner invocation is demonstrated by exact source/test/run evidence, not merely by a discovered module path.
+Work Package 3 — Complete compact Atlas and schema
+Master Plan mapping: Task 3.
+Existing owners: project_reference_atlas.py, existing schema and integrity validator.
+- [ ] Move the Session Pack to the beginning of the serialized top-level Atlas object, preserving schema compatibility and stable semantics.
+- [ ] Remove avoidable duplicate serialization of module records while preserving all supported queries and existing contract consumers.
+- [ ] Benchmark the full Atlas and targeted Session Pack retrieval using the actual connected GitHub retrieval routes available in ChatGPT.
+- [ ] Define a tested practical context budget from observed retrieval, not an arbitrary size assumption.
+- [ ] Preserve deterministic serialization, stable ordering, canonical hashes and atomic publication.
+- [ ] Test schema compatibility, version migration, older consumer behavior and malformed/partial module data.
+- [ ] Keep PARTIAL/`UNKNOWN` accurate when any required owner or evidence is unavailable.
+Exit evidence: real generated Atlas validates against the approved schema; deterministic repeat-generation is demonstrated; Session Pack placement and empirical retrieval are measured.
+Work Package 4 — Research evidence reuse
+Master Plan mapping: Task 4.
+Existing owners: ResearchCache, ResearchGate and research intelligence.
+- [ ] Invoke the existing ResearchCache and ResearchGate owners through their approved interfaces.
+- [ ] Record source URL/reference, retrieval time, source identity, scope, freshness rule and validation state for each reusable finding.
+- [ ] Reuse previous research only when its source identity, scope and freshness remain valid.
+- [ ] Invalidate only findings affected by changed inputs; retain unrelated valid research.
+- [ ] Distinguish CURRENT, STALE, PARTIAL, UNKNOWN and failed evidence; never silently convert an unavailable read into an empty success.
+- [ ] Verify that repeated same-SHA/same-scope work reuses the prior validated result rather than repeating the same search.
+Exit evidence: same-input reuse and changed-source invalidation tests plus provenance-linked research records.
+Work Package 5 — Requirement and code-delivery verification
+Master Plan mapping: Task 5.
+Existing owners: architecture, evidence and delivery-verification intelligence; T23.
+- [ ] Build the full traceability chain for each applicable requirement: requirement ID → authoritative architecture/document → implementation path and SHA → test path and SHA → workflow/run/attempt → verified evidence.
+- [ ] Resolve the existing 10/19 requirement matches and 1,030 unresolved document references or retain a precise, categorized unresolved reason for each remaining item.
+- [ ] Verify saved-file delivery by exact GitHub readback and blob SHA after the owner saves a complete file replacement.
+- [ ] Record whether a proposed file is merely drafted, saved, read back, tested or accepted; these states must not be conflated.
+- [ ] Keep external facts (GitHub permissions, branch rules, services and production configuration) separate from facts inferable through repository scanning. Record owner, verification method, time, status and evidence reference; never store secrets.
+Exit evidence: requirement-level traceability and exact saved-file readback records; no unsupported “saved” or “verified” claims.
+Work Package 6 — Cross-chat continuity and GPT startup
+Master Plan mapping: Task 6.
+Existing owners: current Session Pack, T07/T14/T24 and the live EntryPoint startup flow.
+- [ ] Build the Session Pack from live state and validated continuity evidence, not from stale conversation summaries.
+- [ ] Ensure the Session Pack clearly identifies project identity, branch/HEAD, state identity, current task, authoritative references, dependencies, relevant evidence and the exact next authorized action.
+- [ ] Validate that a new chat can retrieve the Session Pack and then fetch only task-relevant implementation/test files.
+- [ ] Ensure a stale, missing or mismatched Atlas fails closed and is never presented as current.
+- [ ] Verify continuity after simulated context loss and a genuinely new chat, using the connected GitHub account available to the user.
+Exit evidence: reproducible new-chat resume test that recovers the correct live task and does not require the user to resend already available repository links.
+Work Package 7 — Workflow event coverage and publication safety
+Master Plan mapping: Task 7.
+Existing owners: .github/workflows/homio-project-reference-atlas.yml, existing publisher and workflow verification.
+- [ ] Map every Atlas source writer and relevant source path to the existing workflow trigger. Do not assume only the generator file can change the Atlas.
+- [ ] Preserve global concurrency and reject stale or out-of-order publication attempts.
+- [ ] Keep generated-output paths excluded from source-trigger recursion without excluding relevant source/schema/owner changes.
+- [ ] Publish only REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json to reos-development.
+- [ ] Verify canonical-branch post-publish readback, exact source identity, schema, integrity and current state linkage.
+- [ ] Verify same-source no-op/reuse behavior and that failed validation cannot publish a misleading current Atlas.
+- [ ] Preserve the current schema trigger correction in backend-ci.yml; change it only when a new test demonstrates a missing required trigger.
+- [ ] Treat guarded transition jobs skipped by their conditions as skipped, not as passed task acceptance.
+Exit evidence: source-writer trigger matrix, stale/concurrency tests, publisher success and independent canonical readback evidence.
+Work Package 8 — EntryPoint integration
+Master Plan mapping: Task 8.
+Existing owners: update_entrypoint_atlas_reference.py, current AI_AGENT_ENTRYPOINT.py and its contract tests.
+- [ ] Inspect the complete current updater and tests before editing.
+- [ ] Use its single idempotent managed integration block; reject partial, duplicate or malformed managed blocks.
+- [ ] Preserve the EntryPoint's existing operating policy, authority hierarchy, ACRL routing, GitHub Web Editor boundary and file registry.
+- [ ] Add only the approved Atlas retrieval/validation/startup integration and required quality contract exposure.
+- [ ] Generate and inspect the complete candidate; do not report it saved until the user saves it and GitHub readback confirms the exact content and SHA.
+- [ ] Run updater idempotence, preservation, duplicate-block, partial-block and EntryPoint contract tests.
+Exit evidence: exact saved EntryPoint readback, expected managed block exactly once, and passing regression tests.
+Work Package 9 — Proactive engineering quality and work-efficiency contract
+Master Plan mapping: Task 9.
+Existing owner: quality_intelligence.py plus the EntryPoint's approved PROACTIVE_ENGINEERING_QUALITY_CONTRACT integration point.
+- [ ] Turn the existing 19 required behavior keys into measurable, evidence-backed acceptance behaviors.
+- [ ] Test project identity and scope fidelity: HOMIO / REOS only; never mix Imperium AI.
+- [ ] Test authority-first startup: live branch, state, EntryPoint, Atlas and current approved master/task references.
+- [ ] Test root-cause-first engineering: do not repeatedly rediscover an already-proven cause without new evidence.
+- [ ] Test source-bound coding: exact owner/path/interfaces, existing architecture and dependencies before implementation.
+- [ ] Test complete-file delivery, exact saved readback, focused tests and Actions verification.
+- [ ] Test research reuse and selective invalidation; same valid evidence must not trigger needless repeated search or full-project audit.
+- [ ] Test that the assistant does not return generic example code when the live approved task and source are available.
+- [ ] Test that no task is marked complete without its acceptance evidence and guarded Control Center transition.
+- [ ] Preserve UNKNOWN when behavior has not been observed. Do not weaken the quality validator to make its status green.
+Exit evidence: all 19 behavior keys have explicit tests or accepted external-session evidence; unsupported behaviors remain UNKNOWN.
+Work Package 10 — End-to-end acceptance
+Master Plan mapping: Task 10.
+- [ ] Run the complete approved Atlas unit, integration, boundary, updater, schema, security and end-to-end test suite.
+- [ ] Validate a fresh generated Atlas from the live repository and the exact source commit.
+- [ ] Validate that a changed source invalidates only affected findings, while unchanged verified findings are reused.
+- [ ] Validate the publisher under concurrent and stale-run conditions and verify canonical readback.
+- [ ] Validate the EntryPoint integration from a new session using the actual connected GitHub capability.
+- [ ] Validate a genuinely new ChatGPT conversation can retrieve the compact Session Pack, locate targeted deeper evidence and recover the correct Control Center task.
+- [ ] Validate full requirement-to-code-to-test-to-run-to-evidence traceability for the applicable acceptance scope.
+- [ ] Confirm no unauthorized extra project-reference file, branch, engine, registry, or orchestration layer was introduced.
+- [ ] Record all unresolved items explicitly with impact, owner and next authorized action.
+Exit evidence: all mandatory criteria in Master Plan v2.3 are met with reproducible repository, CI and actual GPT-session evidence. Only then may the Atlas be reported accepted/complete.
+5. Mandatory test and failure-handling contract
+The current Atlas test files must be retained and extended through their existing owners. At minimum, the acceptance run must cover:
+Test area	Existing test location
+End-to-end Atlas acceptance	tests/test_end_to_end_acceptance.py
+EntryPoint updater preservation/idempotence	tests/test_entrypoint_updater.py
+Module integration and result contracts	tests/test_intelligence_integration.py
+Module dependency boundaries	tests/test_module_boundaries.py
+Quality behavior contract	tests/test_quality_intelligence.py
+Session Pack / requirement traceability	tests/test_session_pack_traceability.py
+Symlink and path security	tests/test_symlink_security.py
+
+
+Required behavior across all owners:
+- A module failure must not become an empty successful result.
+- Partial input must remain PARTIAL; unavailable proof must remain UNKNOWN.
+- A successful inventory must not imply semantic completeness.
+- A green generator/publisher job must not imply that actual GPT startup acceptance passed.
+- A skipped workflow job is not a passed test.
+- Same-SHA evidence may be reused only while all relevant source, schema, tool and freshness identities match.
+- A source or policy change must invalidate the affected evidence and preserve unrelated valid evidence.
+- Publication must fail closed on invalid source identity, stale execution, schema failure, integrity mismatch or readback mismatch.
+- Secrets, tokens, personal data and private production values must not be copied into the Atlas.
+Failure triage without repeated research
+For each new failure, record: exact workflow/run/attempt, job and step, failure signature, affected source SHAs, first failing assertion/log lines, proven root cause, changed files, focused reproducer, correction, retest and final readback. Reuse that diagnosis only if the failure signature and all relevant inputs still match. If they match, do not repeat the same broad repository search. If an input changed, invalidate only the affected diagnosis.
+6. Completion gates — do not collapse these statuses
+The following are separate gates and must be reported independently:
+1. Files present: expected paths exist.
+2. Owner integrated: existing owner is actually invoked through its contract.
+3. Tests passed: the exact relevant tests ran and passed.
+4. Workflow passed: the required Actions jobs completed successfully; skipped jobs are separately recorded.
+5. Publisher readback passed: canonical branch Atlas content and source identity were independently read back.
+6. GPT retrieval passed: actual ChatGPT GitHub retrieval and targeted record use were demonstrated.
+7. New-chat continuity passed: a genuinely new conversation resumed the correct state/task.
+8. Master acceptance passed: every mandatory Master Plan v2.3 criterion has evidence.
+9. Control Center task transition: only the existing guarded authority may make the relevant task transition.
+A pass at an earlier gate does not imply a pass at a later gate. A GitHub Actions green check alone is not Atlas completion.
+7. Current status and immediate next action
+Current Atlas state: PARTIAL — keep it PARTIAL until the missing owner integrations and end-to-end acceptance are proven.
+
+Current branch HEAD: 7fbfa3c00c901cffff984f50934a22955817b0a5.
+
+Current state authority: BACKEND-001-B4 remains the current task in state.json; no Atlas task activation or B4 transition is claimed here.
+
+Immediate document action: the owner saves this complete replacement to the exact destination path shown at the top of this file. After saving, verify the complete GitHub readback and new blob SHA. Do not update the Master Implementation Plan v2.3 simply to mirror this operational tracker.
+
+Immediate engineering action after authorization: resume from the earliest incomplete Master Plan work package using the evidence baseline above. First address the measurable Atlas structural/retrieval defects (Session Pack ordering, duplicated serialization and actual retrieval benchmark), while preserving the existing contracts. In parallel only when genuinely independent and authorized, verify the existing ACRL integrations and evidence owners. Do not repeat the resolved backend-ci schema-trigger fix.
+8. Change log for this operational revision
+- Replaced the obsolete proposal that intelligence/contracts.py still needed to be added; the shared contract file already exists.
+- Replaced outdated “workflow does not exist” wording; the Atlas workflow, publisher and canonical readback path already exist and run #97 passed its publisher/readback job.
+- Recorded the real current branch HEAD, state, EntryPoint, master-plan and previous tracker identities.
+- Distinguished Atlas source commit 3099076… from publisher-generated HEAD commit 7fbfa3….
+- Recorded that the modular/updater workflow job was skipped in Atlas run #97 and that B4 guarded completion was skipped in backend run #1205.
+- Added actual Atlas module statuses, repository metrics, unresolved relationships, Session Pack ordering, serialization duplication and retrieval findings.
+- Added explicit actual-GPT/new-chat acceptance, measurable quality behavior, selective invalidation and evidence freshness requirements.
+- Preserved Master Plan v2.3 as finalized and scope-frozen; this update does not create task authority or change state.json.
