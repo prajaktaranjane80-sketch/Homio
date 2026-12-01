@@ -10835,7 +10835,7 @@
           "owner_directory": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery",
           "owner_key": "acrl_t16",
           "ownership_claim": "EXACT_DIRECTORY_AND_ENTRYPOINT_ROUTE_MATCH",
-          "tracked_file_count": 51,
+          "tracked_file_count": 52,
           "tracked_files": [
             {
               "blob_sha": "f6338300e89bbc4fd203d1876f0f5b640f2e0b28",
@@ -10971,6 +10971,11 @@
               "blob_sha": "78adfa2f4278d25fb520e902feb1d5fc31f0b4dd",
               "mode": "100644",
               "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_module_boundaries.py"
+            },
+            {
+              "blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+              "mode": "100644",
+              "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
             },
             {
               "blob_sha": "a4d7e5f508fcf6f259c3dd279340edcba59285a7",
@@ -12991,16 +12996,16 @@
   "coverage": {
     "all_repository_code_semantics_proven": false,
     "inventory_complete": true,
-    "inventory_entry_count": 2415,
+    "inventory_entry_count": 2416,
     "runtime_relationships_proven": false,
     "semantic_coverage": "PARTIAL_BY_DESIGN",
-    "t16_classified_entry_count": 2416,
+    "t16_classified_entry_count": 2417,
     "t16_coverage_is_not_used_as_git_inventory_coverage": true,
-    "tracked_entry_count": 2415
+    "tracked_entry_count": 2416
   },
   "integrity": {
     "algorithm": "sha256",
-    "sha256": "a36443d7d8d20f06a3b472fa2a089e739c50cd54759eccb91fdede1ab4b62789"
+    "sha256": "786a2b6e33d80310d9bebe718885661100c08c12d3bec5dfb970fe64058c6d8e"
   },
   "integrity_validation": {
     "errors": [],
@@ -13009,20 +13014,20 @@
       "UNKNOWN, PARTIAL, STALE, FAILED, UNAVAILABLE and NOT_APPLICABLE are not promoted to VERIFIED.",
       "Atlas execution, task-state, approval and evidence authority remain false."
     ],
-    "input_fingerprint": "0869efd13b30b963af8f58fbdd0a08e499a5f4295b0250cb25928ea37ad0a855",
+    "input_fingerprint": "0095e02946a9d28884eb1f8f154ec0e5b7faa4af2028ab79a8e7d83a46e11d50",
     "metrics": {
-      "atlas_bytes": 8663474,
-      "inventory_entry_count": 2415,
+      "atlas_bytes": 8672702,
+      "inventory_entry_count": 2416,
       "validation_error_count": 0
     },
     "module": "integrity_validation",
-    "output_fingerprint": "3daa3b29d55910fef51ef831b05192ccfefef71061079416d397772594e7cac1",
+    "output_fingerprint": "5abc66d9875d7f399cbfaec734e14b87b8273e045594f33542ba7cf35d6c7583",
     "records": [
       {
-        "atlas_bytes": 8663474,
+        "atlas_bytes": 8672702,
         "errors": [],
-        "fingerprint_sha256": "a36443d7d8d20f06a3b472fa2a089e739c50cd54759eccb91fdede1ab4b62789",
-        "inventory_entry_count": 2415,
+        "fingerprint_sha256": "786a2b6e33d80310d9bebe718885661100c08c12d3bec5dfb970fe64058c6d8e",
+        "inventory_entry_count": 2416,
         "json_schema_validation": "DRAFT_2020_12_VALID",
         "schema_blob_sha": "478bc46525ecabe8e07cc04afe2a32a60a166c82",
         "schema_path": "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json",
@@ -23392,6 +23397,28 @@
           "status": "UNKNOWN"
         },
         "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_module_boundaries.py",
+        "risk_classification": "NORMAL",
+        "sensitive_path_redacted": false,
+        "source_kind": "TEST"
+      },
+      {
+        "authority_classification": "DERIVED",
+        "byte_size": 6454,
+        "category": "TEST",
+        "classification_evidence": "T16_EXISTING_CLASSIFIER",
+        "domains": [],
+        "is_submodule": false,
+        "is_symlink": false,
+        "mode": "100644",
+        "object_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+        "object_type": "blob",
+        "owner": {
+          "owner_id": null,
+          "source_blob_sha": null,
+          "source_path": null,
+          "status": "UNKNOWN"
+        },
+        "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
         "risk_classification": "NORMAL",
         "sensitive_path_redacted": false,
         "source_kind": "TEST"
@@ -66168,7 +66195,7 @@
     "indexes": {
       "by_authority": {
         "AUTHORITATIVE": 1166,
-        "DERIVED": 549,
+        "DERIVED": 550,
         "UNKNOWN": 700
       },
       "by_category": {
@@ -66176,7 +66203,7 @@
         "CONFIG": 350,
         "DATA": 13,
         "DOCUMENT": 102,
-        "TEST": 434,
+        "TEST": 435,
         "UNKNOWN": 700
       },
       "by_source_kind": {
@@ -66184,12 +66211,12 @@
         "DATA": 13,
         "DOCUMENTATION": 102,
         "PYTHON": 816,
-        "TEST": 434,
+        "TEST": 435,
         "UNKNOWN": 700
       },
       "sensitive_path_records_redacted": 0
     },
-    "source": "git ls-tree -r -z --full-tree 44398b3999fd41d13f301d737233512b34e15da1"
+    "source": "git ls-tree -r -z --full-tree 4ce506226f1daaa3f250170ebe53c21f576288ed"
   },
   "known_limitations": [
     "Inventory completeness applies to the exact semantic source commit's Git-tracked entries.",
@@ -66216,17 +66243,17 @@
         "T16 discovery was executed once and its snapshot is reused by downstream adapters.",
         "Submodules and symlinks remain explicit unresolved boundaries."
       ],
-      "input_fingerprint": "964f1d54db1f1496d2e60181ba950bba947a5f7af96f8bd7c963c98755e18073",
+      "input_fingerprint": "76a98db87b9048eb3767142bcd746c58c888f5cd50309159c2f40590e4aba531",
       "metrics": {
         "atlas_self_exclusion_count": 1,
         "submodule_count": 0,
         "symlink_count": 0,
-        "t16_classified_entry_count": 2416,
-        "tracked_entry_count": 2415,
+        "t16_classified_entry_count": 2417,
+        "tracked_entry_count": 2416,
         "unclassified_count": 0
       },
       "module": "repository_intelligence",
-      "output_fingerprint": "227094f7c7f40037e54ed72c19a27599523753b6a20951342b872a595177c4ce",
+      "output_fingerprint": "5a1d48d29a3c349ada41f02856e6025b28c1b098f67395d85632aee27a3d84b3",
       "records": [
         {
           "authority_classification": "DERIVED",
@@ -76116,6 +76143,27 @@
             "status": "UNKNOWN"
           },
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_module_boundaries.py",
+          "risk_classification": "NORMAL",
+          "source_kind": "TEST"
+        },
+        {
+          "authority_classification": "DERIVED",
+          "byte_size": 6454,
+          "category": "TEST",
+          "classification_evidence": "T16_EXISTING_CLASSIFIER",
+          "domains": [],
+          "is_submodule": false,
+          "is_symlink": false,
+          "mode": "100644",
+          "object_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+          "object_type": "blob",
+          "owner": {
+            "owner_id": null,
+            "source_blob_sha": null,
+            "source_path": null,
+            "status": "UNKNOWN"
+          },
+          "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
           "risk_classification": "NORMAL",
           "source_kind": "TEST"
         },
@@ -116952,14 +117000,14 @@
       "findings": [
         "All required ACRL owner directories are reconciled against the existing EntryPoint routing registry."
       ],
-      "input_fingerprint": "90cc7ed6d18ea95a5ab386300b5b94ea9aa889bd67540bd467a8113e14136acb",
+      "input_fingerprint": "eb606470dae8bb1cb97aa013826c89888ddabd4eff9c1fa2abf29be770ba7c30",
       "metrics": {
         "exact_entrypoint_registrations": 18,
         "existing_owner_directories": 18,
         "required_owner_count": 18
       },
       "module": "ownership_intelligence",
-      "output_fingerprint": "5ce3f02b4858619e5795b3240528ac9eebd842dc37aa593fcbc598e2dbdab043",
+      "output_fingerprint": "753b22e1a78efa45dca5806e30ae3278d8989cb6b7f52a40640f173b8f4f3ccb",
       "records": [
         {
           "entrypoint_blob_sha": "f21a5d993fb2692838c77acc442f7059b9861958",
@@ -117581,7 +117629,7 @@
               "owner_directory": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery",
               "owner_key": "acrl_t16",
               "ownership_claim": "EXACT_DIRECTORY_AND_ENTRYPOINT_ROUTE_MATCH",
-              "tracked_file_count": 51,
+              "tracked_file_count": 52,
               "tracked_files": [
                 {
                   "blob_sha": "f6338300e89bbc4fd203d1876f0f5b640f2e0b28",
@@ -117717,6 +117765,11 @@
                   "blob_sha": "78adfa2f4278d25fb520e902feb1d5fc31f0b4dd",
                   "mode": "100644",
                   "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_module_boundaries.py"
+                },
+                {
+                  "blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                  "mode": "100644",
+                  "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
                 },
                 {
                   "blob_sha": "a4d7e5f508fcf6f259c3dd279340edcba59285a7",
@@ -119352,133 +119405,133 @@
           "authority": "EXISTING_ENTRYPOINT_ACRL_OWNER_ROUTING_REGISTRY",
           "blob_sha": "f21a5d993fb2692838c77acc442f7059b9861958",
           "path": "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t02",
           "blob_sha": "d7ab1aac2881d5e7345a2d87568043b7c35a182a",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T02_Architecture_Lock/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t05",
           "blob_sha": "f2e8ae909622392ebdf4c5a7c10965cb67e188f2",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T05_Dependency_Authority_Map/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t07",
           "blob_sha": "36f3bcd54ab2d689671de93ac3cab71af37de61b",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T07_New_Chat_Bootstrap/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t09",
           "blob_sha": "cdded57cb31401f49b17cf033d0280e605841bd2",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T09_State_Fingerprint/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t10",
           "blob_sha": "41ddfb07ee2383f0afafb25290dfb25900091860",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T10_Drift_Detection/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t14",
           "blob_sha": "76731b3631b7092a314e5dc3b8824a4bdadfe5c6",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T14_Repository_Intelligence_Context/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t14_full_regression",
           "blob_sha": "263b30eecf209a43ce853fe10c2a6f4feab9ef3b",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T14_Full_Regression/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t16",
           "blob_sha": "f6338300e89bbc4fd203d1876f0f5b640f2e0b28",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t17",
           "blob_sha": "05dd9a38efdb0012f60d4562939e1930a12c9880",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T17_Change_Impact_Dependency_Analysis/IMPLEMENTATION_NOTES.md",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t19",
           "blob_sha": "dabaa48810bf005b6b0e1d24e85d9357b0e5e770",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T19_Intelligent_Test_Selection_Failure_Diagnosis/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t20",
           "blob_sha": "ed35bc7b572ff9f9e49519abf496c07d6e317c54",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T20_Autonomous_Repair_Patch_Verification/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t21",
           "blob_sha": "dc2dd81594a190ca794a2d10819a48fa347b20eb",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T21_Git_Repository_Read_Write_Coordination/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t23",
           "blob_sha": "ea60a54d59d8ddb9bbe81f77abbe95080db9d68d",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T23_Reference_Evidence_Resolution_Engine/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t24",
           "blob_sha": "a07dbed4b55f28022fe8bec72ed342dc4c49e799",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T24_Cross_Chat_Continuity_Recovery_Engine/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t25",
           "blob_sha": "cfdc69cc4168e506cb7c32c14dbd4ebddeb05fd4",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T25_Context_Token_Work_Budget_Manager/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t28",
           "blob_sha": "cac18b450e2b9325b5b86600aa43ca04f96aa5b7",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T28_Conflict_Resolution_Reconciliation_Engine/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t29",
           "blob_sha": "1b1910f2e7ea14919caf9778112cab98b557a5e6",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T29_Human_Decision_Boundary_Controller/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_ACRL_OWNER_DIRECTORY:acrl_t30",
           "blob_sha": "75d52aabe09140ab44ea24e505359f4aa59f0e99",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T30_Autonomous_Completion_Handoff_Engine/__init__.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -119490,7 +119543,7 @@
         "Requirements without declared IDs retain JSON-pointer provenance; no IDs were invented.",
         "Unresolved, external, skipped or truncated document references remain explicit."
       ],
-      "input_fingerprint": "7d10d0c04512ba56abb701b07661d186435474cda60503512c073dbc11224339",
+      "input_fingerprint": "415ced3e0432ac19eeab3e22e240580d64ff990aec923315b38dbf34edd83a36",
       "metrics": {
         "architecture_document_count": 32,
         "business_requirement_count": 10,
@@ -119499,7 +119552,7 @@
         "unresolved_document_references": 1030
       },
       "module": "architecture_intelligence",
-      "output_fingerprint": "835d934ffdb6ac850847cd73af954177a6d5b184e28e06de2b64350082648bb8",
+      "output_fingerprint": "190249b26beff33e2c205fd050cfa24e9fd16f80b5056b7cd95da4c8903f2191",
       "records": [
         {
           "architecture": {
@@ -119787,7 +119840,7 @@
             "authority_note": "state.json remains the sole execution/task status authority; this index is derived and source-SHA-bound.",
             "ownership_intelligence": {
               "owner_module": "ownership_intelligence",
-              "source_output_fingerprint": "5ce3f02b4858619e5795b3240528ac9eebd842dc37aa593fcbc598e2dbdab043",
+              "source_output_fingerprint": "753b22e1a78efa45dca5806e30ae3278d8989cb6b7f52a40640f173b8f4f3ccb",
               "status": "CURRENT"
             },
             "pending_architecture_count": 0,
@@ -130114,7 +130167,7 @@
           "authority": "CANONICAL_STATE_SOURCE_FOR_ARCHITECTURE_AND_REQUIREMENTS",
           "blob_sha": "df35b7a4888e17110d8e04dad76d3e278053ce41",
           "path": "REOS_CONTROL_CENTER/data/state.json",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -130126,17 +130179,17 @@
         "Import topology reuses T16 RepositorySnapshot.modules; no second repository graph scan was run.",
         "Parser failures, unresolved imports, or bounded symbol extraction remain explicit."
       ],
-      "input_fingerprint": "63858bf463d95694b4770f32f7ac1345c78a92ea00072f8ffd05cdbcdc3abd0f",
+      "input_fingerprint": "eb87faef3ef527a49594e6850377b8ac177207263739b533c3971a668b177968",
       "metrics": {
-        "external_standard_library_import_count": 3275,
-        "module_count": 1250,
+        "external_standard_library_import_count": 3283,
+        "module_count": 1251,
         "resolved_import_edge_count": 42,
-        "symbol_count": 10071,
+        "symbol_count": 10080,
         "symbol_error_count": 47,
-        "unresolved_import_count": 2465
+        "unresolved_import_count": 2467
       },
       "module": "dependency_intelligence",
-      "output_fingerprint": "1803c99e5252d020c001e88e7ae76fc34fe2ea1fa3354a5d90faf243b439db80",
+      "output_fingerprint": "84967176ce939676482be0ac2906e98152ea0b07319dd62cf9da5d227c254305",
       "records": [
         {
           "dependency_graph": {
@@ -136572,6 +136625,54 @@
                 "import_name": "unittest",
                 "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
                 "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_module_boundaries.py"
+              },
+              {
+                "dependency_class": "PYTHON_STDLIB",
+                "import_name": "__future__",
+                "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
+              },
+              {
+                "dependency_class": "PYTHON_STDLIB",
+                "import_name": "json",
+                "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
+              },
+              {
+                "dependency_class": "PYTHON_STDLIB",
+                "import_name": "pathlib",
+                "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
+              },
+              {
+                "dependency_class": "PYTHON_STDLIB",
+                "import_name": "subprocess",
+                "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
+              },
+              {
+                "dependency_class": "PYTHON_STDLIB",
+                "import_name": "tempfile",
+                "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
+              },
+              {
+                "dependency_class": "PYTHON_STDLIB",
+                "import_name": "types",
+                "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
+              },
+              {
+                "dependency_class": "PYTHON_STDLIB",
+                "import_name": "typing",
+                "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
+              },
+              {
+                "dependency_class": "PYTHON_STDLIB",
+                "import_name": "unittest",
+                "resolution_status": "EXTERNAL_RUNTIME_DEPENDENCY_NOT_A_REPOSITORY_EDGE",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
               },
               {
                 "dependency_class": "PYTHON_STDLIB",
@@ -149792,7 +149893,7 @@
                 "source_path": "REOS_CONTROL_CENTER/tets/test_l3_canonical_authority.py"
               }
             ],
-            "module_count": 1250,
+            "module_count": 1251,
             "parse_failure_paths": [
               "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/architecture_lock.py",
               "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/change_impact_analysis.py",
@@ -153233,6 +153334,16 @@
                 "import_name": "intelligence.contracts",
                 "resolution_status": "UNRESOLVED_EXTERNAL_OR_DYNAMIC_NOT_GUESSED",
                 "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_module_boundaries.py"
+              },
+              {
+                "import_name": "intelligence.contracts",
+                "resolution_status": "UNRESOLVED_EXTERNAL_OR_DYNAMIC_NOT_GUESSED",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
+              },
+              {
+                "import_name": "intelligence.quality_intelligence",
+                "resolution_status": "UNRESOLVED_EXTERNAL_OR_DYNAMIC_NOT_GUESSED",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py"
               },
               {
                 "import_name": "intelligence.repository_intelligence",
@@ -162618,11 +162729,11 @@
               }
             ],
             "full_repository_symbol_snapshot_owner_invoked": false,
-            "scanned_python_file_count": 1250,
-            "scanned_source_bytes": 7193107,
+            "scanned_python_file_count": 1251,
+            "scanned_source_bytes": 7199561,
             "source_owner": "REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl.T16_Repository_Intelligence_File_Discovery.symbol_intelligence.symbols.extract_symbols",
             "status": "AVAILABLE",
-            "symbol_count": 10071,
+            "symbol_count": 10080,
             "symbols": [
               {
                 "end_line_number": 35,
@@ -192494,6 +192605,87 @@
                 "source_blob_sha": "78adfa2f4278d25fb520e902feb1d5fc31f0b4dd",
                 "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_module_boundaries.py",
                 "symbol_name": "test_json_object_keys_must_be_strings"
+              },
+              {
+                "end_line_number": 30,
+                "kind": "FUNCTION",
+                "line_number": 25,
+                "qualified_name": "_git",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "_git"
+              },
+              {
+                "end_line_number": 61,
+                "kind": "FUNCTION",
+                "line_number": 33,
+                "qualified_name": "_managed_entrypoint",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "_managed_entrypoint"
+              },
+              {
+                "end_line_number": 131,
+                "kind": "FUNCTION",
+                "line_number": 64,
+                "qualified_name": "_build_context",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "_build_context"
+              },
+              {
+                "end_line_number": 201,
+                "kind": "CLASS",
+                "line_number": 134,
+                "qualified_name": "QualityIntelligenceRegressionTests",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "QualityIntelligenceRegressionTests"
+              },
+              {
+                "end_line_number": 139,
+                "kind": "METHOD",
+                "line_number": 135,
+                "qualified_name": "QualityIntelligenceRegressionTests._run",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "_run"
+              },
+              {
+                "end_line_number": 159,
+                "kind": "METHOD",
+                "line_number": 141,
+                "qualified_name": "QualityIntelligenceRegressionTests.test_managed_original_plus_wrapper_is_valid_static_contract",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "test_managed_original_plus_wrapper_is_valid_static_contract"
+              },
+              {
+                "end_line_number": 170,
+                "kind": "METHOD",
+                "line_number": 161,
+                "qualified_name": "QualityIntelligenceRegressionTests.test_unmanaged_later_startup_definition_is_rejected",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "test_unmanaged_later_startup_definition_is_rejected"
+              },
+              {
+                "end_line_number": 183,
+                "kind": "METHOD",
+                "line_number": 172,
+                "qualified_name": "QualityIntelligenceRegressionTests.test_missing_quality_contract_is_unknown_not_verified",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "test_missing_quality_contract_is_unknown_not_verified"
+              },
+              {
+                "end_line_number": 201,
+                "kind": "METHOD",
+                "line_number": 185,
+                "qualified_name": "QualityIntelligenceRegressionTests.test_contract_outside_managed_block_is_rejected",
+                "source_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "symbol_name": "test_contract_outside_managed_block_is_rejected"
               },
               {
                 "end_line_number": 133,
@@ -253272,14 +253464,14 @@
           "authority": "EXISTING_T16_DEPENDENCY_OR_SYMBOL_OWNER",
           "blob_sha": "2a55d0aaaf04b55f69fa8afae4454a94495f1c46",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/repository_intelligence.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_T16_DEPENDENCY_OR_SYMBOL_OWNER",
           "blob_sha": "45940b911635d8f48bc0df5bf1f946c72f9c7013",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/symbol_intelligence/symbols.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -253292,7 +253484,7 @@
         "No module graph is claimed when no compatible tracked module-contract input exists.",
         "The existing T16 ContractGraphReader remains the only graph reader."
       ],
-      "input_fingerprint": "ca6563501ef773fa438f08987efa30f2ae41a67204e7c83c0aed9dc72d766652",
+      "input_fingerprint": "9fe6480375e13f9e3ca213540a80696df6ff47b37736b6308fba7e91ad0b69e3",
       "metrics": {
         "excluded_non_module_contract_metadata_count": 1,
         "graph_contract_count": 0,
@@ -253332,28 +253524,28 @@
         "Inventory presence does not prove that tests executed or passed.",
         "T19 test selection remains UNKNOWN until validated T03, T12 and T17 inputs are supplied."
       ],
-      "input_fingerprint": "952425fb8a8bf9519355d0fb519ca658e1e30ec46ab9920657bf31a1c29f699c",
+      "input_fingerprint": "884d932349343c5b1c0fc5054d8eac70e2e37c5c0cfaa7cd4ceae25a5bc4d989",
       "metrics": {
-        "git_blob_match_count": 434,
-        "t16_test_file_count": 434,
+        "git_blob_match_count": 435,
+        "t16_test_file_count": 435,
         "t16_test_inventory_available": true,
         "t19_selection_invoked": false,
         "test_execution_performed_by_adapter": false,
         "unmatched_t16_path_count": 0
       },
       "module": "test_intelligence",
-      "output_fingerprint": "d5dad8b8596278aeb74ee8dd9617043f669d5152a38f9c32977523414e7b4cee",
+      "output_fingerprint": "b8ff3f4135a5719ef6b7d391d61d524faf8b62ad6fc4e2a7308944602c9d6325",
       "records": [
         {
           "inventory": {
-            "git_blob_match_count": 434,
+            "git_blob_match_count": 435,
             "metadata_only": true,
             "owner": "EXISTING_T16_RepositorySnapshot.test_files",
             "owner_source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/repository_intelligence.py",
             "status": "AVAILABLE",
-            "t16_snapshot_reported_test_file_count": 434,
+            "t16_snapshot_reported_test_file_count": 435,
             "test_execution_proven": false,
-            "test_file_count": 434,
+            "test_file_count": 435,
             "test_files": [
               {
                 "authority": "DERIVED",
@@ -254762,6 +254954,17 @@
                 "risk": "NORMAL",
                 "source_kind": "TEST",
                 "t16_content_sha256": "70d953304d7247d6b930821efb92dfd107e3801887e126b20fd5a5fe235e9598"
+              },
+              {
+                "authority": "DERIVED",
+                "byte_size": 6454,
+                "git_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+                "git_provenance_status": "EXACT_REGULAR_GIT_BLOB",
+                "is_symlink": false,
+                "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+                "risk": "NORMAL",
+                "source_kind": "TEST",
+                "t16_content_sha256": "1fabfeb70a6a34b25380dddc3f4214bee8af69971e50d9d657e84d913d9735e1"
               },
               {
                 "authority": "DERIVED",
@@ -258154,7 +258357,7 @@
           "authority": "EXISTING_T16_REPOSITORY_INTELLIGENCE_OWNER",
           "blob_sha": "2a55d0aaaf04b55f69fa8afae4454a94495f1c46",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/repository_intelligence.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -258167,7 +258370,7 @@
         "Job names and trigger sections are static hints, not proof of runtime execution.",
         "No exact Actions run/attempt observations were supplied; current run success is UNKNOWN."
       ],
-      "input_fingerprint": "c7d0cf0e9ea3532f2f10869c50450ff7bdff8cec24af637bdf9908c5a3782fd6",
+      "input_fingerprint": "420874919df854b7cd5eba314ada3969431764836d7e16494df4342c710b07f7",
       "metrics": {
         "publisher_workflow_hint_count": 1,
         "state_writer_hint_count": 0,
@@ -258175,7 +258378,7 @@
         "workflow_count": 26
       },
       "module": "ci_intelligence",
-      "output_fingerprint": "1b078dc75b7053b40224eaf8187199b98327d377c1b1e84831bb199256b31c4c",
+      "output_fingerprint": "573504684fd82be5416b3fcaafab3afc0bbf9e99e14c0da68f2c70feaa5ff00a",
       "records": [
         {
           "publisher_and_state_writer_hints": {
@@ -258631,182 +258834,182 @@
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "4d7bd2cb8f98f68120246abc5ffc62f5245f813f",
           "path": ".github/workflows/backend-b4-reopen.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "063adf8e28c092b6e235fcc01f5c76cd78e4f674",
           "path": ".github/workflows/backend-ci.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "c82c3be6506e02456c55d7df424c1cf9296a9abb",
           "path": ".github/workflows/frontend-ci.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "a3532ac7660ebd8aa76808a9b30258cc28dbad08",
           "path": ".github/workflows/homio-project-reference-atlas.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "77a0e6626dde276086692e936f024db17b9d06ba",
           "path": ".github/workflows/reusable-ai001-acceptance-validation.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "87ffb6513f9fa1d0a7fc34e44a9afb200edd2c13",
           "path": ".github/workflows/reusable-ai001-t01-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "62e3563a10663d9405df2020e79fbbf78b0460bf",
           "path": ".github/workflows/reusable-ai001-t02-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "9ee9d4e75f8cda1076950567d14b4f6c7f72b3f0",
           "path": ".github/workflows/reusable-ai001-t03-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "41126afcf80c4d78ef95edd301b040ad89e362a4",
           "path": ".github/workflows/reusable-ai001-t04-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "303fc08c27155cb9c7eb044f2194894fae0a36a0",
           "path": ".github/workflows/reusable-ai001-t05-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "d5bf0ee2b014eb31a04c480be272191e8eb230d3",
           "path": ".github/workflows/reusable-ai001-t06-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "5b7c5e85843a74294602e4f1717c96043ab5ec34",
           "path": ".github/workflows/reusable-ai001-t07-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "204efd57c9eb00331f86dcbd5e813526c7ddffaf",
           "path": ".github/workflows/reusable-ai001-t08-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "da10532e9490e76ebc0236e211104115db5a627e",
           "path": ".github/workflows/reusable-ai001-t09-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "5d24322e9ab9a5e23e1ac8ed6b9615659faab5da",
           "path": ".github/workflows/reusable-ai001-t10-approval.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "29edb658a68d7db9658a564be90000124300e738",
           "path": ".github/workflows/reusable-backend-b1-completion.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "8f19b6a77ee4249b3c2c88b40c26159d1a682283",
           "path": ".github/workflows/reusable-backend-b3-completion.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "fecaa14567a3709a364b72f1710bbb6c860cf891",
           "path": ".github/workflows/reusable-backend-b4-completion.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "e99ebf092fbfb060e033d828cd743cb6903062d0",
           "path": ".github/workflows/reusable-backend-verification.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "bcf562477636757bd9822361caab43885948dc7a",
           "path": ".github/workflows/reusable-backend-workstream-activation.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "88d39285fb66294d7288edcd433131efaea0bfb1",
           "path": ".github/workflows/reusable-core008-acceptance-validation.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "76a47e6db5c44b6a3591dc2dc7babae61665be87",
           "path": ".github/workflows/reusable-core008-t06-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "240104bc9f72a804f8a2baba28483e359fc6abcb",
           "path": ".github/workflows/reusable-core008-t07-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "f9da826bd9dee8bd7b3744105b3894b0a818edef",
           "path": ".github/workflows/reusable-core008-t08-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "c2e0c6760d49bfffdfe5def203205196600801a3",
           "path": ".github/workflows/reusable-core008-t09-transition.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "GIT_TRACKED_GITHUB_ACTIONS_WORKFLOW_SOURCE",
           "blob_sha": "96db0ea366c34b145e9e0e2e06016e266e285230",
           "path": ".github/workflows/reusable-core008-t10-approval.yml",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -258819,7 +259022,7 @@
         "Cache bytes are validated before the legacy cache reader is invoked.",
         "Research cache paths are never invented, and Atlas never writes to the cache."
       ],
-      "input_fingerprint": "1e5f29e99808491ac42a432195e69d39410ff4dbf81a180616cdf6a5ec1d5a6e",
+      "input_fingerprint": "4832bffb9b3b7f72d56ea882b7ab8393b4e8dfe7ba3cf041d470a5057e76c8d0",
       "metrics": {
         "cache_owner_invoked": false,
         "requested_topic_count": 0,
@@ -258828,7 +259031,7 @@
         "research_owner_files_missing_or_invalid": 0
       },
       "module": "research_intelligence",
-      "output_fingerprint": "38b1b65bb955d687c41b502fa801617e799bf933dd98fe194e352e6e3f3f6835",
+      "output_fingerprint": "167b3992b70a1d5f18952d622d3f3983cc1d7f470a6b1096fbd033c7f66814fb",
       "records": [
         {
           "cache": {
@@ -258892,28 +259095,28 @@
           "authority": "EXISTING_HOMIO_RESEARCH_OWNER",
           "blob_sha": "48a9be7ce977174b2591308ccbf6806481e8583f",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/research/research_cache.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_HOMIO_RESEARCH_OWNER",
           "blob_sha": "c86196f8b8d60d8ecfd77653fa93db83fb6d840c",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/research/research_gate.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_HOMIO_RESEARCH_OWNER",
           "blob_sha": "a2d12442281039b634fa053aea8110715cb9f7b4",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/research/research_policy.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_HOMIO_RESEARCH_OWNER",
           "blob_sha": "12dff9ae605f22bdc5cdb079bde383b294d90ee9",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/research/source_policy.json",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -258925,7 +259128,7 @@
         "No change impact is marked current without an exact previous baseline or an existing validated T17 report.",
         "T17 engine is not invoked by this adapter, avoiding a second repository scan during Atlas generation."
       ],
-      "input_fingerprint": "0f058cbcee4a2461922a023d6dbde69308f7ae179946dc29e711479fb0953a05",
+      "input_fingerprint": "fe5111a744c99fb0480a1f2c31d9a94a6dfc228e53dcceacb1f40e39fbc87ed8",
       "metrics": {
         "changed_path_count": 0,
         "deleted_path_count": 0,
@@ -258933,11 +259136,11 @@
         "unknown_changed_path_count": 0
       },
       "module": "change_impact_intelligence",
-      "output_fingerprint": "19d39a4017268e398b9ee6c9714d323ce0da6dfe80e75c233934f61aa61aa74b",
+      "output_fingerprint": "3abb3cec87fb30f57ed6c61e2ad3c793f1311ff6a35a9a9ea893b097925566cb",
       "records": [
         {
           "changed_paths": [],
-          "current_source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "current_source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "deleted_paths": [],
           "deleted_paths_not_replaced_by_guesses": true,
           "impact_report": null,
@@ -258954,7 +259157,7 @@
           "authority": "EXISTING_T17_CHANGE_IMPACT_REPORT_OWNER",
           "blob_sha": "b98014d2d96075e25775a8c2e3d031efbca37869",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T17_Change_Impact_Dependency_Analysis/impact_models.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -258966,14 +259169,14 @@
         "T23 resolution requires a real request, evidence references, registry and store.",
         "Atlas does not create a fresh registry or store and does not treat caller assertions as verified evidence."
       ],
-      "input_fingerprint": "fafd7e7d85f6564cd25960a611c6b7e4fd10aa60b9661589446f5bba55075223",
+      "input_fingerprint": "93f050dd8b17b69a9a16108c9ab385f0332bcab49908eb0e7444c5dbf9ccede5",
       "metrics": {
         "evidence_reference_count": 0,
         "requirement_count": 19,
         "t23_invoked": false
       },
       "module": "evidence_intelligence",
-      "output_fingerprint": "a02d30229c0005046bac63f0e3110e1abb58108bb3f10b8c9cc3de9c1a96c904",
+      "output_fingerprint": "7f51aa0a40f5497b56b4a791afb0ffc69e6ae519427b12d561e1dc9d906232d5",
       "records": [
         {
           "atlas_created_evidence_registry": false,
@@ -259144,28 +259347,28 @@
           "authority": "EXISTING_T23_EVIDENCE_DATA_CONTRACTS",
           "blob_sha": "c02fb276f9a0e81ae9a4108f6397b49a95aa111c",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T23_Reference_Evidence_Resolution_Engine/evidence_models.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_T23_RESOLUTION_COORDINATOR",
           "blob_sha": "d8d4525dd5ae300d50344cdc771e1dee81fb9c32",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T23_Reference_Evidence_Resolution_Engine/resolution_coordinator.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_T23_EVIDENCE_REGISTRY",
           "blob_sha": "5cafc3f4d2d638fcc4612492441f09ec7a859064",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T23_Reference_Evidence_Resolution_Engine/evidence_registry.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_T23_RESOLUTION_STORE",
           "blob_sha": "45f77ad9a35fc165a73641c3d34c4fd05ece2ad1",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T23_Reference_Evidence_Resolution_Engine/resolution_store.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -259178,13 +259381,13 @@
         "A valid owner result is not proof of actual ChatGPT new-chat retrieval.",
         "Atlas does not create checkpoints, continuity stores or resume caches."
       ],
-      "input_fingerprint": "3c6da761c4db21dbd0332f6aa9fd9407bd204db852c833fe5bc9706da2701732",
+      "input_fingerprint": "8abb57ee3cd8bbe83ba8cb4859505cb68cb3bbc12b569bb8c79cd9caa708b15e",
       "metrics": {
         "continuity_owner_files_found": 5,
         "continuity_results_supplied": 0
       },
       "module": "continuity_intelligence",
-      "output_fingerprint": "afa6c7113a0ec0dcf746f1aadf9bfe9ee9c7878f89b2dd0190a757c48ffe44fd",
+      "output_fingerprint": "6a0bd33465c24b697b9206e44f853977473a6de7bfb7b89339d8af4496069c77",
       "records": [
         {
           "arbitrary_to_dict_object_accepted_as_owner": false,
@@ -259239,35 +259442,35 @@
           "authority": "EXISTING_T07_NEW_CHAT_BOOTSTRAP_OWNER",
           "blob_sha": "50f98607b041ef47724572a91a607e6b01f47787",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T07_New_Chat_Bootstrap/new_chat_bootstrap.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_T14_REPOSITORY_CONTEXT_OWNER",
           "blob_sha": "ee7e4d1ca9c103264719d11f40db0c964683c90c",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T14_Repository_Intelligence_Context/repository_context.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_T14_RESUME_MANIFEST_AUDIT_OWNER",
           "blob_sha": "aaf3b276d21e99fe3ce1da4afcb0f04cb1f3aded",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T14_Repository_Intelligence_Context/audit_resume_manifest.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_T23_VERIFIED_EVIDENCE_STORE_OWNER",
           "blob_sha": "45f77ad9a35fc165a73641c3d34c4fd05ece2ad1",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T23_Reference_Evidence_Resolution_Engine/resolution_store.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         },
         {
           "authority": "EXISTING_T24_CONTINUITY_RECOVERY_OWNER",
           "blob_sha": "55004018e7a8d0fe8337cbdfb430791ade47be72",
           "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T24_Cross_Chat_Continuity_Recovery_Engine/continuity_coordinator.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -259279,7 +259482,7 @@
         "Only explicit connected-GitHub readback content with an exact blob SHA is accepted.",
         "A generated response or local syntax test is not treated as proof that a user saved the file."
       ],
-      "input_fingerprint": "7368bd82a306d5aa8b43e657cd6d7404fd8dc38e5cbabf7f0395982b7857573e",
+      "input_fingerprint": "9499f4b50180acede5a15bf9945e189d5431cdd4ba2184454e699b7045d5357f",
       "metrics": {
         "rejected_readback_count": 0,
         "verified_readback_count": 0
@@ -259320,7 +259523,7 @@
         "static_contract_complete": false
       },
       "module": "quality_intelligence",
-      "output_fingerprint": "065459f730bd80fe66e63482728dc64bd93cd22bd455c29c3ff0b151ee961bc5",
+      "output_fingerprint": "1faac446933ba70c8f066f62884a03ae8e638ac402ab533c153ff0c5f30dd7af",
       "records": [
         {
           "behavior_acceptance": {
@@ -259408,7 +259611,7 @@
           "authority": "EXISTING_ENTRYPOINT_SINGLE_QUALITY_POLICY_OWNER",
           "blob_sha": "f21a5d993fb2692838c77acc442f7059b9861958",
           "path": "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py",
-          "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+          "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
           "status": "CURRENT"
         }
       ],
@@ -259450,10 +259653,10 @@
     "schema_path": "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json",
     "secret_values_copied": false,
     "sensitive_path_names_redacted": true,
-    "source_snapshot_fingerprint": "f1c48811afd2ebeab83d496688eb35f8ee6750bd6968c3e6d9c682ba42bde3c8",
+    "source_snapshot_fingerprint": "e4b2c72886b769310acc34d99b34f42092d40ebe40a91265b8586cdd6071f821",
     "t16": {
-      "fingerprint": "90a61409e34c5a2627afc9fa02d6b733e1b416d879aa0de7a429cf3b93c9865d",
-      "metadata_count": 2416,
+      "fingerprint": "750540dd2cfe154bf4ffed0c5b61744dcc533e88695bc819a5f18345072adc9a",
+      "metadata_count": 2417,
       "single_repository_snapshot_reused": true,
       "status": "AVAILABLE"
     }
@@ -259461,7 +259664,7 @@
   "relationships": {
     "change_impact": {
       "changed_paths": [],
-      "current_source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
+      "current_source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
       "deleted_paths": [],
       "deleted_paths_not_replaced_by_guesses": true,
       "impact_report": null,
@@ -260235,14 +260438,14 @@
       }
     ],
     "test_inventory": {
-      "git_blob_match_count": 434,
+      "git_blob_match_count": 435,
       "metadata_only": true,
       "owner": "EXISTING_T16_RepositorySnapshot.test_files",
       "owner_source_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/repository_intelligence.py",
       "status": "AVAILABLE",
-      "t16_snapshot_reported_test_file_count": 434,
+      "t16_snapshot_reported_test_file_count": 435,
       "test_execution_proven": false,
-      "test_file_count": 434,
+      "test_file_count": 435,
       "test_files": [
         {
           "authority": "DERIVED",
@@ -261651,6 +261854,17 @@
           "risk": "NORMAL",
           "source_kind": "TEST",
           "t16_content_sha256": "70d953304d7247d6b930821efb92dfd107e3801887e126b20fd5a5fe235e9598"
+        },
+        {
+          "authority": "DERIVED",
+          "byte_size": 6454,
+          "git_blob_sha": "f7283797cb1b8b56f98c65dbcb21830ca458fa83",
+          "git_provenance_status": "EXACT_REGULAR_GIT_BLOB",
+          "is_symlink": false,
+          "path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/tests/test_quality_intelligence.py",
+          "risk": "NORMAL",
+          "source_kind": "TEST",
+          "t16_content_sha256": "1fabfeb70a6a34b25380dddc3f4214bee8af69971e50d9d657e84d913d9735e1"
         },
         {
           "authority": "DERIVED",
@@ -265052,8 +265266,8 @@
     "reference_path": "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json",
     "repository": "prajaktaranjane80-sketch/Homio",
     "source_branch": "reos-development",
-    "source_commit_sha": "44398b3999fd41d13f301d737233512b34e15da1",
-    "source_tree_sha": "30aa8f50048cd605650a5dbf265b38ab1896fd1a",
+    "source_commit_sha": "4ce506226f1daaa3f250170ebe53c21f576288ed",
+    "source_tree_sha": "1e17d07749a9cefd5b89e9fbb39ada25bb976d54",
     "state_json_blob_sha": "df35b7a4888e17110d8e04dad76d3e278053ce41",
     "state_json_path": "REOS_CONTROL_CENTER/data/state.json"
   },
