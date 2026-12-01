@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/prajaktaranjane80-sketch/Homio/blob/reos-development/REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json",
   "title": "HOMIO / REOS Project Reference Atlas",
-  "description": "Deterministic, source-commit-bound derived technical index. Never authoritative for task state, execution, approvals, or evidence.",
+  "description": "Version 2.0.0 deterministic source-bound engineering reference. It is derived knowledge only and never task, execution, approval, evidence or production-runtime authority.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,10 +11,27 @@
     "repository",
     "source_baseline",
     "authority_model",
+    "session_pack",
     "coverage",
     "inventory",
+    "ownership",
     "architecture",
+    "requirements",
+    "symbols",
     "relationships",
+    "dependency_impact",
+    "workflow_graph",
+    "test_map",
+    "compliance_traceability",
+    "engineering_quality",
+    "verified_knowledge",
+    "research_memory",
+    "ci_evidence",
+    "failure_memory",
+    "delivery_verification",
+    "evidence_freshness",
+    "external_dependencies",
+    "change_history",
     "modules",
     "provenance",
     "known_limitations",
@@ -22,188 +39,83 @@
     "integrity"
   ],
   "properties": {
-    "atlas_schema_version": {
-      "const": "2.0.0"
-    },
-    "status": {
-      "enum": [
-        "CURRENT",
-        "PARTIAL",
-        "BLOCKED",
-        "INVALID"
-      ]
-    },
-    "repository": {
-      "const": "prajaktaranjane80-sketch/Homio"
-    },
+    "atlas_schema_version": { "const": "2.0.0" },
+    "status": { "enum": ["CURRENT", "PARTIAL", "BLOCKED", "INVALID"] },
+    "repository": { "const": "prajaktaranjane80-sketch/Homio" },
     "source_baseline": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "repository",
-        "source_branch",
-        "source_commit_sha",
-        "source_tree_sha",
-        "state_json_path",
-        "state_json_blob_sha",
-        "entrypoint_path",
-        "entrypoint_blob_sha",
-        "atlas_schema_path",
-        "atlas_schema_blob_sha",
-        "implementation_plan_path",
-        "implementation_plan_blob_sha",
-        "generation_plan_path",
-        "generation_plan_blob_sha",
-        "publication_branch",
-        "reference_path"
+        "repository", "source_branch", "source_commit_sha", "source_tree_sha",
+        "state_json_path", "state_json_blob_sha", "entrypoint_path", "entrypoint_blob_sha",
+        "atlas_schema_path", "atlas_schema_blob_sha", "implementation_plan_path",
+        "implementation_plan_blob_sha", "generation_plan_path", "generation_plan_blob_sha",
+        "publication_branch", "reference_path"
       ],
       "properties": {
-        "repository": {
-          "const": "prajaktaranjane80-sketch/Homio"
-        },
-        "source_branch": {
-          "const": "reos-development"
-        },
-        "source_commit_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "source_tree_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "state_json_path": {
-          "const": "REOS_CONTROL_CENTER/data/state.json"
-        },
-        "state_json_blob_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "entrypoint_path": {
-          "const": "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
-        },
-        "entrypoint_blob_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "atlas_schema_path": {
-          "const": "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json"
-        },
-        "atlas_schema_blob_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "implementation_plan_path": {
-          "const": "REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md"
-        },
-        "implementation_plan_blob_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "generation_plan_path": {
-          "const": "REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan"
-        },
-        "generation_plan_blob_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "publication_branch": {
-          "const": "reos-development"
-        },
-        "reference_path": {
-          "const": "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json"
-        }
+        "repository": { "const": "prajaktaranjane80-sketch/Homio" },
+        "source_branch": { "const": "reos-development" },
+        "source_commit_sha": { "$ref": "#/$defs/gitSha" },
+        "source_tree_sha": { "$ref": "#/$defs/gitSha" },
+        "state_json_path": { "const": "REOS_CONTROL_CENTER/data/state.json" },
+        "state_json_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "entrypoint_path": { "const": "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py" },
+        "entrypoint_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "atlas_schema_path": { "const": "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json" },
+        "atlas_schema_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "implementation_plan_path": { "const": "REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md" },
+        "implementation_plan_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "generation_plan_path": { "const": "REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan" },
+        "generation_plan_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "publication_branch": { "const": "reos-development" },
+        "reference_path": { "const": "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json" }
       }
     },
     "authority_model": {
       "type": "object",
       "additionalProperties": true,
       "required": [
-        "atlas_role",
-        "execution_authority",
-        "task_state_authority",
-        "approval_authority",
-        "evidence_authority",
-        "state_json_is_sole_task_status_authority",
-        "github_is_canonical_code_and_history_source",
-        "acrl_is_continuity_and_recovery_boundary_only"
+        "atlas_role", "execution_authority", "task_state_authority", "approval_authority",
+        "evidence_authority", "state_json_is_sole_task_status_authority",
+        "github_is_canonical_code_and_history_source", "acrl_is_continuity_and_recovery_boundary_only"
       ],
       "properties": {
-        "atlas_role": {
-          "const": "DERIVED_TECHNICAL_REFERENCE_ONLY"
-        },
-        "execution_authority": {
-          "const": false
-        },
-        "task_state_authority": {
-          "const": false
-        },
-        "approval_authority": {
-          "const": false
-        },
-        "evidence_authority": {
-          "const": false
-        },
-        "state_json_is_sole_task_status_authority": {
-          "const": true
-        },
-        "github_is_canonical_code_and_history_source": {
-          "const": true
-        },
-        "acrl_is_continuity_and_recovery_boundary_only": {
-          "const": true
-        }
+        "atlas_role": { "const": "DERIVED_TECHNICAL_REFERENCE_ONLY" },
+        "execution_authority": { "const": false },
+        "task_state_authority": { "const": false },
+        "approval_authority": { "const": false },
+        "evidence_authority": { "const": false },
+        "state_json_is_sole_task_status_authority": { "const": true },
+        "github_is_canonical_code_and_history_source": { "const": true },
+        "acrl_is_continuity_and_recovery_boundary_only": { "const": true }
       }
     },
+    "session_pack": { "$ref": "#/$defs/sessionPack" },
     "coverage": {
       "type": "object",
       "additionalProperties": true,
       "required": [
-        "tracked_entry_count",
-        "inventory_entry_count",
-        "inventory_complete",
-        "t16_classified_entry_count",
-        "t16_coverage_is_not_used_as_git_inventory_coverage",
-        "semantic_coverage",
-        "runtime_relationships_proven",
-        "all_repository_code_semantics_proven"
+        "tracked_entry_count", "inventory_entry_count", "inventory_complete",
+        "t16_classified_entry_count", "t16_coverage_is_not_used_as_git_inventory_coverage",
+        "semantic_coverage", "runtime_relationships_proven", "all_repository_code_semantics_proven"
       ],
       "properties": {
-        "tracked_entry_count": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "inventory_entry_count": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "inventory_complete": {
-          "const": true
-        },
-        "t16_classified_entry_count": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "t16_coverage_is_not_used_as_git_inventory_coverage": {
-          "const": true
-        },
-        "semantic_coverage": {
-          "const": "PARTIAL_BY_DESIGN"
-        },
-        "runtime_relationships_proven": {
-          "const": false
-        },
-        "all_repository_code_semantics_proven": {
-          "const": false
-        }
+        "tracked_entry_count": { "type": "integer", "minimum": 1 },
+        "inventory_entry_count": { "type": "integer", "minimum": 1 },
+        "inventory_complete": { "const": true },
+        "t16_classified_entry_count": { "type": "integer", "minimum": 0 },
+        "t16_coverage_is_not_used_as_git_inventory_coverage": { "const": true },
+        "semantic_coverage": { "const": "PARTIAL_BY_DESIGN" },
+        "runtime_relationships_proven": { "const": false },
+        "all_repository_code_semantics_proven": { "const": false }
       }
     },
     "inventory": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "source",
-        "entries",
-        "indexes"
-      ],
+      "required": ["source", "entries", "indexes"],
       "properties": {
-        "source": {
-          "type": "string",
-          "minLength": 1
-        },
+        "source": { "type": "string", "minLength": 1 },
         "entries": {
           "type": "array",
           "maxItems": 250000,
@@ -211,245 +123,310 @@
             "type": "object",
             "additionalProperties": true,
             "required": [
-              "path",
-              "mode",
-              "object_type",
-              "object_sha",
-              "is_symlink",
-              "is_submodule",
-              "category",
-              "source_kind",
-              "authority_classification",
-              "risk_classification",
-              "classification_evidence",
-              "owner",
-              "domains",
-              "sensitive_path_redacted"
+              "path", "mode", "object_type", "object_sha", "is_symlink", "is_submodule",
+              "category", "source_kind", "authority_classification", "risk_classification",
+              "classification_evidence", "owner", "domains", "sensitive_path_redacted"
             ],
             "properties": {
-              "path": {
-                "type": "string",
-                "minLength": 1
-              },
-              "mode": {
-                "type": "string",
-                "minLength": 1
-              },
-              "object_type": {
-                "enum": [
-                  "blob",
-                  "commit"
-                ]
-              },
-              "object_sha": {
-                "$ref": "#/$defs/gitSha"
-              },
-              "byte_size": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "minimum": 0
-              },
-              "is_symlink": {
-                "type": "boolean"
-              },
-              "is_submodule": {
-                "type": "boolean"
-              },
-              "category": {
-                "type": "string",
-                "minLength": 1
-              },
-              "source_kind": {
-                "type": "string",
-                "minLength": 1
-              },
-              "authority_classification": {
-                "type": "string",
-                "minLength": 1
-              },
-              "risk_classification": {
-                "type": "string",
-                "minLength": 1
-              },
-              "classification_evidence": {
-                "type": "string",
-                "minLength": 1
-              },
-              "owner": {
-                "type": "object"
-              },
-              "domains": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "sensitive_path_redacted": {
-                "type": "boolean"
-              }
+              "path": { "type": "string", "minLength": 1 },
+              "mode": { "type": "string", "minLength": 1 },
+              "object_type": { "enum": ["blob", "commit"] },
+              "object_sha": { "$ref": "#/$defs/gitSha" },
+              "byte_size": { "type": ["integer", "null"], "minimum": 0 },
+              "is_symlink": { "type": "boolean" },
+              "is_submodule": { "type": "boolean" },
+              "category": { "type": "string", "minLength": 1 },
+              "source_kind": { "type": "string", "minLength": 1 },
+              "authority_classification": { "type": "string", "minLength": 1 },
+              "risk_classification": { "type": "string", "minLength": 1 },
+              "classification_evidence": { "type": "string", "minLength": 1 },
+              "owner": { "type": "object" },
+              "domains": { "type": "array", "items": { "type": "string" } },
+              "sensitive_path_redacted": { "type": "boolean" }
             }
           }
         },
         "indexes": {
-          "type": "object"
+          "type": "object",
+          "required": ["by_category", "by_source_kind", "by_authority", "sensitive_path_records_redacted", "self_output_exclusion"],
+          "properties": {
+            "by_category": { "type": "object" },
+            "by_source_kind": { "type": "object" },
+            "by_authority": { "type": "object" },
+            "sensitive_path_records_redacted": { "type": "integer", "minimum": 0 },
+            "self_output_exclusion": {
+              "type": "object",
+              "required": ["path", "excluded_from_source_inventory", "reason"],
+              "properties": {
+                "path": { "const": "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json" },
+                "excluded_from_source_inventory": { "const": true },
+                "reason": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
         }
       }
     },
-    "architecture": {
-      "type": "object"
+    "ownership": { "$ref": "#/$defs/statusObject" },
+    "architecture": { "type": "object" },
+    "requirements": { "type": "object" },
+    "symbols": { "type": "object" },
+    "relationships": { "type": "object" },
+    "dependency_impact": { "$ref": "#/$defs/statusObject" },
+    "workflow_graph": { "$ref": "#/$defs/statusObject" },
+    "test_map": { "$ref": "#/$defs/statusObject" },
+    "compliance_traceability": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status", "records", "record_count", "verified_count", "unknown_count", "missing_links_remain_unknown", "implementation_test_ci_links_invented"],
+      "properties": {
+        "status": { "enum": ["VERIFIED", "PARTIAL", "UNKNOWN", "UNAVAILABLE"] },
+        "records": { "type": "array", "items": { "$ref": "#/$defs/complianceRecord" } },
+        "record_count": { "type": "integer", "minimum": 0 },
+        "verified_count": { "type": "integer", "minimum": 0 },
+        "unknown_count": { "type": "integer", "minimum": 0 },
+        "missing_links_remain_unknown": { "const": true },
+        "implementation_test_ci_links_invented": { "const": false }
+      }
     },
-    "relationships": {
-      "type": "object"
+    "engineering_quality": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status", "policy_owner", "policy_record", "external_chatgpt_behavior_acceptance_status"],
+      "properties": {
+        "status": { "$ref": "#/$defs/moduleStatus" },
+        "policy_owner": { "const": "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py" },
+        "policy_record": { "type": "object" },
+        "external_chatgpt_behavior_acceptance_status": { "const": "UNKNOWN_NOT_PROVEN_BY_REPOSITORY_SCAN" }
+      }
     },
+    "verified_knowledge": { "$ref": "#/$defs/statusObject" },
+    "research_memory": { "$ref": "#/$defs/statusObject" },
+    "ci_evidence": { "$ref": "#/$defs/statusObject" },
+    "failure_memory": { "$ref": "#/$defs/statusObject" },
+    "delivery_verification": { "$ref": "#/$defs/statusObject" },
+    "evidence_freshness": { "type": "object" },
+    "external_dependencies": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status", "records", "secret_values_stored", "live_external_state_inferred"],
+      "properties": {
+        "status": { "enum": ["VERIFIED", "PARTIAL", "UNKNOWN", "UNAVAILABLE"] },
+        "records": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "dependency_id", "name", "owner", "verification_method", "last_verified_at",
+              "evidence_reference", "status", "freshness_policy", "required_for_current_task",
+              "secret_values_stored", "verification_boundary"
+            ],
+            "properties": {
+              "dependency_id": { "type": "string", "minLength": 1 },
+              "name": { "type": "string", "minLength": 1 },
+              "owner": { "type": "string", "minLength": 1 },
+              "verification_method": { "type": "string", "minLength": 1 },
+              "last_verified_at": { "type": ["string", "null"] },
+              "evidence_reference": { "type": ["string", "object", "null"] },
+              "status": { "enum": ["VERIFIED", "PARTIAL", "UNKNOWN", "STALE", "UNAVAILABLE", "BLOCKED"] },
+              "freshness_policy": { "type": "string", "minLength": 1 },
+              "required_for_current_task": { "type": "boolean" },
+              "secret_values_stored": { "const": false },
+              "verification_boundary": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "secret_values_stored": { "const": false },
+        "live_external_state_inferred": { "const": false }
+      }
+    },
+    "change_history": { "type": "object" },
     "modules": {
       "type": "array",
       "maxItems": 64,
-      "items": {
-        "$ref": "#/$defs/moduleResult"
-      }
+      "items": { "$ref": "#/$defs/moduleResult" }
     },
     "provenance": {
-      "type": "object"
-    },
-    "known_limitations": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["generator_version", "generator_path", "generator_blob_sha", "schema_path", "schema_blob_sha", "implementation_plan_blob_sha", "generation_plan_blob_sha", "source_snapshot_fingerprint", "module_statuses", "secret_values_copied", "repository_state_mutated"],
+      "properties": {
+        "generator_version": { "const": "2.0.0" },
+        "generator_path": { "const": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/project_reference_atlas.py" },
+        "generator_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "schema_path": { "const": "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json" },
+        "schema_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "implementation_plan_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "generation_plan_blob_sha": { "$ref": "#/$defs/gitSha" },
+        "source_snapshot_fingerprint": { "$ref": "#/$defs/sha256" },
+        "module_statuses": { "type": "object" },
+        "secret_values_copied": { "const": false },
+        "repository_state_mutated": { "const": false }
       }
     },
-    "integrity_validation": {
-      "$ref": "#/$defs/moduleResult"
-    },
+    "known_limitations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "integrity_validation": { "$ref": "#/$defs/moduleResult" },
     "integrity": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "algorithm",
-        "sha256"
-      ],
+      "required": ["algorithm", "sha256"],
       "properties": {
-        "algorithm": {
-          "const": "sha256"
-        },
-        "sha256": {
-          "$ref": "#/$defs/sha256"
-        }
+        "algorithm": { "const": "sha256" },
+        "sha256": { "$ref": "#/$defs/sha256" }
       }
     }
   },
   "$defs": {
-    "gitSha": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{40}$"
+    "gitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "moduleStatus": { "enum": ["CURRENT", "PARTIAL", "UNKNOWN", "UNAVAILABLE", "BLOCKED", "FAILED", "NOT_APPLICABLE"] },
+    "statusObject": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status"],
+      "properties": { "status": { "type": "string", "minLength": 1 } }
     },
-    "sha256": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
+    "sessionPack": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "status", "source_identity", "task", "master_reference", "task_work_plan",
+        "completed_subtasks", "remaining_subtasks", "last_tests", "last_ci", "failures",
+        "stale_evidence", "files_to_read", "required_tests", "next_permitted_action",
+        "missing_external_verification", "quality_profile", "resume_mode", "authority",
+        "state_mutated", "external_reader_acceptance"
+      ],
+      "properties": {
+        "status": { "type": "string", "minLength": 1 },
+        "source_identity": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["repository", "branch", "branch_tip_sha", "source_commit_sha", "source_tree_sha", "state_json_blob_sha", "entrypoint_blob_sha", "source_snapshot_fingerprint"],
+          "properties": {
+            "repository": { "const": "prajaktaranjane80-sketch/Homio" },
+            "branch": { "const": "reos-development" },
+            "branch_tip_sha": { "$ref": "#/$defs/gitSha" },
+            "source_commit_sha": { "$ref": "#/$defs/gitSha" },
+            "source_tree_sha": { "$ref": "#/$defs/gitSha" },
+            "state_json_blob_sha": { "$ref": "#/$defs/gitSha" },
+            "entrypoint_blob_sha": { "$ref": "#/$defs/gitSha" },
+            "source_snapshot_fingerprint": { "$ref": "#/$defs/sha256" }
+          }
+        },
+        "task": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["current_gate", "current_task", "current_subtask", "current_subtask_status", "execution_status", "acceptance_criteria"],
+          "properties": {
+            "current_gate": { "type": ["string", "null"] },
+            "current_task": { "type": ["string", "null"] },
+            "current_subtask": { "type": ["string", "null"] },
+            "current_subtask_status": { "type": ["string", "null"] },
+            "execution_status": { "type": ["string", "null"] },
+            "acceptance_criteria": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "master_reference": { "type": ["object", "null"] },
+        "task_work_plan": { "type": ["object", "null"] },
+        "completed_subtasks": { "type": "array", "items": { "type": "object" } },
+        "remaining_subtasks": { "type": "array", "items": { "type": "object" } },
+        "last_tests": { "$ref": "#/$defs/testSummary" },
+        "last_ci": { "$ref": "#/$defs/ciSummary" },
+        "failures": { "type": "array" },
+        "stale_evidence": { "type": "array" },
+        "files_to_read": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "required_tests": { "$ref": "#/$defs/testSummary" },
+        "next_permitted_action": { "type": "string", "minLength": 1 },
+        "missing_external_verification": { "type": "array" },
+        "quality_profile": { "type": "object" },
+        "resume_mode": { "const": "PARTIAL_RESUME" },
+        "authority": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["task_transition_authority", "execution_authority", "approval_authority", "evidence_authority"],
+          "properties": {
+            "task_transition_authority": { "const": false },
+            "execution_authority": { "const": false },
+            "approval_authority": { "const": false },
+            "evidence_authority": { "const": false }
+          }
+        },
+        "state_mutated": { "const": false },
+        "external_reader_acceptance": { "const": "UNKNOWN_NOT_SUPPLIED" }
+      }
+    },
+    "testSummary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status", "selected_test_paths"],
+      "properties": {
+        "status": { "type": "string", "minLength": 1 },
+        "selected_test_paths": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ciSummary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status", "observations"],
+      "properties": {
+        "status": { "type": "string", "minLength": 1 },
+        "observations": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "complianceRecord": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["requirement_id", "requirement_text", "requirement_group", "source", "architecture", "implementation", "tests", "ci", "status", "verification_policy"],
+      "properties": {
+        "requirement_id": { "type": ["string", "null"] },
+        "requirement_text": { "type": ["string", "null"] },
+        "requirement_group": { "enum": ["business", "technical"] },
+        "source": { "type": "object", "required": ["path", "blob_sha", "source_pointer"], "properties": { "path": { "type": ["string", "null"] }, "blob_sha": { "type": ["string", "null"] }, "source_pointer": { "type": "string" } } },
+        "architecture": { "$ref": "#/$defs/evidenceLayer" },
+        "implementation": { "$ref": "#/$defs/evidenceLayer" },
+        "tests": { "$ref": "#/$defs/evidenceLayer" },
+        "ci": { "$ref": "#/$defs/evidenceLayer" },
+        "status": { "enum": ["VERIFIED", "PARTIAL", "UNKNOWN"] },
+        "verification_policy": { "type": "string", "minLength": 1 }
+      }
+    },
+    "evidenceLayer": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["status", "records"],
+      "properties": {
+        "status": { "enum": ["VERIFIED", "CURRENT", "PARTIAL", "UNKNOWN", "STALE", "UNAVAILABLE"] },
+        "records": { "type": "array", "items": { "type": "object" } }
+      }
     },
     "moduleResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "module",
-        "status",
-        "records",
-        "findings",
-        "sources",
-        "input_fingerprint",
-        "output_fingerprint",
-        "errors",
-        "metrics"
-      ],
+      "required": ["module", "status", "records", "findings", "sources", "input_fingerprint", "output_fingerprint", "errors", "metrics"],
       "properties": {
-        "module": {
-          "type": "string",
-          "minLength": 1
-        },
-        "status": {
-          "enum": [
-            "CURRENT",
-            "PARTIAL",
-            "UNKNOWN",
-            "UNAVAILABLE",
-            "BLOCKED",
-            "FAILED",
-            "NOT_APPLICABLE"
-          ]
-        },
-        "records": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "findings": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "sources": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/sourceReference"
-          }
-        },
-        "input_fingerprint": {
-          "$ref": "#/$defs/sha256"
-        },
-        "output_fingerprint": {
-          "$ref": "#/$defs/sha256"
-        },
-        "errors": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "metrics": {
-          "type": "object"
-        }
+        "module": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/moduleStatus" },
+        "records": { "type": "array", "items": { "type": "object" } },
+        "findings": { "type": "array", "items": { "type": "string" } },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/sourceReference" } },
+        "input_fingerprint": { "$ref": "#/$defs/sha256" },
+        "output_fingerprint": { "$ref": "#/$defs/sha256" },
+        "errors": { "type": "array", "items": { "type": "string" } },
+        "metrics": { "type": "object" }
       }
     },
     "sourceReference": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "path",
-        "blob_sha",
-        "source_commit_sha",
-        "authority",
-        "status"
-      ],
+      "required": ["path", "blob_sha", "source_commit_sha", "authority", "status"],
       "properties": {
-        "path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "blob_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "source_commit_sha": {
-          "$ref": "#/$defs/gitSha"
-        },
-        "authority": {
-          "type": "string",
-          "minLength": 1
-        },
-        "status": {
-          "enum": [
-            "CURRENT",
-            "PARTIAL",
-            "UNKNOWN",
-            "UNAVAILABLE",
-            "BLOCKED",
-            "FAILED",
-            "NOT_APPLICABLE"
-          ]
-        }
+        "path": { "type": "string", "minLength": 1 },
+        "blob_sha": { "$ref": "#/$defs/gitSha" },
+        "source_commit_sha": { "$ref": "#/$defs/gitSha" },
+        "authority": { "type": "string", "minLength": 1 },
+        "status": { "$ref": "#/$defs/moduleStatus" }
       }
     }
   }
