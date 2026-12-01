@@ -1,8 +1,8 @@
 HOMIO / REOS — Project Reference Atlas Completion Work Plan
-Operational revision: Evidence-aligned update — 2026-12-02
+Operational revision: Version 2.4 — synchronized with the live Master Implementation Plan — 2026-12-02
 Repository: prajaktaranjane80-sketch/Homio
 Branch: reos-development
-Master specification: REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md — Version 2.3, finalized and scope-frozen
+Master specification: REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md — Version 2.4, evidence-aligned and scope-frozen
 This file's exact repository destination: REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan
 Goal: Complete and prove the existing Project Reference Atlas so GPT-assisted HOMIO / REOS engineering can reuse valid research and evidence, recover the correct project context, avoid unnecessary repeated audits, and deliver source-bound, professional implementation work.
 
@@ -14,7 +14,7 @@ Important: This is an operational implementation tracker, not a task authority. 
 The governing documents and their roles are:
 Source	Role	Rule
 REOS_CONTROL_CENTER/data/state.json	Current task, gate, status and transition authority	Always wins for execution order and task activation
-REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md	Approved Atlas architecture and acceptance contract	Version 2.3 is finalized; scope is frozen
+REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md	Approved Atlas architecture and acceptance contract	Version 2.4 is the controlling master specification; scope remains frozen
 REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py	Stable operating policy and repository navigation	Preserve existing policy; integrate through the existing updater
 This work plan	Evidence-backed operational checklist	Tracks implementation and proof; does not authorize a task transition
 Live GitHub source, tests and Actions	Implementation and verification evidence	Exact branch, file SHA, run and readback must be recorded
@@ -43,14 +43,14 @@ Frozen scope
 2. Live repository and evidence baseline
 All identities below were read from the live reos-development branch during this revision.
 Item	Current verified identity
-Branch HEAD	7fbfa3c00c901cffff984f50934a22955817b0a5
+Branch HEAD	2b246b3a8dc5ac7172484be9d3276c6245baa903
 HEAD commit purpose	Atlas-only publisher refresh: chore(atlas): refresh source-bound project reference
-HEAD parent	30990762ea106ebfed901138bda28594795b4387
+HEAD parent	717c4434598d78fa5118617472644526f77ece21
 state.json blob	df35b7a4888e17110d8e04dad76d3e278053ce41
 EntryPoint blob	f21a5d993fb2692838c77acc442f7059b9861958
-Master plan blob	2ef6bb53cfe559df4dfbf006f22bc9c71df3fe03
-Previous work-plan blob (before this replacement)	3e8633ea21a7f6887e69b077cb2975346b318dbf
-Published Atlas JSON blob	c4c88092a394462a665358430953a2a8b565fd54
+Master plan blob	f059db3295263e3bc7828e797f0cfbfe77fc8bf8
+Previous work-plan blob (this pre-synchronization revision)	5527ece057c6b2dd307da557fbc1668f37910559
+Published Atlas JSON blob	65bf262eb86e93f206c02f12ae2520d6a993a7c6
 Atlas schema blob	71be7e07f1f1703b84fc6c245e8c505bb72a8898
 Atlas generator blob	fec821493bdee0d8683347bc41bce592b757a2fb
 EntryPoint updater blob	091963a6ff49f8d1465059ffeaa8656f2d62bae2
@@ -60,11 +60,14 @@ Atlas workflow blob	a3532ac7660ebd8aa76808a9b30258cc28dbad08
 Identity rule: These are a dated evidence baseline, not permanent constants. Re-check only the relevant source identities when the corresponding source changes. Do not repeat the whole repository audit when the verified inputs remain unchanged.
 Published workflow evidence
 Workflow	Run	Commit tested	Result	What it proves / does not prove
-HOMIO Project Reference Atlas	#97 — 46761161555	30990762ea106ebfed901138bda28594795b4387	success	The Generate, publish and independently read back canonical Atlas job passed. The separate Validate modular Atlas and updater contracts job was skipped for this event; do not claim that skipped job ran.
-HOMIO Backend and ACRL Runtime CI	#1205 — 46761162072	30990762ea106ebfed901138bda28594795b4387	success	Backend/T21/ACRL runtime verification and B2 guard regression jobs passed. The guarded B4 completion job was skipped; this run does not complete or re-verify B4 acceptance.
+HOMIO Project Reference Atlas	#99 — 46768065254	717c4434598d78fa5118617472644526f77ece21	success	The Generate, publish and independently read back canonical Atlas job passed. The separate Validate modular Atlas and updater contracts job was skipped; do not claim that skipped job ran.
+HOMIO Project Reference Atlas	#97 — 46761161555	30990762ea106ebfed901138bda28594795b4387	success	Historical preceding generation/readback evidence; modular/updater contract job was skipped.
+HOMIO Backend and ACRL Runtime CI	#1205 — 46761162072	30990762ea106ebfed901138bda28594795b4387	success	Backend/T21/ACRL runtime verification and B2 guard regression jobs passed. Guarded B4 completion was skipped; this is not B4 completion evidence.
 
 
-The Atlas publisher then created commit 7fbfa3c00c901cffff984f50934a22955817b0a5, now the branch HEAD. The run's tested source commit (3099076…) and the later publisher commit (7fbfa3…) are intentionally recorded separately. Do not describe #97 or #1205 as workflows executed against 7fbfa3….
+Run #99 was job-inspected. Its generation/publish/readback job passed; its modular/updater contract job was skipped. Run success must not be generalized beyond executed jobs.
+
+The master-plan v2.4 save commit is 717c4434598d78fa5118617472644526f77ece21 (parent 4af597f343ac8e6c9a85e9f47d45aec10ede843c). Atlas workflow #99 tested that commit and created the Atlas-only publisher commit 2b246b3a8dc5ac7172484be9d3276c6245baa903, now the branch HEAD. The current Atlas source baseline points to 717c443…; the branch HEAD is the later Atlas-only commit 2b246b…. Do not say the Actions run tested the publisher commit itself.
 
 The earlier Atlas run #95 / backend run #1204 failures were associated with an earlier schema/generator mismatch. The schema-trigger correction and subsequent #97 / #1205 successes are current evidence. Do not reopen that resolved trigger issue unless a new failure or source change invalidates the evidence.
 3. What exists now — and what is actually proven
@@ -97,7 +100,7 @@ The current test package includes:
 - tests/test_symlink_security.py
 The schema, EntryPoint updater and .github/workflows/homio-project-reference-atlas.yml also exist at their approved locations. backend-ci.yml has already been updated to include Atlas schema changes in its push-path coverage; do not replace it again without a new, evidence-backed defect.
 3.2 Current generated Atlas observations
-The published Atlas payload (source snapshot from commit 30990762…) reports:
+The current published Atlas payload (source snapshot from commit 717c443…) reports:
 Atlas area	Published status / observation	Interpretation
 Repository intelligence	CURRENT; 2,417 file records	Tracked inventory is present and reported complete
 Ownership intelligence	CURRENT; 18 owner mappings	Owner map exists; verify owner invocation and edge cases in acceptance tests
@@ -238,7 +241,7 @@ Master Plan mapping: Task 10.
 - [ ] Validate full requirement-to-code-to-test-to-run-to-evidence traceability for the applicable acceptance scope.
 - [ ] Confirm no unauthorized extra project-reference file, branch, engine, registry, or orchestration layer was introduced.
 - [ ] Record all unresolved items explicitly with impact, owner and next authorized action.
-Exit evidence: all mandatory criteria in Master Plan v2.3 are met with reproducible repository, CI and actual GPT-session evidence. Only then may the Atlas be reported accepted/complete.
+Exit evidence: all mandatory criteria in Master Plan v2.4 are met with reproducible repository, CI and actual GPT-session evidence. Only then may the Atlas be reported accepted/complete.
 5. Mandatory test and failure-handling contract
 The current Atlas test files must be retained and extended through their existing owners. At minimum, the acceptance run must cover:
 Test area	Existing test location
@@ -272,20 +275,21 @@ The following are separate gates and must be reported independently:
 5. Publisher readback passed: canonical branch Atlas content and source identity were independently read back.
 6. GPT retrieval passed: actual ChatGPT GitHub retrieval and targeted record use were demonstrated.
 7. New-chat continuity passed: a genuinely new conversation resumed the correct state/task.
-8. Master acceptance passed: every mandatory Master Plan v2.3 criterion has evidence.
+8. Master acceptance passed: every mandatory Master Plan v2.4 criterion has evidence.
 9. Control Center task transition: only the existing guarded authority may make the relevant task transition.
 A pass at an earlier gate does not imply a pass at a later gate. A GitHub Actions green check alone is not Atlas completion.
 7. Current status and immediate next action
 Current Atlas state: PARTIAL — keep it PARTIAL until the missing owner integrations and end-to-end acceptance are proven.
 
-Current branch HEAD: 7fbfa3c00c901cffff984f50934a22955817b0a5.
+Current branch HEAD: 2b246b3a8dc5ac7172484be9d3276c6245baa903.
 
 Current state authority: BACKEND-001-B4 remains the current task in state.json; no Atlas task activation or B4 transition is claimed here.
 
-Immediate document action: the owner saves this complete replacement to the exact destination path shown at the top of this file. After saving, verify the complete GitHub readback and new blob SHA. Do not update the Master Implementation Plan v2.3 simply to mirror this operational tracker.
+Immediate document action: the owner saves this complete replacement to the exact destination path shown at the top of this file. After saving, verify the complete GitHub readback and new blob SHA. The Master Implementation Plan is already v2.4 (blob f059db3295263e3bc7828e797f0cfbfe77fc8bf8). Do not change it merely to mirror this operational tracker.
 
 Immediate engineering action after authorization: resume from the earliest incomplete Master Plan work package using the evidence baseline above. First address the measurable Atlas structural/retrieval defects (Session Pack ordering, duplicated serialization and actual retrieval benchmark), while preserving the existing contracts. In parallel only when genuinely independent and authorized, verify the existing ACRL integrations and evidence owners. Do not repeat the resolved backend-ci schema-trigger fix.
-8. Change log for this operational revision
+8. Historical change log for the pre-v2.4 operational revision
+The following bullets document the earlier v2.3-aligned operational revision. They are retained as history only; Section 9 is the authoritative v2.4 synchronization record and the live identities in Section 2 are current.
 - Replaced the obsolete proposal that intelligence/contracts.py still needed to be added; the shared contract file already exists.
 - Replaced outdated “workflow does not exist” wording; the Atlas workflow, publisher and canonical readback path already exist and run #97 passed its publisher/readback job.
 - Recorded the real current branch HEAD, state, EntryPoint, master-plan and previous tracker identities.
@@ -293,4 +297,84 @@ Immediate engineering action after authorization: resume from the earliest incom
 - Recorded that the modular/updater workflow job was skipped in Atlas run #97 and that B4 guarded completion was skipped in backend run #1205.
 - Added actual Atlas module statuses, repository metrics, unresolved relationships, Session Pack ordering, serialization duplication and retrieval findings.
 - Added explicit actual-GPT/new-chat acceptance, measurable quality behavior, selective invalidation and evidence freshness requirements.
-- Preserved Master Plan v2.3 as finalized and scope-frozen; this update does not create task authority or change state.json.
+- Preserved Master Plan v2.4 as finalized and scope-frozen; this update does not create task authority or change state.json.
+9. Version 2.4 master/work-plan synchronization and handoff gate
+This section is authoritative for synchronization between this operational tracker and the Master Implementation Plan v2.4. It supersedes older statements in this file that call v2.3 the current master version or refer to the pre-v2.4 master/HEAD identities.
+9.1 Current synchronized authority identities — 2026-12-02
+Item	Current verified value	Meaning
+Master specification version	2.4	Current controlling Atlas specification
+Master specification path	REOS_CONTROL_CENTER/architecture/PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md	Same existing master path; no new reference file
+Master specification blob SHA	f059db3295263e3bc7828e797f0cfbfe77fc8bf8	Exact current master content read back from GitHub
+Master specification length	2,589 lines	Full preserved detailed specification plus Part 28
+Master-plan save commit	717c4434598d78fa5118617472644526f77ece21	Owner-saved v2.4 master update
+Current branch HEAD	2b246b3a8dc5ac7172484be9d3276c6245baa903	Later Atlas-only publisher commit
+HEAD parent	717c4434598d78fa5118617472644526f77ece21	Exact master-plan save commit
+Current Atlas blob SHA	65bf262eb86e93f206c02f12ae2520d6a993a7c6	Atlas output generated after v2.4 master save
+Atlas source commit	717c4434598d78fa5118617472644526f77ece21	Exact code/document snapshot used for current Atlas
+Atlas source tree SHA	010861647df1a4beafd3d9246b625942fa8a4416	Source tree identity bound into current Atlas
+EntryPoint blob SHA	f21a5d993fb2692838c77acc442f7059b9861958	Stable EntryPoint identity; unchanged in this snapshot
+state.json blob SHA	df35b7a4888e17110d8e04dad76d3e278053ce41	Task authority identity; still BACKEND-001-B4
+Atlas schema blob SHA	71be7e07f1f1703b84fc6c245e8c505bb72a8898	Current schema identity
+Atlas generator blob SHA	fec821493bdee0d8683347bc41bce592b757a2fb	Current generator identity
+Operational work-plan blob before this v2.4 replacement	5527ece057c6b2dd307da557fbc1668f37910559	The stale companion content currently read before synchronization
+
+
+The Master Plan v2.4 has been saved and independently read back. Atlas run #99 then generated and published the current Atlas from that master-plan source. However, the current Atlas source_baseline.generation_plan_blob_sha still points to the pre-synchronization work-plan blob 5527ece…. This is expected until this updated operational plan is saved and the Atlas is regenerated from the new work-plan SHA.
+
+Snapshot clarification: Master Plan Part 28.2 records the live baseline observed before the v2.4 master file itself was saved (at that time branch HEAD was 7fbfa3…). It is a dated evidence snapshot, not a live pointer. This companion tracker records the later master-save commit 717c443… and publisher HEAD 2b246b…; use the live branch read and this later baseline for current repository position. Do not treat the older Part 28.2 HEAD/Atlas blob values as the current post-publication HEAD.
+
+Do not claim the two documents and the current Atlas are fully synchronized until all three identities line up after the work-plan readback and subsequent Atlas publication:
+1. Master Plan blob equals f059db3295263e3bc7828e797f0cfbfe77fc8bf8 (or a later verified master SHA if the owner changes it).
+2. Operational work-plan blob equals the actual GitHub readback SHA after the owner saves this replacement.
+3. Newly published Atlas source_baseline.implementation_plan_blob_sha equals the current master SHA and source_baseline.generation_plan_blob_sha equals the new operational work-plan SHA.
+The work plan must not embed its own future Git blob SHA inside itself; that would be self-referential. The Atlas is the location that records the saved work-plan SHA after publication.
+9.2 Latest Atlas run evidence after master v2.4 save
+Atlas workflow #99:
+- Run ID: 46768065254
+- Run URL: https://github.com/prajaktaranjane80-sketch/Homio/actions/runs/46768065254
+- Event: push
+- Tested commit: 717c4434598d78fa5118617472644526f77ece21
+- Run conclusion: success
+- Generate, publish and independently read back canonical Atlas: success
+- Validate modular Atlas and updater contracts: skipped
+- Publisher commit now at branch HEAD: 2b246b3a8dc5ac7172484be9d3276c6245baa903
+The latest Atlas #99 run is newer than #97 and is the correct current publication evidence for the master v2.4 save. Its skipped modular/updater job remains a gap; it is not a pass. No new backend/ACRL run is claimed from #99.
+9.3 Current generated Atlas source baseline cross-check
+The current published Atlas blob 65bf262eb86e93f206c02f12ae2520d6a993a7c6 was read through the GitHub blob route and parsed. Its source_baseline reports:
+- implementation_plan_blob_sha: f059db3295263e3bc7828e797f0cfbfe77fc8bf8
+- generation_plan_blob_sha: 5527ece057c6b2dd307da557fbc1668f37910559
+- source_commit_sha: 717c4434598d78fa5118617472644526f77ece21
+- source_tree_sha: 010861647df1a4beafd3d9246b625942fa8a4416
+- entrypoint_blob_sha: f21a5d993fb2692838c77acc442f7059b9861958
+- state_json_blob_sha: df35b7a4888e17110d8e04dad76d3e278053ce41
+This confirms the Atlas currently includes Master Plan v2.4 but still references the older operational work-plan blob. The Atlas output remains PARTIAL, with the specific unresolved module and retrieval defects recorded in Sections 3 and the Master Plan Part 28.6–28.18.
+9.4 Save/readback/publication sequence — no skipped step
+After the owner saves this complete operational work-plan replacement to the exact existing path:
+
+REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan
+
+perform these checks in order:
+1. Read the full file back from reos-development; record its Git blob SHA and verify its complete content/line count.
+2. Confirm no v2.3 wording remains as the current master version. Historical references may remain only when labelled historical.
+3. Confirm the exact Master Plan path and v2.4 SHA are correct.
+4. Confirm live state.json still controls the current task; do not edit it.
+5. Inspect the Atlas workflow event created by this exact work-plan save. Do not assume that path filtering or a green badge means the expected source baseline was regenerated.
+6. If the existing Atlas workflow runs, inspect its run ID, tested source SHA and job-level result. The generation/publish/readback job must pass; skipped modular/updater validation stays recorded as skipped.
+7. Read back the newly published Atlas from the canonical branch and parse source_baseline.
+8. Verify implementation_plan_blob_sha equals the current Master Plan blob and generation_plan_blob_sha equals this newly saved work-plan blob.
+9. Verify that the publisher commit changes only REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json and remains on reos-development.
+10. Verify the new Atlas still accurately reports PARTIAL until all semantic owner, deduplication, Session Pack, retrieval, continuity, and external ChatGPT acceptance gaps are actually fixed.
+If the work-plan save does not trigger Atlas refresh, do not manually claim synchronization. Diagnose the exact existing workflow trigger coverage and route the missing path through the existing workflow owner; do not create a second publisher or directly edit the generated Atlas JSON.
+9.5 Work packages and status ownership — unchanged
+The ten implementation work packages above remain aligned to Master Plan v2.4 Tasks 1–10. They do not activate themselves. The current live task in state.json remains BACKEND-001-B4; any Atlas task must be activated by the existing guarded Control Center authority before implementation.
+
+The Atlas must remain PARTIAL while required modules are UNKNOWN, NOT_RUN, or materially incomplete. A passed publisher/readback job proves publication mechanics for that run only. It does not prove owner integration, semantic completeness, fresh-chat startup, quality behavior, or task completion.
+9.6 Version 2.4 synchronization change log
+- Updated the companion tracker from Master Plan v2.3 references to controlling Master Plan v2.4.
+- Updated the master blob SHA to f059db3295263e3bc7828e797f0cfbfe77fc8bf8.
+- Updated the live branch HEAD from 7fbfa3… to 2b246b… and recorded its parent master-save commit 717c443….
+- Updated the published Atlas blob identity to 65bf262….
+- Added Atlas workflow #99, tested source SHA, and exact job-level pass/skip interpretation.
+- Parsed the current Atlas source baseline and identified that it includes Master Plan v2.4 but still points to the pre-synchronization work-plan SHA 5527ece….
+- Added an explicit three-file synchronization proof and post-save regeneration/readback sequence.
+- Preserved all previous work packages, tests, failure-handling rules, status gates, no-repeat requirements, and Control Center authority boundaries.
