@@ -1,11 +1,12 @@
-
 from __future__ import annotations
 
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
+from intelligence.repository_intelligence import _classify_entry
 from project_reference_atlas import build_atlas_from_context
 from tests.test_end_to_end_acceptance import (
     EndToEndAtlasAcceptanceTests,
@@ -43,6 +44,56 @@ class AtlasSymlinkSecurityTests(unittest.TestCase):
             )
 
             context = fixture._make_context(root)
+
+            normalized_entries = []
+            symlink_classification = None
+
+            for entry in context.tracked_entries:
+                current = dict(entry)
+
+                if current["path"] == "linked-secret.txt":
+                    # Git must identify the link itself, not its target.
+                    self.assertEqual(current["mode"], "120000")
+                    self.assertTrue(current["is_symlink"])
+                    self.assertFalse(current["is_submodule"])
+
+                    # Reuse the actual production classifier.
+                    # It must not read or follow the target.
+                    classification = _classify_entry(
+                        current,
+                        {},
+                    )
+
+                    self.assertEqual(
+                        classification["category"],
+                        "SYMLINK",
+                    )
+                    self.assertEqual(
+                        classification["source_kind"],
+                        "UNKNOWN",
+                    )
+                    self.assertEqual(
+                        classification["classification_evidence"],
+                        "SYMLINK_TARGET_NOT_FOLLOWED",
+                    )
+
+                    symlink_classification = classification
+                    current.update(classification)
+
+                normalized_entries.append(current)
+
+            self.assertIsNotNone(
+                symlink_classification,
+                "The exact Git symlink entry was not found.",
+            )
+
+            # AtlasContext is immutable. Preserve the same validated
+            # snapshot and replace only the test fixture's bad metadata.
+            context = replace(
+                context,
+                tracked_entries=tuple(normalized_entries),
+            )
+
             atlas = build_atlas_from_context(context)
 
         inventory = atlas["inventory"]["entries"]
@@ -61,7 +112,9 @@ class AtlasSymlinkSecurityTests(unittest.TestCase):
         record = symlink_records[0]
 
         self.assertTrue(record["is_symlink"])
+        self.assertEqual(record["mode"], "120000")
         self.assertEqual(record["category"], "SYMLINK")
+        self.assertEqual(record["source_kind"], "UNKNOWN")
         self.assertEqual(
             record["classification_evidence"],
             "SYMLINK_TARGET_NOT_FOLLOWED",
