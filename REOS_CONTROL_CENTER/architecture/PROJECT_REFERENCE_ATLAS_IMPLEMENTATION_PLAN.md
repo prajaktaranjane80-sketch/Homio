@@ -1,6 +1,6 @@
 # HOMIO / REOS — PROJECT REFERENCE ATLAS IMPLEMENTATION PLAN
 
-## Consolidated Engineering Implementation Contract — Version 2.3 (Finalized, Branch-Free)
+## Consolidated Engineering Implementation Contract — Version 2.4 (Evidence-Aligned, Branch-Free)
 
 **Repository:** `prajaktaranjane80-sketch/Homio`  
 **Canonical source branch:** `reos-development`  
@@ -10,7 +10,7 @@
 **Design authority:** `REOS_CONTROL_CENTER/Project Foundation work`  
 **Execution authority:** `REOS_CONTROL_CENTER/data/state.json`
 
-**Document status:** Finalized implementation specification, version 2.3. It defines the two-reference architecture, strict project-reference fidelity, controlled Yellow Point proposals, branch-free Atlas publication, implementation requirements, and acceptance evidence. It does not claim that the system is already implemented or operationally verified. **Scope is frozen:** do not add further architecture, reference files, engines, registries, branches, or speculative subsystems; implement and verify only the requirements in this plan.
+**Document status:** Version 2.4 supersedes version 2.3 as the master implementation contract. It preserves the complete prior specification and adds evidence-backed corrections and acceptance requirements in Part 28. It does not claim that Atlas implementation or GPT operational acceptance is complete. **Scope remains frozen:** do not add further architecture, reference files, engines, registries, databases, branches, or speculative subsystems; implement and verify only the requirements already authorized by this plan.
 
 **Audience:** HOMIO / REOS engineering agents and maintainers. The human project owner does not need to understand or manually implement the code described here. Complete file replacements, exact paths, and evidence must be provided for any later implementation work.
 
@@ -423,7 +423,7 @@ The following identities were read from the live GitHub repository during prepar
 
 The former isolated-output commit `21daa120415821e3090019ec576f43063980ae53` was generated for source commit `759c864e22117654e882f5b8d02c0e2699943be1`. Atlas workflow run #13 (`46153462134`) completed successfully for that source commit. This is historical evidence only; it does not prove GPT retrieval or semantic completeness, and the isolated-output model is retired by this v2.3 plan.
 
-## Current v2.3 preparation baseline
+## Historical v2.3 preparation baseline (superseded by Part 28)
 
 The following values were freshly read before preparing this final plan revision. They are a pre-update baseline; refresh them after the owner saves this revised plan and before implementation:
 
@@ -470,9 +470,9 @@ The legacy generated Atlas snapshot inspected for v2.2 had:
 | Document registry owners | 0 |
 | Workstream routing records | 0 |
 
-The current Atlas does not yet contain the proposed complete Session Pack, research-memory, and requirement-compliance sections.
+That historical v2.2 Atlas did not yet contain the proposed complete Session Pack, research-memory, and requirement-compliance sections.
 
-The current Atlas is not a fully complete GPT project knowledge system. The successful generation workflow did not add the planned Session Pack or engineering-quality, research-memory, compliance, and delivery-verification records.
+That historical snapshot was not a fully complete GPT project knowledge system. Its successful generation workflow did not add the planned Session Pack or engineering-quality, research-memory, compliance, and delivery-verification records. The newer 2026-12-02 output is assessed separately in Part 28.
 
 ## Retrieval issue reproduced
 
@@ -484,7 +484,7 @@ The result is not acceptable as proof that GPT can reliably retrieve and use the
 
 The Atlas must be redesigned and tested against the actual connected GitHub reading path.
 
-## Current implementation gaps
+## Historical implementation gaps observed during v2.3 preparation (reassessed in Part 28)
 
 1. Safe per-entry extraction of dynamic registries is not complete.
 2. Semantic owner extraction and owner completeness are partial.
@@ -501,9 +501,7 @@ The Atlas must be redesigned and tested against the actual connected GitHub read
 13. The EntryPoint already contains useful TDD, ACRL reuse, readback, evidence, and efficiency policies, but does not yet expose one explicit proactive engineering quality contract through `startup_instructions()`.
 14. Existing efficiency rules are distributed across multiple sections. No complete behavior-level acceptance suite proves that GPT avoids generic replies, repeated research, redundant reads, repeated gap lists, and implementation deferral when the authorized task is clear.
 
-A successful Atlas generation workflow run does not prove these gaps are fixed.
-
----
+These numbered observations are historical preparation findings. Their present status is reassessed with exact later evidence in Part 28. A successful Atlas generation workflow run does not prove the remaining gaps are fixed.
 
 # PART 7 — EXISTING ACRL OWNER INTEGRATION
 
@@ -1017,8 +1015,6 @@ For each change:
 An unrelated source change must not automatically trigger a full repository audit.
 
 If the dependency graph is incomplete, do not assume that the impact is empty. Perform targeted discovery and mark the result partial until resolved.
-
----
 
 # PART 15 — LINK AND REFERENCE SYNCHRONIZATION
 
@@ -1728,27 +1724,27 @@ Do not label these external tests passed merely because unit tests or GitHub Act
 
 ## Atlas
 
-Regenerate or refresh when:
+The Atlas must be regenerated or refreshed when any relevant tracked source, contract, task-state input, test, workflow, or other indexed input changes.
 
-- A tracked source, contract, task-state input, test, workflow, or reusable action changes.
-- A relevant source-writing workflow completes.
-- The user requests manual recovery.
-- The scheduled recovery check detects stale reference data.
-- A repository dispatch explicitly requests refresh.
+The exact workflow event coverage must be based on real source-writer behavior. A path filter or declared permission is not enough to claim coverage.
 
-The workflow must bind each Atlas to one exact source snapshot and publish only the generated Atlas file to `reos-development`.
+The workflow must preserve exact source provenance, deterministic output, and the same canonical `reos-development` branch.
 
 ## EntryPoint
 
-Keep it stable on ordinary implementation commits.
+The EntryPoint is a stable operating-policy file. It changes only when stable policy, authority, ownership, or startup integration changes.
 
-Update it only when stable policy, authority, owner responsibilities, or startup integration changes. User-approved EntryPoint changes are saved through the GitHub Web Editor.
-
-The Atlas must record the current EntryPoint blob SHA.
+It must not be regenerated for ordinary source or Atlas changes.
 
 ## Canonical-branch publication
 
-The Atlas workflow may update only `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json` on `reos-development`. It must not update application source, `state.json`, or the EntryPoint. The generated Atlas is excluded from its own source inventory. No separate output branch is created or used. If the Atlas-only commit cannot be published under existing repository rules, fail closed; do not introduce a fallback branch.
+The Atlas workflow may update only `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json` on `reos-development`.
+
+It must not update application source, `state.json`, or `AI_AGENT_ENTRYPOINT.py`.
+
+The generated Atlas must exclude its own output file from its source inventory and record the exact exclusion.
+
+No separate generated-reference branch may be created or used.
 
 ---
 
@@ -1866,8 +1862,6 @@ The objective is to eliminate unnecessary repeated work, not make impossible pla
 - A successful new-chat startup does not eliminate all future task-specific reading.
 - Zero verification is not a safe engineering target.
 
----
-
 # PART 26 — PROACTIVE PROFESSIONAL ENGINEERING AND NO-REPEATED-WORK CONTRACT
 
 This part addresses an observed failure in GPT-assisted project work: substantial project information may already exist in EntryPoint, ACRL, Atlas, state, work plans, and previous verified evidence, yet GPT can still respond generically, repeat the same searches and reads, produce another gap list, or defer implementation through unnecessary audit cycles.
@@ -1891,7 +1885,7 @@ The standing rule belongs in the stable EntryPoint and must be exposed through `
 
 The current EntryPoint already contains substantial engineering rules: Superpowers skill routing, TDD, root-cause diagnosis, ACRL ownership, exact file readback, CI evidence, no-duplicate ownership, implementation-first behavior, and research deduplication.
 
-However, these rules are distributed across several long sections. The current Atlas is still semantically partial and does not yet supply its planned Session Pack or complete research/compliance evidence. The new-chat behavior has not passed an actual ChatGPT/GitHub acceptance test. The result is that a new GPT session may not receive a compact, explicit, testable default for both engineering quality and efficient execution.
+However, these rules are distributed across several long sections. The 2026-12-02 Atlas is still semantically partial: its Session Pack is available but serialized too late, and research/compliance and other owner outcomes remain incomplete or unknown. The new-chat behavior has not passed an actual ChatGPT/GitHub acceptance test. The result is that a new GPT session may not receive a compact, explicit, testable default for both engineering quality and efficient execution.
 
 This system can improve and test the agent's operating instructions, available references, and workflow. It cannot modify the underlying model weights or guarantee that every future ChatGPT model or disconnected experience will obey every instruction. The actual live behavior must be tested and failures recorded honestly.
 
@@ -2237,4 +2231,358 @@ Use the two primary references on `reos-development`, live `state.json`, existin
 
 **The system is complete only after the real connected ChatGPT/GitHub startup, same-branch Atlas retrieval, continuity, code-integrity, strict project-reference fidelity, Yellow Point approval boundary, and selective-reverification acceptance tests pass.**
 
-**Authority boundary:** `state.json` remains the sole task and status authority. The Atlas is a generated project knowledge and navigation reference. ACRL remains an engineering continuity and recovery boundary, never a production security runtime. This plan does not authorize a task transition or completion claim.
+**Authority boundary:** `state.json` remains the sole task and status authority. The Atlas is a generated project knowledge and navigation reference. ACRL remains a development continuity and recovery boundary, never a production security runtime. This plan does not authorize a task transition or completion claim.
+
+---
+
+# PART 28 — VERSION 2.4 EVIDENCE-BASED CORRECTIONS AND ADDITIONAL ACCEPTANCE REQUIREMENTS
+
+This part is authoritative over any conflicting historical "current" values or implementation assumptions in Parts 5, 6, 17, 18, 19, 20, 21, 22, 25, and 27. The earlier wording is retained for design history and context; it must not be used as the current live baseline where Part 28 supplies a newer verified value.
+
+## 28.1 Version and scope
+
+Version 2.4 preserves the full version 2.3 plan and adds the latest evidence-backed corrections. It does not discard or replace the prior detailed architecture, owner maps, tests, workflow rules, quality contract, or acceptance requirements.
+
+This amendment does not create another project reference. It is part of this same master plan.
+
+The operational companion remains:
+
+`REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan`
+
+It tracks execution only. It cannot override this master specification or `state.json`.
+
+## 28.2 Latest live repository baseline — 2026-12-02
+
+The following values were read from the connected GitHub repository on 2026-12-02. They supersede any older section that labels its own values as the current baseline.
+
+| Item | Live verified value |
+|---|---|
+| Repository | `prajaktaranjane80-sketch/Homio` |
+| Branch | `reos-development` |
+| Live branch HEAD | `7fbfa3c00c901cffff984f50934a22955817b0a5` |
+| HEAD parent / Atlas generation source commit | `30990762ea106ebfed901138bda28594795b4387` |
+| Source tree SHA used by Atlas generation run | `36e73d723a7fe5d22172d01c62b016356c5b1abd` |
+| `AI_AGENT_ENTRYPOINT.py` blob SHA | `f21a5d993fb2692838c77acc442f7059b9861958` |
+| `data/state.json` blob SHA | `df35b7a4888e17110d8e04dad76d3e278053ce41` |
+| v2.3 master plan blob SHA before this v2.4 update | `2ef6bb53cfe559df4dfbf006f22bc9c71df3fe03` |
+| Atlas generator blob SHA | `fec821493bdee0d8683347bc41bce592b757a2fb` |
+| Atlas schema blob SHA | `71be7e07f1f1703b84fc6c245e8c505bb72a8898` |
+| Published Atlas blob SHA | `c4c88092a394462a665358430953a2a8b565fd54` |
+| Atlas work-plan blob SHA at baseline inspection | `3e8633ea21a7f6887e69b077cb2975346b318dbf` |
+
+These are evidence identities, not permanent constants. After this v2.4 master plan is saved, refresh the live HEAD and affected blob SHAs before changing implementation files. Do not redo unaffected historical discovery solely because the master document changed.
+
+## 28.3 Current task authority — preserved
+
+At the same inspection, `state.json` reported:
+
+- `current_gate`: `BACKEND-001`
+- `current_task`: `BACKEND-001-B4: PostgreSQL integration.`
+- `current_subtask`: `BACKEND-001-B4`
+- `status`: `CONTROL_CENTER_DRIVEN`
+- `meta.updated_at`: `2026-11-27T10:15:13+00:00`
+
+This Atlas plan does not alter that task. No Atlas workflow, schema validation, source inventory result, or green unrelated CI run can transition B4 or satisfy B4 completion criteria.
+
+## 28.4 Latest Actions evidence — accurate job-level interpretation
+
+The following GitHub Actions runs were independently retrieved and inspected at job level:
+
+| Workflow | Run number / ID | Tested source SHA | Run result |
+|---|---|---|---|
+| HOMIO Project Reference Atlas | #97 / `46761161555` | `30990762ea106ebfed901138bda28594795b4387` | `success` |
+| HOMIO Backend and ACRL Runtime CI | #1205 / `46761162072` | `30990762ea106ebfed901138bda28594795b4387` | `success` |
+
+Evidence links:
+
+- Atlas #97: https://github.com/prajaktaranjane80-sketch/Homio/actions/runs/46761161555
+- Backend/ACRL #1205: https://github.com/prajaktaranjane80-sketch/Homio/actions/runs/46761162072
+
+Exact qualification:
+
+1. Atlas #97 job `Generate, publish and independently read back canonical Atlas` completed successfully.
+2. Atlas #97 job `Validate modular Atlas and updater contracts` was `SKIPPED`. It must not be described as a passing execution.
+3. Backend/ACRL #1205's backend/T21/ACRL runtime verification job completed successfully.
+4. Backend/ACRL #1205's B2 CORE-001 approval-guard regression job completed successfully.
+5. The guarded Control Center completion job for `BACKEND-001-B4` was `SKIPPED`.
+6. Other guarded transitions that were not eligible were also skipped. A skipped job is neither a failure nor a successful state transition.
+
+Run success must not be generalized beyond the jobs and test steps that actually executed.
+
+## 28.5 Atlas publication commit relationship
+
+The Atlas workflow run #97 tested source commit:
+
+`30990762ea106ebfed901138bda28594795b4387`
+
+The workflow then published an Atlas-only commit:
+
+`7fbfa3c00c901cffff984f50934a22955817b0a5`
+
+whose parent is the tested source commit. This commit is now live branch HEAD.
+
+For future publisher runs, do not infer the changed-file set from the commit message. Verify the actual commit diff. Publication is accepted only when the exact changed-path set contains the Atlas output file and no other path, and the Atlas readback proves the intended source snapshot.
+
+The backend workflow's trigger coverage for the Atlas schema path was already corrected before run #1205. Do not repeat that edit unless a new exact source-writer or path-trigger gap is demonstrated.
+
+## 28.6 Current Atlas schema and generated state — correction to historical Part 6/19 statements
+
+The live generated Atlas currently reports:
+
+- `atlas_schema_version`: `2.0.0`
+- top-level Atlas `status`: `PARTIAL`
+- source commit: `30990762ea106ebfed901138bda28594795b4387`
+- source tree: `36e73d723a7fe5d22172d01c62b016356c5b1abd`
+- inventory: 2,417 tracked files
+- repository inventory module: `CURRENT`
+- ownership module: `CURRENT`, 18 owner mappings
+- Session Pack: `AVAILABLE`, but serialized at top-level key index 24 of 31
+
+Therefore, the historic Part 6 and Part 19 statements that the currently generated Atlas is still schema `1.0.0`, approximately 5.1 MB, with 2,391 files, describe an older v2.2 snapshot only. They are not the current state.
+
+The fact that the generated data reports schema `2.0.0` does not itself prove that the exact current output passed the schema validator. The exact live Atlas blob must be validated and the result bound to that blob SHA.
+
+## 28.7 Current module coverage — required honest status
+
+The inspected Atlas reports:
+
+| Module | Current reported status | Measured coverage or limitation |
+|---|---|---|
+| Repository intelligence | `CURRENT` | 2,417 inventory records |
+| Ownership intelligence | `CURRENT` | 18 owner mappings |
+| Architecture intelligence | `PARTIAL` | 32 documents; 10 business requirements; 9 technical requirements; 10/19 requirement matches; 1,030 unresolved documentation references |
+| Dependency intelligence | `PARTIAL` | 1,252 modules; 42 resolved import edges; 2,469 unresolved imports; 10,113 symbols; 47 symbol errors |
+| Contract intelligence | `UNKNOWN` | Contract graph reader was not invoked; one metadata contract file is not proof of complete contract relationships |
+| Test intelligence | `PARTIAL` | 436 test files discovered; T19 intelligent test selection was not invoked |
+| CI intelligence | `PARTIAL` | 26 workflows discovered; zero validated CI run observations included in this Atlas snapshot |
+| Research intelligence | `UNKNOWN` | ResearchCache / ResearchGate integration was not invoked for this output |
+| Change-impact intelligence | `PARTIAL` | T17 was not invoked for this output |
+| Evidence intelligence | `UNKNOWN` | Zero evidence references; T23 was not invoked; 19 requirement records exist but this does not prove evidence resolution |
+| Continuity intelligence | `UNKNOWN` | Files were discovered but validated T07/T14/T24 outcomes were not supplied |
+| Delivery verification | `UNKNOWN` | No exact saved-file readback result was supplied |
+| Quality intelligence | `UNKNOWN` | No completed managed EntryPoint Atlas integration; zero of 19 behavior keys verified |
+
+These results must remain visible. Do not upgrade a module merely because its owner file exists, an inventory record was generated, tests were discovered, or an overall generator job passed.
+
+The generator must invoke the existing owner through its real public contract, capture its returned outcome, and store its source/input identity. If invocation is not safely available, mark it `NOT_RUN`, `UNKNOWN`, or `BLOCKED` with the actual reason. Never synthesize successful results.
+
+## 28.8 Atlas size and duplication — correction and exact root cause to fix
+
+The 2026-12-02 generated Atlas measurement was approximately:
+
+| Measurement | Observed value |
+|---|---:|
+| Pretty-printed JSON | 16.94 MB |
+| Compact JSON representation | 12.17 MB |
+| Repeated `modules[*].records` payload | 6.66 MB |
+| Current generator output ceiling | 100 MB |
+
+The current oversized structure has a confirmed data duplication pattern: full module records appear under `modules[*].records` and are repeated again in dedicated top-level module sections.
+
+Required correction:
+
+1. Establish one canonical serialized location for each full module record.
+2. Replace repeated copies with stable IDs or references.
+3. Ensure references resolve deterministically to one canonical record.
+4. Preserve complete inventory and all currently known unresolved records.
+5. Do not reduce file size by dropping unresolved imports, symbol errors, evidence gaps, or inventory records.
+6. Measure per-section byte sizes before and after normalization.
+7. Add a regression test that fails if the same complete record payload is serialized more than once.
+8. Record total bytes, section bytes, number of canonical records, number of references, and deterministic fingerprint.
+9. Re-measure the actual GitHub published Atlas, not only an in-memory generator object.
+
+A 100 MB ceiling is not an operational context budget and must not be used as proof of retrievability.
+
+## 28.9 Session Pack serialization order — concrete defect
+
+The Session Pack is present (`AVAILABLE`) but appears at key index 24 in an Atlas with 31 top-level keys. That contradicts the existing master requirement that it be near the beginning.
+
+Required correction:
+
+1. Define and test a deliberate top-level JSON key order.
+2. Serialize identity and minimal source provenance first.
+3. Serialize `session_pack` immediately after that minimal identity/provenance header.
+4. Place module details and large collections after the Session Pack.
+5. Preserve deterministic key order across builds.
+6. Add a test that parses the serialized output and checks the key position; an in-memory dictionary test alone is insufficient.
+7. Add a read-path test proving the Session Pack can be fetched independently without downloading/consuming all module records.
+
+## 28.10 Real retrieval route — distinguish connector behavior
+
+The current evidence shows two distinct behaviors:
+
+- The connected `fetch_file` path returned zero characters for this large Atlas and also failed on attempted line-range retrieval.
+- The GitHub blob/content API route returned the full Atlas data for the same source snapshot.
+
+This proves that a supported connected route can return the large blob; it does not yet prove practical model-context usability or a successful new-chat handshake.
+
+Required acceptance records must distinguish:
+
+- Reader/tool path.
+- Exact Atlas blob SHA.
+- Requested bytes/characters.
+- Returned bytes/characters.
+- Whether full content or only targeted records were retrieved.
+- Truncation/empty-response detection.
+- Integrity verification outcome.
+- Approximate context cost only when measured by a supported method.
+- Whether a fresh ChatGPT chat actually used the retrieved Session Pack correctly.
+
+Do not state that `fetch_file` and blob/content retrieval behave the same. Do not declare an arbitrary 1 MiB limit. Do not equate a complete API response with a successful GPT startup.
+
+## 28.11 Generator and owner-invocation requirements
+
+The inspected generator has a module aggregation path through `_build_module_results`, but the generated output does not contain validated runtime outcomes for all planned owners.
+
+The implementation must verify each adapter's real call chain. For the owners below, tests must establish invocation and outcome or an explicit reason for not invoking:
+
+- T17 change impact.
+- T19 test selection/failure diagnosis.
+- T23 evidence resolution.
+- T07/T14/T24 continuity and recovery.
+- ResearchCache and ResearchGate.
+- Contract graph owner.
+- Current CI run/evidence mapping.
+- Delivery readback evidence owner.
+- EntryPoint quality/startup contract.
+
+For every module, preserve the difference between:
+
+- discovered owner,
+- adapter available,
+- owner invoked,
+- owner returned a result,
+- result validated,
+- result persisted into Atlas,
+- result still fresh at readback.
+
+These are separate states. Do not collapse them into a single `CURRENT` label.
+
+## 28.12 Workflow and CI implementation status
+
+At the current baseline:
+
+- Atlas #97 generation/publication/readback job passed.
+- The separate modular/updater contracts job was skipped.
+- Backend/ACRL #1205 passed its executed backend runtime and B2 guard tests.
+- Guarded B4 completion was skipped.
+- The backend workflow trigger already includes the Atlas schema path.
+
+The next workflow work must focus on the remaining evidence-backed gaps: source-writer coverage, owner invocation, module/updater contract tests that were skipped/not executed by the relevant run condition, stale-source rejection, and actual fresh-chat acceptance.
+
+Do not reopen the backend CI trigger fix without a new failing or missing-path witness.
+
+## 28.13 Updated implementation order — preserve approved tasks, add missing proof gates
+
+Keep the original Tasks 1–10 in Part 20. The following proof gates refine their acceptance; they do not authorize parallel engines or unrelated refactors.
+
+| Existing task | Required v2.4 proof added |
+|---|---|
+| Task 1 — Safe registry extraction | Preserve resolvable entries individually; record unresolved dynamic expressions without execution; bind each record to exact SHA |
+| Task 2 — Existing owner integration | Distinguish owner discovery from actual invocation and validated output; explicitly cover T17/T19/T23/T07/T14/T24 and research owners |
+| Task 3 — Compact Atlas/schema | Remove the 6.66 MB duplicate payload; keep schema 2.0.0 truthful; serialize Session Pack early; validate exact real output |
+| Task 4 — Research reuse | No cache or gate result can become verified without source/query identity, provenance, freshness, corruption handling |
+| Task 5 — Compliance/delivery | Require exact saved content readback and relevant requirement/test/evidence chain |
+| Task 6 — Startup/continuity | Prove current EntryPoint, state, Atlas, Session Pack, authority and correct resume in a fresh chat |
+| Task 7 — Workflow publication | Keep the backend schema-trigger fix; add only proven missing writer routes; verify exact Atlas-only commit and readback |
+| Task 8 — EntryPoint integration | Verify updater job actually executed; preserve managed block/idempotency and full existing EntryPoint |
+| Task 9 — Quality contract | Test all 19 quality behavior keys with exact outputs/evidence; do not infer from a static file scan alone |
+| Task 10 — End-to-end acceptance | Include actual reader path, practical context, GPT startup, implementation-first behavior, and no-repeat behavior |
+
+Do not mark a task complete merely because the related source file exists. Task completion requires all criteria and evidence for that task.
+
+## 28.14 Additional regression tests required
+
+Add these to the existing responsible test suites; do not create a duplicate test runner:
+
+- `test_current_atlas_schema_version_matches_real_published_blob`
+- `test_current_atlas_blob_passes_schema_validation`
+- `test_session_pack_is_serialized_immediately_after_identity_header`
+- `test_session_pack_is_retrievable_without_full_module_payload`
+- `test_full_module_record_is_serialized_once`
+- `test_module_record_references_resolve_to_canonical_records`
+- `test_atlas_size_report_includes_per_section_bytes`
+- `test_unresolved_imports_are_not_dropped_to_reduce_size`
+- `test_unresolved_symbol_errors_remain_visible`
+- `test_owner_discovery_is_not_reported_as_owner_invocation`
+- `test_owner_invocation_requires_exact_source_and_input_identity`
+- `test_uninvoked_t17_remains_not_run_or_unknown`
+- `test_uninvoked_t19_remains_not_run_or_unknown`
+- `test_uninvoked_t23_remains_not_run_or_unknown`
+- `test_research_gate_is_not_reported_verified_without_freshness`
+- `test_ci_workflow_discovery_is_not_reported_as_validated_run_evidence`
+- `test_delivery_verification_requires_saved_github_readback`
+- `test_fetch_file_and_blob_reader_results_are_tracked_separately`
+- `test_empty_large_file_response_blocks_fast_resume`
+- `test_full_blob_retrieval_does_not_alone_pass_fresh_chat_acceptance`
+- `test_skipped_modular_workflow_job_is_not_reported_as_passed`
+- `test_skipped_b4_guard_is_not_reported_as_b4_completion`
+- `test_atlas_publisher_commit_contains_only_the_atlas_output_path`
+- `test_source_snapshot_remains_correct_after_atlas_only_commit`
+
+## 28.15 Evidence and status vocabulary
+
+The Atlas and its reports must keep the following concepts separate:
+
+- `DISCOVERED`: path or owner was found.
+- `MAPPED`: a relationship was statically mapped.
+- `INVOKED`: the existing owner function was actually called.
+- `VALIDATED`: the owner output was checked against its contract.
+- `PERSISTED`: the validated result was serialized into Atlas.
+- `FRESH`: its source/input identities and freshness policy still match.
+- `VERIFIED`: the requirement's complete evidence chain is satisfied.
+
+No earlier state implies a later state. For example, `DISCOVERED` does not imply `INVOKED`, `INVOKED` does not imply `VALIDATED`, and a persisted result does not imply it is still fresh.
+
+Use the existing status schema where possible. Extend the existing schema only if a required state cannot be represented unambiguously. Do not create another status engine. Preserve `UNKNOWN`, `PARTIAL`, `NOT_RUN`, `STALE`, `FAIL`, and `BLOCKED` where applicable.
+
+## 28.16 No-repeat and implementation-first controls made measurable
+
+The current quality contract already states a no-repeat and implementation-first objective. Version 2.4 requires measurable proof:
+
+- Every repeated search/read/test/CI inspection must carry an invalidation reason or a new task scope.
+- A valid same-SHA finding must be reused.
+- Changed inputs must invalidate only affected evidence.
+- A fresh chat must reuse project identity, current authority, work-plan identity and known links.
+- When the task is authorized and sufficiently specified, the agent must deliver the implementation rather than another generic audit or plan.
+- The agent must still inspect the exact code it changes and run required tests.
+- If essential evidence cannot be retrieved, the agent must state the exact limitation and perform only a safe targeted fallback.
+- The quality test suite must distinguish unnecessary repeated work from required verification so the efficiency policy cannot suppress critical checks.
+
+Do not create a separate GPT orchestration engine to enforce these rules. Keep the stable behavior contract in EntryPoint and test its measurable parts with existing EntryPoint/Atlas tests and real ChatGPT acceptance.
+
+## 28.17 Current non-completion statement
+
+As of the evidence baseline in this amendment, Atlas is **not accepted as complete**.
+
+Verified progress includes:
+
+- Canonical branch publication workflow has run successfully.
+- Canonical generated Atlas readback job passed.
+- Schema version 2.0.0 is present in the generated data.
+- Repository inventory and owner mapping are current for their declared scopes.
+- Backend/ACRL run #1205 passed its executed jobs.
+
+Still unaccepted or incomplete includes:
+
+- Atlas remains top-level `PARTIAL`.
+- Session Pack serialization position is incorrect.
+- Approximately 6.66 MB of duplicate record payload remains.
+- Several owner adapters were not invoked.
+- Architecture/dependency/test/CI/research/impact/evidence/continuity/delivery/quality modules remain partial or unknown.
+- `fetch_file` large-file retrieval path returned empty; blob/content route returned full content but fresh-chat context usability is not proven.
+- Modular/updater workflow job #97 was skipped.
+- Full live GPT/GitHub new-chat acceptance has not passed.
+- B4 completion remains a separate task and the B4 guard in run #1205 was skipped.
+
+These are not guesses and must not be removed from Session Pack until new exact evidence changes their status.
+
+## 28.18 Final authority and no-false-DONE rule
+
+This master plan defines Atlas implementation and acceptance only. It does not set the current project task, authorize a backend transition, or complete B4.
+
+The live `REOS_CONTROL_CENTER/data/state.json` and its guarded Control Center transition remain controlling.
+
+A passing CI run, successful Atlas publish, valid schema, complete repository inventory, or downloaded plan file cannot by itself mark Atlas fully operational or B4 complete.
+
+Only the full required evidence chain and the relevant existing acceptance/transition authority may do so.
