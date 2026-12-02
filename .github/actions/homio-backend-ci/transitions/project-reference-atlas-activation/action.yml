@@ -1,0 +1,15 @@
+name: Guarded Project Reference Atlas Activation
+description: >
+  Activates ATLAS-001 only after owner-push identity verification, the existing
+  T15/T17/T18 authorization chain, exact source-baseline checks, and successful
+  same-commit canonical Atlas generation and publication.
+runs:
+  using: composite
+  steps:
+    - name: Execute guarded Project Reference Atlas activation
+      shell: bash
+      env:
+        PYTHONDONTWRITEBYTECODE: "1"
+      run: |
+        set -euo pipefail
+        python "$GITHUB_ACTION_PATH/scripts/activate_project_reference_atlas.py"
