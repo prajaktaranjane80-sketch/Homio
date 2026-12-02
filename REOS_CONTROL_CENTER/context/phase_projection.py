@@ -8,7 +8,8 @@ PRE_CODING_PHASE = "PRE-CODING ARCHITECTURE"
 def expected_phase_for_gate(state: dict[str, Any]) -> str | None:
     """Resolve the phase from the canonical execution-plan gate.
 
-    Unknown or unregistered gates fail closed: no phase is guessed.
+    Unknown or unregistered gates fail closed: no phase is guessed. Atlas is
+    an infrastructure/AI enablement workstream and therefore shares phase 2.
     """
     execution = state.get("execution")
     plan = state.get("execution_plan")
@@ -37,9 +38,7 @@ def expected_phase_for_gate(state: dict[str, Any]) -> str | None:
 
     if gate_id.startswith("CORE-"):
         phase_key = "phase_1"
-    elif gate_id.startswith(
-        ("AI-", "APP-", "BACKEND-", "REL-", "SCALE-")
-    ):
+    elif gate_id.startswith(("AI-", "ATLAS-", "APP-", "BACKEND-", "REL-", "SCALE-")):
         phase_key = "phase_2"
     else:
         return None
@@ -78,3 +77,11 @@ def synchronize_current_phase(state: dict[str, Any]) -> bool:
 
     phases["current"] = expected
     return True
+
+
+__all__ = [
+    "PRE_CODING_PHASE",
+    "expected_phase_for_gate",
+    "is_phase_coherent",
+    "synchronize_current_phase",
+]
