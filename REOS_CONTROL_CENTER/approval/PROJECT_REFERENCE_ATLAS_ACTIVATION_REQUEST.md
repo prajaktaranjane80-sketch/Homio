@@ -514,6 +514,7 @@ The existing workflow must validate the same triggering commit through:
 
 Do not manually edit state.json. Do not change the activation executor, workflow, pinned baseline, Master Plan, Operational Work Plan or EntryPoint for this attempt.
 
+
 If any guard fails, state must remain unchanged and the exact failure must be recorded.
 
 Atlas implementation may begin only after the owner-authorized activation job succeeds and canonical readback proves ATLAS-001-T01 current, with BACKEND-001-B4 preserved for later resumption.
