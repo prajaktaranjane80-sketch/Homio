@@ -475,3 +475,46 @@ Only after Section 9.6 is fully proved may execution begin at `ATLAS-001-T01`. T
 The first implementation batch must be limited to the current authorized subtask and must use the existing repository/ownership/integrity and ACRL/T16 owners. Later packages reuse T16, T17, T19, T23 and T07/T14/T24 through their actual contracts. Preserve the two-reference model and the existing Atlas generator, schema, updater, tests and workflows.
 
 Do not report Atlas completion until all ten work packages, the actual connected-GitHub and fresh-chat acceptance, EntryPoint save/readback, 19-behavior quality evidence, requirement traceability, full required CI and final guarded Control Center completion transition are proved. Publisher success and activation success are separate gates; neither alone is Atlas completion.
+
+
+## 10. Attempt #8 forensic correction and owner trigger — 2026-12-08
+
+### 10.1 Attempt #7 verified result
+
+- Guarded activation workflow run: `48000280938`.
+- Triggering source commit: `e475b46561591a370b6c73dea01e198f31f4efd8`.
+- Actual commit message: `Update PROJECT_REFERENCE_ATLAS_ACTIVATION_REQUEST.md`.
+- Validation job: SUCCESS.
+- Owner-authorized guarded activation job: SKIPPED.
+- Exact cause: the commit message did not begin with the required activation prefix.
+- The T15/T17/T18 authorization chain did not execute.
+- The guarded Control Center state writer did not execute.
+- No ATLAS-001 state transition or activation evidence was committed.
+- Atlas publisher run `48000280983` succeeded for the same source commit; its separate modular/updater-contract job was SKIPPED.
+- The existing workflow and executor are functioning according to their configured guards. No bypass or duplicate activation mechanism is required.
+
+### 10.2 Owner-authorized activation attempt #8
+
+Make this non-empty update to the existing approval request file and save it directly on `reos-development`.
+
+The exact GitHub commit title must be:
+
+`[CONTROL-CENTER-ACTIVATE-PROJECT-REFERENCE-ATLAS] Owner-authorized activation attempt #8 — execute guarded ATLAS-001 transition`
+
+The required prefix must be the first characters of the commit title. Do not retain GitHub's default title.
+
+The existing workflow must validate the same triggering commit through:
+- Repository owner and OIDC identity.
+- Pinned source, state, Master Plan and Work Plan identities.
+- Exact existing eight-path activation allowlist.
+- Successful same-commit Atlas publisher.
+- Existing T15 proposal, T17 impact analysis and T18 authorization.
+- Guarded Control Center state transition.
+- Independent canonical state and activation-evidence readback.
+
+Do not manually edit state.json. Do not change the activation executor, workflow, pinned baseline, Master Plan, Operational Work Plan or EntryPoint for this attempt.
+
+If any guard fails, state must remain unchanged and the exact failure must be recorded.
+
+Atlas implementation may begin only after the owner-authorized activation job succeeds and canonical readback proves ATLAS-001-T01 current, with BACKEND-001-B4 preserved for later resumption.
+
