@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import ast
@@ -448,7 +449,25 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
         self.assertEqual(result["record_count"], len(self.entries))
 
         by_path = {item["path"]: item for item in result["records"]}
-        self.assertEqual(by_path[self.owner_path]["ownership_status"], "RESOLVED")
+        owner_record = by_path[self.owner_path]
+
+        self.assertEqual(owner_record["ownership_status"], "RESOLVED")
+        self.assertEqual(owner_record["object_sha"], self.OWNER_FILE_SHA)
+        self.assertEqual(owner_record["mode"], "100644")
+        self.assertEqual(owner_record["source_commit_sha"], self.COMMIT_SHA)
+        self.assertEqual(
+            owner_record["authority_provenance"]["entrypoint_blob_sha"],
+            self.ENTRYPOINT_SHA,
+        )
+        self.assertEqual(
+            owner_record["owner"]["owner_source_blob_sha"],
+            self.OWNER_FILE_SHA,
+        )
+        self.assertEqual(
+            owner_record["owner"]["owner_source_mode"],
+            "100644",
+        )
+
         self.assertEqual(
             by_path["docs/guide.md"]["reason_codes"],
             ["NO_DECLARED_DOCUMENT_OWNER"],
@@ -511,6 +530,42 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
         self.assertIn("OWNER_REFERENCE_GIT_PROVENANCE_MISMATCH", reasons)
         self.assertEqual(result["status"], "PARTIAL")
 
+    def test_noncanonical_owner_paths_cannot_claim_a_tracked_path(self):
+        invalid_paths = (
+            f"./{self.owner_path}",
+            self.owner_path.replace("/", "//", 1),
+            self.owner_path.replace("/", "/./", 1),
+            "../" + self.owner_path,
+            "/" + self.owner_path,
+            "C:/" + self.owner_path,
+        )
+
+        for invalid_path in invalid_paths:
+            with self.subTest(path=invalid_path):
+                owner = dict(self.owner)
+                owner["tracked_files"] = [
+                    {
+                        **self.owner["tracked_files"][0],
+                        "path": invalid_path,
+                    }
+                ]
+
+                result = self._reconcile(owners=[owner])
+                record = next(
+                    item for item in result["records"]
+                    if item["path"] == self.owner_path
+                )
+
+                self.assertEqual(record["ownership_status"], "UNRESOLVED")
+                self.assertIsNone(record["owner"])
+                self.assertIn("NO_DECLARED_CODE_OWNER", record["reason_codes"])
+                self.assertEqual(result["stale_owner_reference_count"], 1)
+                self.assertEqual(
+                    result["stale_owner_references"][0]["reason"],
+                    "INVALID_OWNER_REFERENCE_PATH",
+                )
+                self.assertEqual(result["resolved_count"], 0)
+
     def test_invalid_file_provenance_is_never_reported_resolved(self):
         entries = dict(self.entries)
         entries[self.owner_path] = dict(
@@ -535,7 +590,7 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
 
         sentinel = lambda context: {"source_blob_sha": context.entrypoint_blob_sha}
         running_generator = SimpleNamespace(
-            __file__=(
+            __file__(
                 "/repo/REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
                 "T16_Repository_Intelligence_File_Discovery/project_reference_atlas/"
                 "project_reference_atlas.py"
