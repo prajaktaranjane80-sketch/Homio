@@ -1,0 +1,190 @@
+
+name: HOMIO Project Reference Atlas Guarded Activation
+
+on:
+  push:
+    branches:
+      - reos-development
+    paths:
+      - "REOS_CONTROL_CENTER/context/project_reference_atlas_transition.py"
+      - "REOS_CONTROL_CENTER/context/test_project_reference_atlas_transition.py"
+      - "REOS_CONTROL_CENTER/context/phase_projection.py"
+      - "REOS_CONTROL_CENTER/context/test_phase_projection.py"
+      - ".github/actions/homio-backend-ci/transitions/project-reference-atlas-activation/action.yml"
+      - ".github/actions/homio-backend-ci/transitions/project-reference-atlas-activation/scripts/activate_project_reference_atlas.py"
+      - ".github/workflows/project-reference-atlas-activation.yml"
+      - "REOS_CONTROL_CENTER/approval/PROJECT_REFERENCE_ATLAS_ACTIVATION_REQUEST.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homio-project-reference-atlas-activation-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Atlas activation source and regression contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONPYCACHEPREFIX: ${{ runner.temp }}/homio-atlas-activation-pycache
+
+    steps:
+      - name: Checkout exact triggering source without write credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install existing Atlas activation test dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check pytest
+          python -m pip install --disable-pip-version-check \
+            -r REOS_CONTROL_CENTER/requirements-auth.txt
+
+      - name: Compile guarded transition and activation executor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            REOS_CONTROL_CENTER/context/project_reference_atlas_transition.py \
+            .github/actions/homio-backend-ci/transitions/project-reference-atlas-activation/scripts/activate_project_reference_atlas.py
+
+      - name: Verify guarded activation runtime functions are module-level owners
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+
+          path = Path(
+              ".github/actions/homio-backend-ci/transitions/"
+              "project-reference-atlas-activation/scripts/"
+              "activate_project_reference_atlas.py"
+          )
+          tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+
+          required = {
+              "build_authorization_reports",
+              "write_activation_evidence",
+              "verify_published_readback",
+          }
+          module_functions = {
+              node.name
+              for node in tree.body
+              if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+          }
+          missing = sorted(required - module_functions)
+          if missing:
+              raise SystemExit(
+                  "Atlas activation runtime owners are not module-level: "
+                  + ", ".join(missing)
+              )
+
+          main = next(
+              (
+                  node
+                  for node in tree.body
+                  if isinstance(node, ast.FunctionDef) and node.name == "main"
+              ),
+              None,
+          )
+          if main is None:
+              raise SystemExit("Atlas activation main() entry point is missing.")
+
+          main_calls = {
+              node.func.id
+              for node in ast.walk(main)
+              if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+          }
+          unbound = sorted(required - main_calls)
+          if unbound:
+              raise SystemExit(
+                  "Atlas activation main() does not call the required owners: "
+                  + ", ".join(unbound)
+              )
+
+          print("ATLAS_ACTIVATION_MODULE_SCOPE=PASS")
+          print("ATLAS_ACTIVATION_RUNTIME_OWNER_BINDINGS=PASS")
+          PY
+
+      - name: Run Atlas transition and phase-projection regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pytest -q -p no:cacheprovider \
+            REOS_CONTROL_CENTER/context/test_project_reference_atlas_transition.py \
+            REOS_CONTROL_CENTER/context/test_phase_projection.py
+
+  activate:
+    name: Owner-authorized guarded ATLAS-001 activation
+    needs:
+      - validate
+    if: >-
+      ${{
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/reos-development' &&
+        startsWith(
+          github.event.head_commit.message,
+          '[CONTROL-CENTER-ACTIVATE-PROJECT-REFERENCE-ATLAS]'
+        )
+      }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      EXPECTED_SHA: ${{ github.sha }}
+      ACTIONS_RUN_ID: ${{ github.run_id }}
+      ACTIONS_RUN_ATTEMPT: ${{ github.run_attempt }}
+      ACTIONS_SERVER_URL: ${{ github.server_url }}
+      ACTIONS_REPOSITORY: ${{ github.repository }}
+      GITHUB_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Preserve Git line-ending behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global core.autocrlf false
+          git config --global core.eol native
+
+      - name: Checkout exact owner-approved source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install existing T15-T17-T18 authentication dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check \
+            -r REOS_CONTROL_CENTER/requirements-auth.txt
+
+      - name: Execute existing guarded Project Reference Atlas activation
+        uses: ./.github/actions/homio-backend-ci/transitions/project-reference-atlas-activation
