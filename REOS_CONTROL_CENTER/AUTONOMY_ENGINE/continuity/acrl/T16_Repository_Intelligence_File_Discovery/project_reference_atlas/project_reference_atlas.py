@@ -247,7 +247,7 @@ def _safe_static_value(
     seen: frozenset[str] = frozenset(),
     budget: list[int] | None = None,
 ) -> tuple[bool, Any, str | None]:
-    """Resolve a bounded Python literal AST without evaluating source code."""
+    """Resolve bounded literals and safe mapping references without eval/exec."""
     if budget is None:
         budget = [MAX_STATIC_AST_NODES]
     budget[0] -= 1
@@ -255,12 +255,16 @@ def _safe_static_value(
         return False, None, "STATIC_NODE_BUDGET_EXCEEDED"
     if depth > MAX_STATIC_DEPTH:
         return False, None, "STATIC_NESTING_LIMIT_EXCEEDED"
+
     if isinstance(node, ast.Constant):
         if node.value is None or isinstance(node.value, (str, int, float, bool)):
-            if isinstance(node.value, float) and (node.value != node.value or abs(node.value) == float("inf")):
+            if isinstance(node.value, float) and (
+                node.value != node.value or abs(node.value) == float("inf")
+            ):
                 return False, None, "NON_FINITE_NUMBER_REJECTED"
             return True, node.value, None
         return False, None, "UNSUPPORTED_CONSTANT_TYPE"
+
     if isinstance(node, ast.Name):
         if node.id in seen:
             return False, None, "CYCLIC_STATIC_REFERENCE"
@@ -268,14 +272,93 @@ def _safe_static_value(
         if referenced is None:
             return False, None, "DYNAMIC_OR_EXTERNAL_NAME"
         return _safe_static_value(
-            referenced, assignments, depth=depth + 1,
-            seen=seen | {node.id}, budget=budget,
+            referenced,
+            assignments,
+            depth=depth + 1,
+            seen=seen | {node.id},
+            budget=budget,
         )
+
+    if isinstance(node, ast.Subscript):
+        if isinstance(node.value, ast.Name):
+            base_name = node.value.id
+            if base_name in seen:
+                return False, None, "CYCLIC_STATIC_REFERENCE"
+            referenced = assignments.get(base_name)
+            if referenced is None:
+                return False, None, "DYNAMIC_OR_EXTERNAL_NAME"
+            if isinstance(referenced, (ast.Dict, ast.Name)):
+                container, _ = _registry_static_value(
+                    referenced,
+                    assignments,
+                    name_stack=seen | {base_name},
+                    depth=depth + 1,
+                    budget=budget,
+                )
+                container_ok = True
+                container_reason = None
+            else:
+                container_ok, container, container_reason = _safe_static_value(
+                    referenced,
+                    assignments,
+                    depth=depth + 1,
+                    seen=seen | {base_name},
+                    budget=budget,
+                )
+        elif isinstance(node.value, ast.Dict):
+            container, _ = _registry_static_value(
+                node.value,
+                assignments,
+                name_stack=seen,
+                depth=depth + 1,
+                budget=budget,
+            )
+            container_ok = True
+            container_reason = None
+        else:
+            container_ok, container, container_reason = _safe_static_value(
+                node.value,
+                assignments,
+                depth=depth + 1,
+                seen=seen,
+                budget=budget,
+            )
+
+        if not container_ok:
+            return False, None, container_reason
+
+        key_ok, key, key_reason = _safe_static_value(
+            node.slice,
+            assignments,
+            depth=depth + 1,
+            seen=seen,
+            budget=budget,
+        )
+        if not key_ok or not isinstance(key, (str, int, float, bool)):
+            return False, None, key_reason or "UNSAFE_STATIC_SUBSCRIPT_KEY"
+
+        if isinstance(container, Mapping):
+            normalized_key = str(key)
+            if normalized_key not in container:
+                return False, None, "STATIC_REFERENCE_KEY_NOT_FOUND"
+            return True, container[normalized_key], None
+
+        if isinstance(container, (list, tuple)) and isinstance(key, int) and not isinstance(key, bool):
+            if -len(container) <= key < len(container):
+                return True, container[key], None
+            return False, None, "STATIC_SEQUENCE_INDEX_OUT_OF_RANGE"
+
+        return False, None, "UNSUPPORTED_STATIC_SUBSCRIPT_TARGET"
+
     if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
         values: list[Any] = []
         for child in node.elts:
             ok, value, reason = _safe_static_value(
-                child, assignments, depth=depth + 1, seen=seen, budget=budget,
+                child,
+                assignments,
+                depth=depth + 1,
+                seen=seen,
+                budget=budget,
             )
             if not ok:
                 return False, None, reason
@@ -288,32 +371,48 @@ def _safe_static_value(
             except TypeError:
                 return False, None, "UNHASHABLE_STATIC_SET_MEMBER"
         return True, values, None
+
     if isinstance(node, ast.Dict):
         result: dict[str, Any] = {}
         for key_node, value_node in zip(node.keys, node.values):
             if key_node is None:
                 return False, None, "DICTIONARY_UNPACKING_NOT_RESOLVED"
             key_ok, key, key_reason = _safe_static_value(
-                key_node, assignments, depth=depth + 1, seen=seen, budget=budget,
+                key_node,
+                assignments,
+                depth=depth + 1,
+                seen=seen,
+                budget=budget,
             )
             value_ok, value, value_reason = _safe_static_value(
-                value_node, assignments, depth=depth + 1, seen=seen, budget=budget,
+                value_node,
+                assignments,
+                depth=depth + 1,
+                seen=seen,
+                budget=budget,
             )
             if not key_ok or not isinstance(key, (str, int, float, bool)):
                 return False, None, key_reason or "UNSAFE_STATIC_DICTIONARY_KEY"
             if not value_ok:
                 return False, None, value_reason
-            if str(key) in result:
+            normalized_key = str(key)
+            if normalized_key in result:
                 return False, None, "DUPLICATE_STATIC_DICTIONARY_KEY"
-            result[str(key)] = value
+            result[normalized_key] = value
         return True, result, None
+
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
         ok, value, reason = _safe_static_value(
-            node.operand, assignments, depth=depth + 1, seen=seen, budget=budget,
+            node.operand,
+            assignments,
+            depth=depth + 1,
+            seen=seen,
+            budget=budget,
         )
         if ok and isinstance(value, (int, float)) and not isinstance(value, bool):
             return True, -value if isinstance(node.op, ast.USub) else value, None
         return False, None, reason or "UNSUPPORTED_UNARY_EXPRESSION"
+
     return False, None, "DYNAMIC_EXPRESSION_NOT_EXECUTED"
 
 
@@ -341,14 +440,59 @@ def _registry_static_value(
                 "expression_type": type(node).__name__,
                 "reason": "CYCLIC_OR_UNRESOLVED_STATIC_NAME",
             }]
+       def _registry_static_value(
+    node: ast.AST,
+    assignments: Mapping[str, ast.AST],
+    *,
+    name_stack: frozenset[str] = frozenset(),
+    entry_path: str = "",
+    depth: int = 0,
+    budget: list[int] | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Resolve a static lower bound while isolating every unresolved child."""
+    if budget is None:
+        budget = [MAX_STATIC_AST_NODES]
+    budget[0] -= 1
+    if budget[0] < 0:
+        return {}, [{
+            "entry_key": entry_path or None,
+            "line": getattr(node, "lineno", None),
+            "expression_type": type(node).__name__,
+            "reason": "STATIC_NODE_BUDGET_EXCEEDED",
+        }]
+    if depth > MAX_STATIC_DEPTH:
+        return {}, [{
+            "entry_key": entry_path or None,
+            "line": getattr(node, "lineno", None),
+            "expression_type": type(node).__name__,
+            "reason": "STATIC_NESTING_LIMIT_EXCEEDED",
+        }]
+
+    if isinstance(node, ast.Name):
+        if node.id in name_stack or node.id not in assignments:
+            return {}, [{
+                "entry_key": entry_path or None,
+                "line": getattr(node, "lineno", None),
+                "expression_type": type(node).__name__,
+                "reason": "CYCLIC_OR_UNRESOLVED_STATIC_NAME",
+            }]
         return _registry_static_value(
-            assignments[node.id], assignments,
+            assignments[node.id],
+            assignments,
             name_stack=name_stack | {node.id},
             entry_path=entry_path or node.id,
             depth=depth + 1,
+            budget=budget,
         )
+
     if not isinstance(node, ast.Dict):
-        ok, value, reason = _safe_static_value(node, assignments)
+        ok, value, reason = _safe_static_value(
+            node,
+            assignments,
+            depth=depth + 1,
+            seen=name_stack,
+            budget=budget,
+        )
         if ok and isinstance(value, dict):
             return value, []
         return {}, [{
@@ -360,7 +504,23 @@ def _registry_static_value(
 
     resolved: dict[str, Any] = {}
     unresolved: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+
     for key_node, value_node in zip(node.keys, node.values):
+        budget[0] -= 1
+        if budget[0] < 0:
+            unresolved.append({
+                "entry_key": entry_path or None,
+                "line": (
+                    getattr(key_node, "lineno", None)
+                    if key_node is not None
+                    else getattr(value_node, "lineno", None)
+                ),
+                "expression_type": "Dict",
+                "reason": "STATIC_NODE_BUDGET_EXCEEDED",
+            })
+            break
+
         if key_node is None:
             unresolved.append({
                 "entry_key": entry_path or None,
@@ -369,7 +529,13 @@ def _registry_static_value(
                 "reason": "DICTIONARY_UNPACKING_NOT_EXECUTED",
             })
             continue
-        key_ok, key, key_reason = _safe_static_value(key_node, assignments)
+
+        key_ok, key, key_reason = _safe_static_value(
+            key_node,
+            assignments,
+            seen=name_stack,
+            budget=budget,
+        )
         if not key_ok or not isinstance(key, (str, int, float, bool)):
             unresolved.append({
                 "entry_key": entry_path or None,
@@ -378,40 +544,53 @@ def _registry_static_value(
                 "reason": key_reason or "UNSAFE_REGISTRY_KEY",
             })
             continue
+
         normalized_key = str(key)
         child_path = f"{entry_path}.{normalized_key}" if entry_path else normalized_key
-        if normalized_key in resolved:
+        if normalized_key in seen_keys:
             unresolved.append({
                 "entry_key": child_path,
                 "line": getattr(key_node, "lineno", None),
                 "expression_type": type(key_node).__name__,
-                "reason": "DUPLICATE_REGISTRY_KEY",
+                "reason": "DUPLICATE_REGISTRY_KEY_REJECTED",
             })
-            resolved.pop(normalized_key, None)
             continue
+        seen_keys.add(normalized_key)
+
         if isinstance(value_node, ast.Dict):
             child_value, child_unknown = _registry_static_value(
-                value_node, assignments,
+                value_node,
+                assignments,
                 name_stack=name_stack,
                 entry_path=child_path,
                 depth=depth + 1,
+                budget=budget,
             )
             if child_value or not child_unknown:
                 resolved[normalized_key] = child_value
             unresolved.extend(child_unknown)
             continue
+
         if isinstance(value_node, ast.Name):
-            value_ok, value, value_reason = _safe_static_value(value_node, assignments)
+            value_ok, value, value_reason = _safe_static_value(
+                value_node,
+                assignments,
+                seen=name_stack,
+                budget=budget,
+            )
             if value_ok:
                 resolved[normalized_key] = value
                 continue
+
             referenced = assignments.get(value_node.id)
             if isinstance(referenced, (ast.Dict, ast.Name)):
                 child_value, child_unknown = _registry_static_value(
-                    value_node, assignments,
+                    value_node,
+                    assignments,
                     name_stack=name_stack,
                     entry_path=child_path,
                     depth=depth + 1,
+                    budget=budget,
                 )
                 if child_value or not child_unknown:
                     resolved[normalized_key] = child_value
@@ -424,10 +603,16 @@ def _registry_static_value(
                     "reason": value_reason or "DYNAMIC_REGISTRY_VALUE_NOT_EXECUTED",
                 })
             continue
+
         if isinstance(value_node, (ast.List, ast.Tuple)):
             sequence: list[Any] = []
             for index, child in enumerate(value_node.elts):
-                ok, child_result, reason = _safe_static_value(child, assignments)
+                ok, child_result, reason = _safe_static_value(
+                    child,
+                    assignments,
+                    seen=name_stack,
+                    budget=budget,
+                )
                 if ok:
                     sequence.append(child_result)
                 else:
@@ -443,16 +628,23 @@ def _registry_static_value(
                     })
             resolved[normalized_key] = sequence
             continue
-        value_ok, value, value_reason = _safe_static_value(value_node, assignments)
-        if not value_ok:
+
+        value_ok, value, value_reason = _safe_static_value(
+            value_node,
+            assignments,
+            seen=name_stack,
+            budget=budget,
+        )
+        if value_ok:
+            resolved[normalized_key] = value
+        else:
             unresolved.append({
                 "entry_key": child_path,
                 "line": getattr(value_node, "lineno", None),
                 "expression_type": type(value_node).__name__,
                 "reason": value_reason or "DYNAMIC_REGISTRY_VALUE_NOT_EXECUTED",
             })
-            continue
-        resolved[normalized_key] = value
+
     return dict(sorted(resolved.items())), unresolved
 
 
@@ -478,32 +670,157 @@ def _redact_registry_secrets(value: Any, key: str | None = None) -> Any:
             return "[REDACTED]"
     return value
 
+def _registry_entry_provenance(
+    node: ast.AST,
+    assignments: Mapping[str, ast.AST],
+    *,
+    registry_name: str,
+    source_path: str,
+    source_blob_sha: str,
+) -> list[dict[str, Any]]:
+    """Return exact EntryPoint blob and line provenance for every static entry."""
+    records: list[dict[str, Any]] = []
+    seen_paths: set[str] = set()
+    visited_aliases: set[tuple[str, str]] = set()
+    budget = [MAX_STATIC_AST_NODES]
+
+    def walk(
+        candidate: ast.AST,
+        prefix: str = "",
+        root_key: str | None = None,
+        depth: int = 0,
+    ) -> None:
+        budget[0] -= 1
+        if budget[0] < 0 or depth > MAX_STATIC_DEPTH:
+            return
+
+        if isinstance(candidate, ast.Name):
+            marker = (candidate.id, prefix)
+            if marker in visited_aliases or candidate.id not in assignments:
+                return
+            visited_aliases.add(marker)
+            walk(
+                assignments[candidate.id],
+                prefix,
+                root_key,
+                depth + 1,
+            )
+            return
+
+        if not isinstance(candidate, ast.Dict):
+            return
+
+        local_seen: set[str] = set()
+        for key_node, value_node in zip(candidate.keys, candidate.values):
+            budget[0] -= 1
+            if budget[0] < 0:
+                return
+            if key_node is None:
+                continue
+
+            key_ok, key, _ = _safe_static_value(
+                key_node,
+                assignments,
+                budget=budget,
+            )
+            if not key_ok or not isinstance(key, (str, int, float, bool)):
+                continue
+
+            normalized_key = str(key)
+            if normalized_key in local_seen:
+                continue
+            local_seen.add(normalized_key)
+
+            entry_path = f"{prefix}.{normalized_key}" if prefix else normalized_key
+            entry_root = root_key if root_key is not None else normalized_key
+            key_line = getattr(key_node, "lineno", None)
+            value_line = getattr(value_node, "lineno", None)
+            line = value_line or key_line
+
+            if entry_path not in seen_paths and isinstance(line, int):
+                records.append({
+                    "registry": registry_name,
+                    "entry_key": entry_path,
+                    "root_key": entry_root,
+                    "source_path": source_path,
+                    "source_blob_sha": source_blob_sha,
+                    "line": line,
+                    "key_line": key_line,
+                    "value_line": value_line,
+                    "expression_type": type(value_node).__name__,
+                })
+                seen_paths.add(entry_path)
+
+            if isinstance(value_node, (ast.Dict, ast.Name)):
+                walk(
+                    value_node,
+                    entry_path,
+                    entry_root,
+                    depth + 1,
+                )
+
+    walk(node)
+    return records
 
 def _extract_entrypoint_registries(context: AtlasContext) -> dict[str, Any]:
+    """Extract the registry's safe static lower bound from its exact Git blob."""
     raw = _read_exact_blob(
-        context, ENTRYPOINT_PATH, context.entrypoint_blob_sha, MAX_ENTRYPOINT_BYTES,
+        context,
+        ENTRYPOINT_PATH,
+        context.entrypoint_blob_sha,
+        MAX_ENTRYPOINT_BYTES,
     )
     try:
         tree = ast.parse(raw.decode("utf-8-sig"), filename=ENTRYPOINT_PATH)
     except (UnicodeError, SyntaxError) as exc:
-        raise AtlasGenerationError("EntryPoint cannot be parsed safely for static registry extraction.") from exc
+        raise AtlasGenerationError(
+            "EntryPoint cannot be parsed safely for static registry extraction."
+        ) from exc
 
     assignments: dict[str, ast.AST] = {}
     assignment_nodes: dict[str, list[ast.AST]] = {}
+    assignment_environments: dict[int, dict[str, ast.AST]] = {}
+
     for statement in tree.body:
         if isinstance(statement, ast.Assign):
-            for target in statement.targets:
-                if isinstance(target, ast.Name):
-                    assignments[target.id] = statement.value
-                    assignment_nodes.setdefault(target.id, []).append(statement.value)
-        elif isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name) and statement.value is not None:
-            assignments[statement.target.id] = statement.value
-            assignment_nodes.setdefault(statement.target.id, []).append(statement.value)
+            value_node = statement.value
+            target_names = [
+                target.id
+                for target in statement.targets
+                if isinstance(target, ast.Name)
+            ]
+        elif (
+            isinstance(statement, ast.AnnAssign)
+            and isinstance(statement.target, ast.Name)
+            and statement.value is not None
+        ):
+            value_node = statement.value
+            target_names = [statement.target.id]
+        else:
+            continue
 
-    output: dict[str, Any] = {}
-    unresolved_total: list[dict[str, Any]] = []
+        if not target_names:
+            continue
+
+        # Python evaluates an assignment's right-hand side before binding its
+        # targets. Preserve that exact preceding environment for static names.
+        environment = dict(assignments)
+        assignment_environments[id(value_node)] = environment
+        for name in dict.fromkeys(target_names):
+            assignment_nodes.setdefault(name, []).append(value_node)
+            assignments[name] = value_node
+
     node_count = sum(1 for _ in ast.walk(tree))
     if node_count > MAX_STATIC_AST_NODES:
+        unresolved = [
+            {
+                "entry_key": None,
+                "line": None,
+                "expression_type": "Module",
+                "reason": "STATIC_AST_NODE_BUDGET_EXCEEDED",
+            }
+            for _ in REGISTRY_NAMES
+        ]
         return {
             "source_path": ENTRYPOINT_PATH,
             "source_blob_sha": context.entrypoint_blob_sha,
@@ -512,32 +829,184 @@ def _extract_entrypoint_registries(context: AtlasContext) -> dict[str, Any]:
                 name: {
                     "status": "UNKNOWN_STATIC_AST_NODE_BUDGET_EXCEEDED",
                     "entries": {},
-                    "unresolved_entries": [{"entry_key": None, "line": None, "expression_type": "Module", "reason": "STATIC_AST_NODE_BUDGET_EXCEEDED"}],
+                    "unresolved_entries": [dict(unresolved[index])],
                     "assignment_count": len(assignment_nodes.get(name, [])),
+                    "entries_are_authoritative": False,
+                    "entry_provenance": [],
                 }
-                for name in REGISTRY_NAMES
+                for index, name in enumerate(REGISTRY_NAMES)
             },
-            "unresolved_entries": [{"registry": name, "entry_key": None, "line": None, "expression_type": "Module", "reason": "STATIC_AST_NODE_BUDGET_EXCEEDED"} for name in REGISTRY_NAMES],
+            "unresolved_entries": [
+                {"registry": name, **dict(unresolved[index])}
+                for index, name in enumerate(REGISTRY_NAMES)
+            ],
             "dynamic_expressions_executed": False,
         }
 
+    output: dict[str, Any] = {}
+    unresolved_total: list[dict[str, Any]] = []
+
     for registry_name in REGISTRY_NAMES:
         nodes = assignment_nodes.get(registry_name, [])
-        if len(nodes) != 1:
+        if not nodes:
+            missing = {
+                "entry_key": None,
+                "line": None,
+                "expression_type": "Name",
+                "reason": "MISSING_REGISTRY_ASSIGNMENT",
+            }
             output[registry_name] = {
                 "status": "UNKNOWN_MISSING_OR_DUPLICATE_ASSIGNMENT",
-                "entries": {}, "unresolved_entries": [],
-                "assignment_count": len(nodes),
+                "entries": {},
+                "unresolved_entries": [missing],
+                "assignment_count": 0,
+                "entries_are_authoritative": False,
+                "entry_provenance": [],
             }
+            unresolved_total.append({"registry": registry_name, **missing})
             continue
-        entries, unresolved = _registry_static_value(nodes[0], assignments)
+
+        entries: dict[str, Any] = {}
+        unresolved: list[dict[str, Any]] = []
+        entry_provenance: list[dict[str, Any]] = []
+        seen_provenance: set[tuple[str, int]] = set()
+
+        for assignment_index, assignment_node in enumerate(nodes):
+            environment = assignment_environments.get(id(assignment_node), {})
+            candidate_entries, candidate_unknown = _registry_static_value(
+                assignment_node,
+                environment,
+            )
+
+            accepted_keys: set[str] = set()
+            for entry_key, entry_value in candidate_entries.items():
+                if entry_key in entries:
+                    unresolved.append({
+                        "entry_key": entry_key,
+                        "line": getattr(assignment_node, "lineno", None),
+                        "expression_type": type(assignment_node).__name__,
+                        "reason": "DUPLICATE_REGISTRY_KEY_REJECTED",
+                    })
+                    continue
+                entries[entry_key] = entry_value
+                accepted_keys.add(entry_key)
+
+            unresolved.extend(candidate_unknown)
+
+            for item in _registry_entry_provenance(
+                assignment_node,
+                environment,
+                registry_name=registry_name,
+                source_path=ENTRYPOINT_PATH,
+                source_blob_sha=context.entrypoint_blob_sha,
+            ):
+                root_key = item.get("root_key")
+                identity = (
+                    str(item.get("entry_key") or ""),
+                    int(item.get("line") or 0),
+                )
+                if root_key in accepted_keys and identity not in seen_provenance:
+                    entry_provenance.append(item)
+                    seen_provenance.add(identity)
+
+            if len(nodes) > 1 and assignment_index > 0:
+                unresolved.append({
+                    "entry_key": None,
+                    "line": getattr(assignment_node, "lineno", None),
+                    "expression_type": type(assignment_node).__name__,
+                    "assignment_index": assignment_index + 1,
+                    "reason": "MULTIPLE_REGISTRY_ASSIGNMENTS_STATIC_LOWER_BOUND",
+                })
+
+        if registry_name == "ACRL_OWNER_ROUTING":
+            owner_routes: dict[str, list[str]] = {}
+
+            for route_key, owner_id in list(entries.items()):
+                if not isinstance(owner_id, str) or not owner_id.strip():
+                    source_line = next(
+                        (
+                            item["line"]
+                            for item in entry_provenance
+                            if item.get("entry_key") == route_key
+                        ),
+                        None,
+                    )
+                    entries.pop(route_key, None)
+                    unresolved.append({
+                        "entry_key": route_key,
+                        "owner_id": owner_id,
+                        "line": source_line,
+                        "expression_type": "StaticOwnerRoute",
+                        "reason": "INVALID_OWNER_ID_REJECTED",
+                    })
+                    continue
+
+                owner_routes.setdefault(
+                    owner_id.strip().casefold(),
+                    [],
+                ).append(route_key)
+
+            for owner_identity, route_keys in sorted(owner_routes.items()):
+                if len(route_keys) < 2:
+                    continue
+
+                owner_value = next(
+                    (
+                        entries[route_key]
+                        for route_key in route_keys
+                        if route_key in entries
+                    ),
+                    owner_identity,
+                )
+
+                for route_key in sorted(route_keys):
+                    source_line = next(
+                        (
+                            item["line"]
+                            for item in entry_provenance
+                            if item.get("entry_key") == route_key
+                        ),
+                        None,
+                    )
+                    entries.pop(route_key, None)
+                    unresolved.append({
+                        "entry_key": route_key,
+                        "owner_id": owner_value,
+                        "line": source_line,
+                        "expression_type": "StaticOwnerRoute",
+                        "reason": "DUPLICATE_OWNER_ID_REJECTED",
+                    })
+
+        entries = dict(sorted(entries.items()))
+        unresolved = sorted(
+            unresolved,
+            key=lambda item: (
+                str(item.get("entry_key") or ""),
+                str(item.get("reason") or ""),
+                int(item.get("line") or 0),
+            ),
+        )
+        entry_provenance = sorted(
+            entry_provenance,
+            key=lambda item: (
+                str(item.get("entry_key") or ""),
+                int(item.get("line") or 0),
+            ),
+        )
+
         output[registry_name] = {
             "status": "PARTIAL" if unresolved else "STATIC_ENTRIES_RESOLVED",
             "entries": _redact_registry_secrets(entries),
             "unresolved_entries": unresolved,
-            "assignment_count": 1,
+            "assignment_count": len(nodes),
+            "entries_are_authoritative": len(nodes) == 1 and not unresolved,
+            "entry_provenance": entry_provenance,
         }
-        unresolved_total.extend({"registry": registry_name, **item} for item in unresolved)
+        unresolved_total.extend(
+            {"registry": registry_name, **item}
+            for item in unresolved
+        )
+
     return {
         "source_path": ENTRYPOINT_PATH,
         "source_blob_sha": context.entrypoint_blob_sha,
