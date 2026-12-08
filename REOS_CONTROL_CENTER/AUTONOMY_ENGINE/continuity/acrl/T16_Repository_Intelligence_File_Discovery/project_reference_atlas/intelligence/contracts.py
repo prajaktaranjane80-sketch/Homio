@@ -1,3 +1,4 @@
+
 """Shared, dependency-light contracts for the HOMIO Project Reference Atlas.
 
 This module defines data contracts only. It owns no repository scanner,
@@ -213,17 +214,35 @@ class ModuleResult:
 
 
 def normalize_repo_path(value: str | Path) -> str:
-    """Normalize a repository-relative path and reject traversal/absolute paths."""
+    """Validate a canonical repository-relative POSIX path.
+
+    Validate the original string before PurePosixPath normalizes it.
+    PurePosixPath removes repeated separators and dot segments, which could
+    otherwise turn a malformed owner reference into a claim on a real file.
+    """
     raw = str(value)
     if not raw or "\x00" in raw:
         raise AtlasSecurityError("Repository path is empty or contains NUL")
     if "\\" in raw:
         raise AtlasSecurityError("Repository paths must use POSIX separators")
+
     path = PurePosixPath(raw)
     if path.is_absolute() or raw.startswith("/"):
         raise AtlasSecurityError("Absolute repository paths are forbidden")
-    if any(part in {"", ".", ".."} for part in path.parts):
-        raise AtlasSecurityError("Repository path traversal is forbidden")
+
+    raw_parts = raw.split("/")
+    if any(part in {"", ".", ".."} for part in raw_parts):
+        raise AtlasSecurityError(
+            "Repository path traversal or non-canonical segment is forbidden"
+        )
+
+    # A drive-qualified or drive-relative Windows path is never a canonical
+    # repository-relative POSIX path, even when inspected on a Linux runner.
+    if re.match(r"^[A-Za-z]:", raw_parts[0]):
+        raise AtlasSecurityError(
+            "Windows drive-qualified repository paths are forbidden"
+        )
+
     normalized = path.as_posix()
     if normalized in {"", "."}:
         raise AtlasSecurityError("Repository path is invalid")
