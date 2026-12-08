@@ -86,6 +86,7 @@ from .project_reference_atlas import (
     build_atlas_from_context,
     main,
     write_json_atomic,
+    _extract_entrypoint_registries,
 )
 
 __all__ = [
