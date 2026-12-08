@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import ast
@@ -9,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 ENTRYPOINT_PATH = "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
@@ -364,6 +364,255 @@ DOCUMENT_REGISTRY = runtime_registry()
                 for item in registry["unresolved_entries"]
             },
         )
+
+
+class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
+    COMMIT_SHA = "1" * 40
+    ENTRYPOINT_SHA = "2" * 40
+    OWNER_FILE_SHA = "a" * 40
+
+    def setUp(self):
+        self.atlas = importlib.import_module("project_reference_atlas")
+        from intelligence.ownership_intelligence import (
+            _inventory_owner_reconciliation,
+        )
+
+        self.reconcile = _inventory_owner_reconciliation
+        self.owner_path = (
+            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+            "T07_New_Chat_Bootstrap/owner.py"
+        )
+        self.entries = {
+            self.owner_path: {
+                "path": self.owner_path,
+                "mode": "100644",
+                "object_type": "blob",
+                "object_sha": self.OWNER_FILE_SHA,
+                "category": "CODE",
+                "source_kind": "PYTHON",
+            },
+            "docs/guide.md": {
+                "path": "docs/guide.md",
+                "mode": "100644",
+                "object_type": "blob",
+                "object_sha": "b" * 40,
+                "category": "DOCUMENT",
+                "source_kind": "DOCUMENTATION",
+            },
+            "linked-secret.txt": {
+                "path": "linked-secret.txt",
+                "mode": "120000",
+                "object_type": "blob",
+                "object_sha": "c" * 40,
+                "category": "SYMLINK",
+                "source_kind": "UNKNOWN",
+                "is_symlink": True,
+            },
+            "private/.env": {
+                "path": "private/.env",
+                "mode": "100644",
+                "object_type": "blob",
+                "object_sha": "d" * 40,
+                "category": "CONFIG",
+                "source_kind": "CONFIGURATION",
+            },
+        }
+        self.owner = {
+            "owner_key": "acrl_t07",
+            "owner_directory": (
+                "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+                "T07_New_Chat_Bootstrap"
+            ),
+            "entrypoint_registration_status": "EXACT",
+            "owner_source_path": self.owner_path,
+            "owner_source_blob_sha": self.OWNER_FILE_SHA,
+            "owner_source_mode": "100644",
+            "tracked_files": [{
+                "path": self.owner_path,
+                "blob_sha": self.OWNER_FILE_SHA,
+                "mode": "100644",
+            }],
+        }
+
+    def _reconcile(self, entries=None, owners=None):
+        return self.reconcile(
+            entries or self.entries,
+            owners if owners is not None else [self.owner],
+            source_commit_sha=self.COMMIT_SHA,
+            entrypoint_blob_sha=self.ENTRYPOINT_SHA,
+        )
+
+    def test_every_inventory_path_has_one_explicit_outcome_and_exact_provenance(self):
+        result = self._reconcile()
+        self.assertTrue(result["inventory_coverage_complete"])
+        self.assertEqual(result["record_count"], len(self.entries))
+
+        by_path = {item["path"]: item for item in result["records"]}
+        self.assertEqual(by_path[self.owner_path]["ownership_status"], "RESOLVED")
+        self.assertEqual(
+            by_path["docs/guide.md"]["reason_codes"],
+            ["NO_DECLARED_DOCUMENT_OWNER"],
+        )
+        self.assertEqual(
+            by_path["linked-secret.txt"]["reason_codes"],
+            ["SYMLINK_TARGET_NOT_FOLLOWED_OWNER_UNRESOLVED"],
+        )
+        sensitive = next(item for item in result["records"] if item["path_redacted"])
+        self.assertTrue(sensitive["path"].startswith("REDACTED/SENSITIVE/"))
+        self.assertNotIn("private/.env", str(result))
+        self.assertEqual(result["resolved_count"], 1)
+        self.assertEqual(result["unresolved_count"], 3)
+        self.assertEqual(result["status"], "PARTIAL")
+
+    def test_overlapping_owner_claims_are_conflicted_not_selected(self):
+        second_owner = dict(
+            self.owner,
+            owner_key="acrl_t16",
+            owner_directory="another/owner",
+        )
+        second_owner["tracked_files"] = list(self.owner["tracked_files"])
+
+        result = self._reconcile(owners=[self.owner, second_owner])
+        record = next(
+            item for item in result["records"]
+            if item["path"] == self.owner_path
+        )
+        self.assertEqual(record["ownership_status"], "CONFLICTED")
+        self.assertIn(
+            "MULTIPLE_OWNER_CLAIMS_FOR_ONE_TRACKED_PATH",
+            record["reason_codes"],
+        )
+        self.assertEqual(result["conflicted_count"], 1)
+
+    def test_stale_owner_paths_and_blob_or_mode_mismatches_are_reported(self):
+        owner = dict(self.owner)
+        owner["tracked_files"] = list(self.owner["tracked_files"]) + [
+            {
+                "path": "deleted/owner.py",
+                "blob_sha": self.OWNER_FILE_SHA,
+                "mode": "100644",
+            },
+            {
+                "path": "docs/guide.md",
+                "blob_sha": "e" * 40,
+                "mode": "100755",
+            },
+        ]
+
+        result = self._reconcile(owners=[owner])
+        reasons = {
+            item["reason"] for item in result["stale_owner_references"]
+        }
+        self.assertEqual(result["stale_owner_reference_count"], 2)
+        self.assertIn(
+            "OWNER_REFERENCE_PATH_NOT_IN_CURRENT_GIT_INVENTORY",
+            reasons,
+        )
+        self.assertIn("OWNER_REFERENCE_GIT_PROVENANCE_MISMATCH", reasons)
+        self.assertEqual(result["status"], "PARTIAL")
+
+    def test_invalid_file_provenance_is_never_reported_resolved(self):
+        entries = dict(self.entries)
+        entries[self.owner_path] = dict(
+            entries[self.owner_path],
+            object_sha="invalid-sha",
+        )
+        result = self._reconcile(entries=entries)
+        record = next(
+            item for item in result["records"]
+            if item["path"] == self.owner_path
+        )
+        self.assertEqual(record["ownership_status"], "UNRESOLVED")
+        self.assertIn(
+            "MISSING_OR_INVALID_EXACT_GIT_PROVENANCE",
+            record["reason_codes"],
+        )
+        self.assertEqual(result["invalid_provenance_count"], 1)
+
+    def test_running_generator_is_reused_without_loading_a_second_parser_module(self):
+        import sys
+        from intelligence.ownership_intelligence import _canonical_registry_extractor
+
+        sentinel = lambda context: {"source_blob_sha": context.entrypoint_blob_sha}
+        running_generator = SimpleNamespace(
+            __file__=(
+                "/repo/REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+                "T16_Repository_Intelligence_File_Discovery/project_reference_atlas/"
+                "project_reference_atlas.py"
+            ),
+            _extract_entrypoint_registries=sentinel,
+        )
+        with patch.dict(sys.modules, {"__main__": running_generator}):
+            self.assertIs(_canonical_registry_extractor(), sentinel)
+
+    def test_owner_adapter_uses_canonical_extractor_and_preserves_dynamic_sibling(self):
+        from intelligence.ownership_intelligence import build_ownership_intelligence
+
+        entrypoint_path = ENTRYPOINT_PATH
+        owner_path = self.owner_path
+        docs_path = "docs/guide.md"
+        extraction = {
+            "source_path": entrypoint_path,
+            "source_blob_sha": self.ENTRYPOINT_SHA,
+            "extraction_method": "BOUNDED_AST_STATIC_ANALYSIS_NO_EVAL_NO_EXEC",
+            "dynamic_expressions_executed": False,
+            "registries": {
+                "ACRL_OWNER_ROUTING": {
+                    "status": "PARTIAL",
+                    "assignment_count": 1,
+                    "entries": {"bootstrap": "acrl_t07"},
+                    "unresolved_entries": [{
+                        "entry_key": "dynamic_owner",
+                        "reason": "DYNAMIC_EXPRESSION_NOT_EXECUTED",
+                    }],
+                },
+            },
+        }
+        context = SimpleNamespace(
+            repository_root=Path("/tmp"),
+            entrypoint_blob_sha=self.ENTRYPOINT_SHA,
+            source_commit_sha=self.COMMIT_SHA,
+            source_snapshot_fingerprint="f" * 64,
+            tracked_entries=(
+                {
+                    "path": entrypoint_path,
+                    "mode": "100644",
+                    "object_type": "blob",
+                    "object_sha": self.ENTRYPOINT_SHA,
+                    "category": "CODE",
+                    "source_kind": "PYTHON",
+                },
+                self.entries[owner_path],
+                self.entries[docs_path],
+            ),
+        )
+        with patch.object(
+            self.atlas,
+            "_extract_entrypoint_registries",
+            return_value=extraction,
+        ) as extractor:
+            result = build_ownership_intelligence(context)
+
+        extractor.assert_called_once_with(context)
+        self.assertEqual(result.status.value, "PARTIAL")
+        data = result.records[0]
+        self.assertTrue(data["registry_extraction"]["canonical_parser_reused"])
+        self.assertEqual(
+            data["registry_extraction"]["unresolved_entries"][0]["reason"],
+            "DYNAMIC_EXPRESSION_NOT_EXECUTED",
+        )
+        t07 = next(item for item in data["owners"] if item["owner_key"] == "acrl_t07")
+        self.assertEqual(t07["entrypoint_registration_status"], "EXACT")
+        self.assertIn(
+            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+            "T16_Repository_Intelligence_File_Discovery",
+            data["missing_owner_directories"],
+        )
+        reconciliation = data["inventory_reconciliation"]
+        self.assertEqual(reconciliation["record_count"], 3)
+        self.assertTrue(reconciliation["inventory_coverage_complete"])
+        self.assertEqual(reconciliation["resolved_count"], 1)
+        self.assertEqual(reconciliation["unresolved_count"], 2)
 
 
 if __name__ == "__main__":
