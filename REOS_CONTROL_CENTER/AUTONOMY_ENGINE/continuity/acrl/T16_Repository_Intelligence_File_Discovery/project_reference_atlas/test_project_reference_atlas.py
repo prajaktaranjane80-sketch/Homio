@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import ast
@@ -308,6 +309,46 @@ ACRL_OWNER_ROUTING = {
             all(item["owner_id"] == "acrl_t07" for item in rejected)
         )
 
+    def test_acrl_route_identifiers_are_not_mistaken_for_secret_fields(self):
+        source = '''
+ACRL_OWNER_ROUTING = {
+    "context_token_and_work_budget": "acrl_t25",
+    "secret_probe": "ghp_0123456789abcdefghijklmnopqrstuvwxyz",
+}
+DOCUMENT_REGISTRY = {
+    "api_token": "non-secret fixture value",
+}
+'''
+        with tempfile.TemporaryDirectory() as temporary:
+            result, blob_sha = self._extract_registries(
+                Path(temporary),
+                source,
+            )
+
+        routing = result["registries"]["ACRL_OWNER_ROUTING"]
+        documents = result["registries"]["DOCUMENT_REGISTRY"]
+
+        self.assertEqual(
+            routing["entries"]["context_token_and_work_budget"],
+            "acrl_t25",
+        )
+        self.assertEqual(
+            routing["entries"]["secret_probe"],
+            "[REDACTED]",
+        )
+        self.assertEqual(
+            documents["entries"]["api_token"],
+            "[REDACTED]",
+        )
+        self.assertEqual(routing["status"], "STATIC_ENTRIES_RESOLVED")
+        self.assertTrue(routing["entries_are_authoritative"])
+        self.assertTrue(
+            all(
+                item["source_blob_sha"] == blob_sha
+                for item in routing["entry_provenance"]
+            )
+        )
+
     def test_owner_source_sha_is_recorded(self):
         source = '''
 DOCUMENT_REGISTRY = {
@@ -318,6 +359,7 @@ DOCUMENT_REGISTRY = {
 '''
         with tempfile.TemporaryDirectory() as temporary:
             result, blob_sha = self._extract_registries(
+
                 Path(temporary),
                 source,
             )
