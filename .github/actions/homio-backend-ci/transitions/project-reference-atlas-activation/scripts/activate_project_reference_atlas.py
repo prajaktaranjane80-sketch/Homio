@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -230,6 +231,8 @@ def verify_owner_push(trigger_sha: str) -> dict:
             "owner commit is missing the required Atlas activation prefix"
         )
     return event
+
+
 def verify_request_file() -> None:
     if not REQUEST_PATH.is_file():
         fail("the explicit Atlas activation request file is missing")
@@ -328,6 +331,7 @@ def verify_baseline_and_source_scope(
 ) -> tuple[str, list[str], dict[str, str]]:
     run(["git", "fetch", "--no-tags", "origin", BRANCH_REF], capture=False)
     source_head = run(["git", "rev-parse", "FETCH_HEAD"])
+
     if not re.fullmatch(r"[0-9a-f]{40}", source_head):
         fail("live canonical branch HEAD is invalid")
 
@@ -507,7 +511,9 @@ class GitHubIdentityPrincipalVerifier:
             subject=str(claims["sub"]),
             audiences=tuple(str(item) for item in audiences),
         )
-        def build_authorization_reports(
+
+
+def build_authorization_reports(
     *,
     trigger_sha: str,
     source_head: str,
@@ -678,7 +684,6 @@ class GitHubIdentityPrincipalVerifier:
         },
     )
 
-
 def preserve_line_endings(path: Path) -> None:
     relative = path.relative_to(ROOT).as_posix()
     original = subprocess.check_output(
@@ -756,7 +761,9 @@ def verify_transition_state(
 
     if state.get("integrity", {}).get("sha256") != controller.calculate_hash(state):
         fail("post-transition canonical state integrity check failed")
-    def write_activation_evidence(
+
+
+def write_activation_evidence(
     *,
     trigger_sha: str,
     source_head: str,
@@ -953,7 +960,9 @@ def wait_for_dispatched_atlas_publisher(
         "dispatched canonical Atlas publisher did not complete successfully: "
         f"{run_url}"
     )
-    def verify_published_readback(
+
+
+def verify_published_readback(
     *,
     committed_sha: str,
     state_blob_sha: str,
@@ -1078,7 +1087,7 @@ def wait_for_dispatched_atlas_publisher(
         fail("published Atlas publication branch is not canonical")
     if atlas.get("status") not in {"CURRENT", "PARTIAL"}:
         fail(
-            f"published Atlas status is blocked or invalid: "
+            f"published canonical Atlas status is blocked or invalid: "
             f"{atlas.get('status')!r}"
         )
     if atlas_fingerprint(atlas) != atlas.get("integrity", {}).get("sha256"):
@@ -1093,7 +1102,6 @@ def wait_for_dispatched_atlas_publisher(
     print(f"ATLAS_STATE_TRIGGERED_REFRESH=PASS head={published_head}")
     print(f"ATLAS_CANONICAL_READBACK=PASS blob={atlas_blob_sha}")
     print(f"ATLAS_SOURCE_COMMIT={committed_sha}")
-
 
 def main() -> None:
     trigger_sha = os.environ.get("GITHUB_SHA", "")
@@ -1319,4 +1327,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 
