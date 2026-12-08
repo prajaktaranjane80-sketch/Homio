@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import ast
@@ -590,7 +589,7 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
 
         sentinel = lambda context: {"source_blob_sha": context.entrypoint_blob_sha}
         running_generator = SimpleNamespace(
-            __file__(
+            __file__=(
                 "/repo/REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
                 "T16_Repository_Intelligence_File_Discovery/project_reference_atlas/"
                 "project_reference_atlas.py"
