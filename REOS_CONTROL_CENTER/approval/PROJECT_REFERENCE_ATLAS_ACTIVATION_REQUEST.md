@@ -308,3 +308,170 @@ After the live guarded transition proves `ATLAS-001-T01` current, execute the te
 Keep the two-reference model, existing Atlas module owners, existing T16/T17/T19/T23 and T07/T14/T24 owners, existing updater, schema, tests and workflows. Do not create duplicate engines, registries, stores, APIs, branches or orchestration layers. Do not modify application UI or unrelated backend code.
 
 The Atlas may be reported accepted only after all ten work packages and the Master Plan's repository, CI, actual GitHub retrieval, real new-chat continuity, quality-behavior, requirement-traceability and final guarded completion criteria have reproducible evidence. Publisher success or activation success alone is not Atlas completion.
+
+## 9. Attempt #6 forensic result and exact next owner action — 2026-12-08
+
+This section is the latest activation handoff and supersedes the previous proposed next-action instructions in Sections 7 and 8. It is evidence-only until the guarded executor commits and independently reads back the authorized Control Center state transition. It does not alter the pinned baseline or source allowlist.
+
+### 9.1 Live branch and latest publisher
+
+- Canonical branch: `reos-development`.
+- Latest live HEAD after publication: `b768a1926a852c3e978d762c2a6084b52116c47a`.
+- Its parent / publisher input source commit: `19da70e0e97e1f74bf1a1cfe9c1e89aceeb4cf32`.
+- The source commit `19da70e0e97e1f74bf1a1cfe9c1e89aceeb4cf32` changes only this existing activation request file.
+- Publisher commit `b768a1926a852c3e978d762c2a6084b52116c47a` changes only `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json`.
+- Publisher commit comparison confirms one changed file: the canonical Atlas JSON; no other path was published.
+
+Atlas publisher workflow #118:
+
+- Run ID: `47999710080`.
+- Tested source commit: `19da70e0e97e1f74bf1a1cfe9c1e89aceeb4cf32`.
+- Main job `147251584465`: SUCCESS.
+- Complete modular Atlas test command: 43 tests passed; `Ran 43 tests in 1.447s`; `OK`.
+- Deterministic generation: PASS.
+- Schema validation: PASS.
+- Integrity validation: PASS.
+- Canonical publication and independent remote readback: PASS.
+- Separate `Validate modular Atlas and updater contracts` job: SKIPPED. Do not count it as a pass.
+- Stale-upstream-CI rejection step: SKIPPED for this push event. No upstream CI run observations were supplied by this event.
+- Run URL: https://github.com/prajaktaranjane80-sketch/Homio/actions/runs/47999710080
+
+Latest published Atlas:
+
+- Blob SHA: `67b855194d9b27aa65fc277b26bb2345348d179c`.
+- Pretty JSON readback: 17,037,548 characters and 365,677 lines.
+- Schema version: `2.0.0`.
+- Overall status: `PARTIAL`.
+- Source commit: `19da70e0e97e1f74bf1a1cfe9c1e89aceeb4cf32`.
+- Source tree: `f130a712afe5fe89a06f5ea54b8e915d19bcad72`.
+- Work Plan blob: `4c5e83f3817d7f34d1d6625e7763214e042b6b44`.
+- Master Plan blob: `f059db3295263e3bc7828e797f0cfbfe77fc8bf8`.
+- state.json blob: `df35b7a4888e17110d8e04dad76d3e278053ce41`.
+- EntryPoint blob: `f21a5d993fb2692838c77acc442f7059b9861958`.
+- Session Pack remains top-level key 25 of 31; it has not yet been moved to the beginning.
+- The complete Atlas file was retrieved through the connected GitHub reader in this session. This proves this session's retrieval route can return the full payload; it does not prove actual new-chat startup or context-budget acceptance.
+
+Latest module metrics and status:
+
+- Repository intelligence: CURRENT; 2,423 tracked entries, 2,424 T16-classified entries including Atlas self-exclusion; no unclassified entries.
+- Ownership intelligence: CURRENT; 18/18 existing owner registrations reconciled.
+- Architecture intelligence: PARTIAL; 32 architecture documents; 10/19 requirement matches; 9 unmatched requirements; 1,058 unresolved document references.
+- Dependency intelligence: PARTIAL; 1,255 modules; 46 resolved import edges; 2,481 unresolved imports; 10,161 symbols; 47 symbol errors.
+- Contract intelligence: UNKNOWN; existing graph reader not invoked; zero graph contracts and zero module-contract inputs.
+- Test intelligence: PARTIAL; 437 T16 test files; T19 selection not invoked.
+- CI intelligence: PARTIAL; 27 workflows; zero validated run observations in the generated module.
+- Research intelligence: UNKNOWN; ResearchCache and ResearchGate not invoked.
+- Change-impact intelligence: PARTIAL; T17 not invoked; zero changed paths supplied.
+- Evidence intelligence: UNKNOWN; T23 not invoked; zero evidence references.
+- Continuity intelligence: UNKNOWN; zero validated T07/T14/T24 results supplied.
+- Delivery verification: UNKNOWN; zero verified or rejected readbacks recorded by the delivery module.
+- Quality intelligence: UNKNOWN; zero of 19 required behavior keys present and true; managed wrapper compatibility false; external ChatGPT acceptance false.
+
+The publisher PASS proves the exact run's generation, tests, schema/integrity validation and publication/readback only. It does not close any of the remaining module or external-acceptance gaps.
+
+### 9.2 Exact guarded activation run #6 result
+
+- Guarded activation workflow run #6: `47999710174`.
+- Triggering source commit: `19da70e0e97e1f74bf1a1cfe9c1e89aceeb4cf32`.
+- Actual triggering commit message: `Update PROJECT_REFERENCE_ATLAS_ACTIVATION_REQUEST.md`.
+- Validation job `147251583946`: SUCCESS.
+- Python compilation and module-level activation-owner binding checks: PASS.
+- Existing transition and phase-projection regression tests: 32 passed.
+- Owner-authorized activation job `147251789909`: SKIPPED.
+- Exact skip cause: the triggering commit message did not start with `[CONTROL-CENTER-ACTIVATE-PROJECT-REFERENCE-ATLAS]`.
+- Run URL: https://github.com/prajaktaranjane80-sketch/Homio/actions/runs/47999710174
+
+The workflow's overall conclusion is SUCCESS because the validation job passed and the activation job was conditionally skipped. This is NOT a successful ATLAS-001 activation.
+
+Run #6 did not execute the owner-authorized activation executor, T15/T17/T18 chain, guarded state writer, post-transition state readback, or activation evidence publication.
+
+### 9.3 Canonical task state and pinned baseline
+
+Live `REOS_CONTROL_CENTER/data/state.json` remains blob:
+
+`df35b7a4888e17110d8e04dad76d3e278053ce41`
+
+Its execution remains:
+
+- `current_gate = BACKEND-001`
+- `current_subtask = BACKEND-001-B4`
+- `current_task = BACKEND-001-B4: PostgreSQL integration.`
+- `status = CONTROL_CENTER_DRIVEN`
+
+No `ATLAS-001` gate exists in the live state. B4 remains CURRENT with its original eight acceptance criteria. The activation request and publisher have not changed state.json.
+
+All executor-pinned identities remain unchanged:
+
+- Baseline commit: `18d12f4dcdcdee614ffa8efcb0292d3c527ec6b8`.
+- Baseline state blob: `df35b7a4888e17110d8e04dad76d3e278053ce41`.
+- Master Plan blob: `f059db3295263e3bc7828e797f0cfbfe77fc8bf8`.
+- Operational Work Plan blob: `4c5e83f3817d7f34d1d6625e7763214e042b6b44`.
+
+Do not edit these pinned files or values to fix a commit-message condition.
+
+### 9.4 EntryPoint is still not saved with Atlas quality integration
+
+The saved EntryPoint is still:
+
+`REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py`
+
+Blob SHA:
+
+`f21a5d993fb2692838c77acc442f7059b9861958`
+
+Publisher #118 generated and validated a complete candidate through the canonical updater, but its delivery manifest still reports:
+
+`PENDING_OWNER_GITHUB_WEB_EDITOR_SAVE`
+
+The live Atlas still reports:
+
+- `constant_assignment_count = 0`
+- `contract_present = false`
+- `managed_block_validated = false`
+- `startup_instructions_exposure_validated = false`
+- 19/19 quality behavior keys missing or not true.
+
+No EntryPoint integration is saved or accepted yet. The publisher workflow must not write the EntryPoint; retain the existing owner-controlled GitHub Web Editor boundary.
+
+### 9.5 Exact next owner action — activation attempt #7
+
+The only current blocker to the existing guarded activation attempt is the commit-message condition. Do not change the workflow, executor, state writer, baseline, or any task plan to work around it.
+
+Make a NON-EMPTY edit to this same approval request file:
+
+`REOS_CONTROL_CENTER/approval/PROJECT_REFERENCE_ATLAS_ACTIVATION_REQUEST.md`
+
+A small genuine evidence update is sufficient: update this Section 9's recorded activation-attempt number after saving the attempt, or correct a factual detail in this section while preserving the rest of the file. The resulting GitHub commit must actually change this file; an empty commit cannot satisfy the activation workflow's path filter.
+
+In the GitHub Web Editor commit dialog, replace the default commit title with this exact message:
+
+`[CONTROL-CENTER-ACTIVATE-PROJECT-REFERENCE-ATLAS] Owner-authorized activation attempt #7 — execute guarded ATLAS-001 transition`
+
+The required prefix must be the first characters of the actual commit message. Do not leave the default `Update PROJECT_REFERENCE_ATLAS_ACTIVATION_REQUEST.md` title, and do not put the required prefix only in the extended description.
+
+Do not create a new branch or edit any other file for this attempt. The approval request path is already part of the activation workflow's push path filter and the existing executor's exact eight-path allowlist. The executor's pinned state/master/work-plan blob checks must continue to match.
+
+For this exact non-empty owner-push commit, the existing Atlas publisher and guarded activation workflows must run against the same triggering source SHA. The activation workflow must execute the protected owner-authorized job, not merely pass its validation job.
+
+### 9.6 Acceptance evidence required before Atlas implementation starts
+
+After the attempt #7 push, independently inspect the actual run and canonical repository readback. All of the following are mandatory:
+
+1. The publisher run for the triggering SHA completes successfully; its main generation/publish/readback job passes and its separate modular/updater job is recorded truthfully as PASS or SKIPPED.
+2. The guarded activation workflow's validation job passes.
+3. The `Owner-authorized guarded ATLAS-001 activation` job concludes SUCCESS, not SKIPPED.
+4. The executor log contains `ATLAS_GUARDED_ACTIVATION=COMMITTED_AND_READ_BACK`.
+5. Live GitHub `state.json` is read back with `ATLAS-001` current and `ATLAS-001-T01` current.
+6. `BACKEND-001` is paused for later resumption, and `BACKEND-001-B4` is PENDING with all original eight acceptance criteria preserved.
+7. The existing activation evidence path `REOS_CONTROL_CENTER/evidence/PROJECT-REFERENCE-ATLAS/atlas-workstream-activation-ci-evidence.md` exists and binds the owner approval, triggering SHA, T15/T17/T18 reports, post-transition state blob, and Actions run/attempt.
+8. The follow-up Atlas publication/readback binds to the post-transition state blob; Atlas remains PARTIAL while implementation packages are incomplete.
+
+If the protected job fails or skips, report its exact guard or failure and leave the authoritative state unchanged. Never manually add ATLAS-001 or edit state.json.
+
+### 9.7 Work starts only from the newly activated current subtask
+
+Only after Section 9.6 is fully proved may execution begin at `ATLAS-001-T01`. Then follow the ten already approved work packages in their existing order from Master Plan v2.4 and this Operational Work Plan v2.4.1. Do not prepare another generic roadmap and do not repeat the already passed repository inventory/ownership audit unless their source identities change.
+
+The first implementation batch must be limited to the current authorized subtask and must use the existing repository/ownership/integrity and ACRL/T16 owners. Later packages reuse T16, T17, T19, T23 and T07/T14/T24 through their actual contracts. Preserve the two-reference model and the existing Atlas generator, schema, updater, tests and workflows.
+
+Do not report Atlas completion until all ten work packages, the actual connected-GitHub and fresh-chat acceptance, EntryPoint save/readback, 19-behavior quality evidence, requirement traceability, full required CI and final guarded Control Center completion transition are proved. Publisher success and activation success are separate gates; neither alone is Atlas completion.
