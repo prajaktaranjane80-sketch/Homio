@@ -1,33 +1,38 @@
 HOMIO / REOS — COMPACT CONTROL PACKET v7.0
 ========================================================================
-CURRENT_GATE=BACKEND-001
-CURRENT_TASK=BACKEND-001-B4: PostgreSQL integration.
+CURRENT_GATE=ATLAS-001
+CURRENT_TASK=ATLAS-001-T01: Safe registry and owner extraction.
 STATUS=CONTROL_CENTER_DRIVEN
-CURRENT_SUBTASK=BACKEND-001-B4
+CURRENT_SUBTASK=ATLAS-001-T01
 RULE=CONTROL_CENTER_IS_ROADMAP_AUTHORITY
 
 SUBTASKS:
-BACKEND-001-B0|DONE|Live repository audit and ownership verification
-BACKEND-001-B1|DONE|Backend application foundation
-BACKEND-001-B2-FOUNDATION|DONE|API security and trusted context — foundation
-BACKEND-001-B3|DONE|Python domain-runtime bridge
-BACKEND-001-B4|CURRENT|PostgreSQL integration
-BACKEND-001-B2-PRODUCTION-BINDING|PENDING|API security and trusted context — production binding
-BACKEND-001-B5|PENDING|Domain API adapters
-BACKEND-001-B6|PENDING|Event and durable workflow integration
-BACKEND-001-B7|PENDING|Search, AI and provider integration
-BACKEND-001-B8|PENDING|Complete customer and business journeys
-BACKEND-001-B9|PENDING|Production operations
-BACKEND-001-B10|PENDING|Release verification and final freeze approval
+ATLAS-001-T01|CURRENT|Safe registry and owner extraction
+ATLAS-001-T02|PENDING|Complete ACRL and T16 integration
+ATLAS-001-T03|PENDING|Complete compact Atlas and schema
+ATLAS-001-T04|PENDING|Research evidence reuse
+ATLAS-001-T05|PENDING|Requirement and code-delivery verification
+ATLAS-001-T06|PENDING|Cross-chat continuity and GPT startup
+ATLAS-001-T07|PENDING|Workflow event coverage and publication safety
+ATLAS-001-T08|PENDING|EntryPoint integration
+ATLAS-001-T09|PENDING|Proactive engineering quality and work-efficiency contract
+ATLAS-001-T10|PENDING|End-to-end Atlas acceptance
+ATLAS-001-T11|PENDING|Final acceptance and freeze approval
 
 ACCEPTANCE CRITERIA:
-BACKEND-001-AC01|PENDING|One reproducible public Fastify API application exists.
-BACKEND-001-AC02|PENDING|Protected routes enforce trusted identity and tenant context.
-BACKEND-001-AC03|PENDING|Python integration uses one authenticated private runtime boundary.
-BACKEND-001-AC04|PENDING|Persistence follows approved schema and one write owner per aggregate.
-BACKEND-001-AC05|PENDING|Adapters preserve canonical CORE domain ownership.
-BACKEND-001-AC06|PENDING|Events and durable workflows have tested retry and recovery behavior.
-BACKEND-001-AC07|PENDING|Search and AI integrations preserve authorization and source provenance.
-BACKEND-001-AC08|PENDING|Critical customer and business journeys pass end-to-end.
-BACKEND-001-AC09|PENDING|Production operational controls have current evidence.
-BACKEND-001-AC10|PENDING|Release verification and accountable approval are complete.
+ATLAS-001-AC01|PENDING|Safe registry and owner extraction: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC02|PENDING|Complete ACRL and T16 integration: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC03|PENDING|Complete compact Atlas and schema: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC04|PENDING|Research evidence reuse: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC05|PENDING|Requirement and code-delivery verification: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC06|PENDING|Cross-chat continuity and GPT startup: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC07|PENDING|Workflow event coverage and publication safety: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC08|PENDING|EntryPoint integration: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC09|PENDING|Proactive engineering quality and work-efficiency contract: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC10|PENDING|End-to-end Atlas acceptance: all package acceptance criteria are verified with exact source, test, workflow and readback evidence.
+ATLAS-001-AC11|PENDING|All ten work packages are DONE and all ten gate criteria have specific, source-bound evidence.
+ATLAS-001-AC12|PENDING|The current Atlas is regenerated from the final canonical branch HEAD and passes its checked-in JSON Schema and integrity contract.
+ATLAS-001-AC13|PENDING|Exact GitHub readback confirms the saved Atlas and EntryPoint source blob identities.
+ATLAS-001-AC14|PENDING|Required Atlas Actions jobs passed; skipped jobs are not counted as acceptance evidence.
+ATLAS-001-AC15|PENDING|A genuinely new ChatGPT conversation recovered the correct live task and completed a targeted source retrieval without user resending known links.
+ATLAS-001-AC16|PENDING|No unapproved engine, registry, branch, persistence store, reference file or orchestration layer was introduced.
