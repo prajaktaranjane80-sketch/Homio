@@ -263,7 +263,7 @@ def _validate_evidence(
         and _is_sha256(authorization.get("authorization_fingerprint")),
         "T18 has not authorized the bounded external transition.",
     )
-  def _build_gate(timestamp: str, source_baseline: Mapping[str, Any]) -> dict[str, Any]:
+def _build_gate(timestamp: str, source_baseline: Mapping[str, Any]) -> dict[str, Any]:
     subtasks: list[dict[str, Any]] = []
     for index, (task_suffix, title, priority, criteria) in enumerate(_ATLAS_WORK_PACKAGES):
         subtasks.append(
