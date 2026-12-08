@@ -31,52 +31,65 @@ If any pinned identity differs on the live branch, activation must fail closed.
 
 ## 3. Latest pre-activation evidence — 2026-12-08
 
-### Canonical branch
+### Canonical branch and publisher result
 
-- Latest branch HEAD: `344aeae1135c441498d2765389f4064becdefc5f`
-- HEAD purpose: generated Atlas publication refresh.
+- Latest branch HEAD after publication: `16747864d8196ec21819bd0db8fa7944b31eb02d`.
+- HEAD purpose: `chore(atlas): refresh source-bound project reference`.
+- HEAD parent / Atlas source commit: `6e9a6a26edade067e58b21eb2c65cd19cb5bebc8`.
 - Publisher commit changes only `REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json`.
 - Branch: `reos-development`.
 
-### Atlas publisher run #115
+### Atlas publisher run #116
 
-- Run ID: `47995591003`
-- Tested source commit: `48b917ea1dd91eb9568b5fb0b86f84b44bd43294`
+- Run ID: `47997005548`
+- Tested source commit: `6e9a6a26edade067e58b21eb2c65cd19cb5bebc8`
 - Workflow conclusion: SUCCESS.
-- Generation and validation: PASS.
+- Complete modular Atlas test command in the publisher job: PASS.
+- Deterministic generation and schema/integrity validation: PASS.
 - Canonical publication: PASS.
 - Independent GitHub readback: PASS.
-- Generated EntryPoint replacement candidate: generated and validated.
-- Modular/updater-contract job: SKIPPED.
+- EntryPoint replacement candidate generation and canonical-updater validation: PASS.
+- Separate `Validate modular Atlas and updater contracts` job: SKIPPED.
+- Stale-upstream-CI rejection step: SKIPPED because this was a push event, not a workflow_run event.
 
-The skipped job must not be counted as a pass.
+The skipped separate job is not a pass and must remain separately reported.
 
 Published Atlas JSON:
 
-- Blob SHA: `1d929a4161bd56593661f6eb68a6c6139b092a8f`
+- Blob SHA: `42cf9747bce7fa0d8623dd57ccfec25efc535984`
 - Schema: `2.0.0`
 - Overall Atlas status: `PARTIAL`
-- Inventory: 2,423 tracked entries.
-- T16 classification: 2,424 entries.
+- Pretty JSON readback: 17,032,288 characters.
+- Inventory: 2,423 tracked entries; 2,424 T16-classified entries including the Atlas self-exclusion.
 - Existing owners reconciled: 18/18.
-- Architecture traceability: 10/19 matched.
-- Unresolved document references: 1,050.
-- Unresolved imports: 2,481.
-- Symbol errors: 47.
+- Architecture: 32 documents; 10/19 requirements matched; 1,052 unresolved document references.
+- Dependency: 1,255 modules; 46 resolved import edges; 2,481 unresolved imports; 10,161 symbols; 47 symbol errors.
+- Contract graph: UNKNOWN; graph reader not invoked; zero graph contracts.
+- Test intelligence: PARTIAL; 437 test files; T19 selection not invoked; adapter test execution not performed.
+- CI intelligence: PARTIAL; 27 workflows discovered; zero validated run observations.
+- Research: UNKNOWN; ResearchCache and ResearchGate not invoked.
+- Change impact: PARTIAL; T17 not invoked; zero changed paths supplied to the Atlas module.
+- Evidence: UNKNOWN; T23 not invoked; zero evidence references.
+- Continuity: UNKNOWN; zero validated T07/T14/T24 results supplied.
+- Delivery verification: UNKNOWN; zero verified readbacks.
+- Quality: UNKNOWN; 0/19 behavior keys present and true; managed wrapper compatibility false; external ChatGPT acceptance false.
+- Session Pack: AVAILABLE, but remains at top-level key index 24 of 31.
 
-The following existing owner integrations remain incomplete:
+The following existing owner integrations and acceptance results remain incomplete:
 
-- Contract relationships.
-- T19 test selection.
-- T17 change-impact analysis.
+- Contract graph relationships.
+- T19 test selection and diagnosis.
+- T17 change-impact result integration.
 - T23 evidence resolution.
-- Research cache and research gate.
-- T07/T14/T24 continuity results.
+- ResearchCache and ResearchGate invocation/freshness.
+- T07/T14/T24 validated continuity results.
 - Delivery verification.
-- EntryPoint quality integration.
-- Actual GPT and new-chat acceptance.
+- Saved EntryPoint managed Atlas integration.
+- `PROACTIVE_ENGINEERING_QUALITY_CONTRACT` with all 19 required behavior keys.
+- Practical Session Pack retrieval/context benchmark.
+- Actual ChatGPT fresh-chat acceptance.
 
-A successful publisher run does not establish these results.
+The successful publisher run proves generation, validation, publication and readback for its tested source. It does not prove those missing owner integrations or Atlas completion.
 
 ### EntryPoint integration
 
@@ -88,29 +101,47 @@ Current blob SHA:
 
 `f21a5d993fb2692838c77acc442f7059b9861958`
 
-The saved file does not yet contain the validated managed Atlas integration and the required `PROACTIVE_ENGINEERING_QUALITY_CONTRACT`.
+The saved file still does not contain the required valid managed Atlas integration and `PROACTIVE_ENGINEERING_QUALITY_CONTRACT`.
 
-The generated candidate is not equivalent to an owner-saved replacement.
+Run #116 generated a candidate and validated it through the canonical updater. The candidate was not saved to GitHub; workflow permissions and the human GitHub Web Editor boundary remain unchanged.
 
 Candidate status:
 
 `PENDING_OWNER_GITHUB_WEB_EDITOR_SAVE`
 
-Workflow must not write the EntryPoint.
+The Atlas quality module independently confirms:
 
-### Guarded activation run #3
+- `constant_assignment_count = 0`
+- `contract_present = false`
+- `managed_block_validated = false`
+- `startup_instructions_exposure_validated = false`
+- all 19 behavior keys are missing or not true.
 
-- Run ID: `47995590987`
-- Source commit: `48b917ea1dd91eb9568b5fb0b86f84b44bd43294`
+Do not treat candidate generation or updater validation as saved-file integration. Workflow must not write the EntryPoint.
+
+### Guarded activation run #4
+
+- Run ID: `47997005551`
+- Triggering source commit: `6e9a6a26edade067e58b21eb2c65cd19cb5bebc8`
 - Validation job: SUCCESS.
 - Compilation: PASS.
-- Existing activation owner checks: PASS.
-- Transition and phase-projection regression step: PASS.
+- Required module-level activation-owner checks: PASS.
+- Existing transition and phase-projection regression tests: PASS.
 - Owner-authorized activation job: SKIPPED.
 
-Reason: the triggering commit did not contain the required owner-approval commit-message prefix.
+Exact reason: the triggering commit message was `Update PROJECT_REFERENCE_ATLAS_ACTIVATION_REQUEST.md`. The activation job condition requires a push to `reos-development` whose commit message starts with:
 
-This run did not mutate state.json and did not activate ATLAS-001.
+`[CONTROL-CENTER-ACTIVATE-PROJECT-REFERENCE-ATLAS]`
+
+The required prefix was absent. This was a condition skip, not a failed authorization attempt.
+
+Run #4 did not execute the T15/T17/T18 activation chain, did not invoke the guarded state writer, did not mutate `state.json`, and did not activate `ATLAS-001`.
+
+The live task therefore remains:
+
+`BACKEND-001-B4: PostgreSQL integration`
+
+No Atlas task is authorized until the existing owner-approved guarded activation workflow executes successfully.
 
 ## 4. Protected existing work
 
