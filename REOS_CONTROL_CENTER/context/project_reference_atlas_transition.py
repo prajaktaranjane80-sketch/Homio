@@ -1,3 +1,4 @@
+
 """Guarded activation of the Project Reference Atlas workstream.
 
 This module is a pure transition adapter. It never persists canonical state,
@@ -263,6 +264,8 @@ def _validate_evidence(
         and _is_sha256(authorization.get("authorization_fingerprint")),
         "T18 has not authorized the bounded external transition.",
     )
+
+
 def _build_gate(timestamp: str, source_baseline: Mapping[str, Any]) -> dict[str, Any]:
     subtasks: list[dict[str, Any]] = []
     for index, (task_suffix, title, priority, criteria) in enumerate(_ATLAS_WORK_PACKAGES):
@@ -514,7 +517,7 @@ def activate_project_reference_atlas_state(
         ),
         "A downstream gate is not FUTURE; refusing to reorder the roadmap.",
     )
-      dependencies = state.get("dependencies")
+    dependencies = state.get("dependencies")
     _require(
         isinstance(dependencies, dict),
         "Canonical dependency graph is missing.",
@@ -733,4 +736,3 @@ __all__ = [
     "ProjectReferenceAtlasTransitionError",
     "activate_project_reference_atlas_state",
 ]
-  
