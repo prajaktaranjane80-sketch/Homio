@@ -1,4 +1,3 @@
-
 name: HOMIO Project Reference Atlas Guarded Activation
 
 on:
@@ -31,7 +30,6 @@ jobs:
       contents: read
     env:
       PYTHONDONTWRITEBYTECODE: "1"
-      PYTHONPYCACHEPREFIX: ${{ runner.temp }}/homio-atlas-activation-pycache
 
     steps:
       - name: Checkout exact triggering source without write credentials
@@ -56,6 +54,8 @@ jobs:
 
       - name: Compile guarded transition and activation executor
         shell: bash
+        env:
+          PYTHONPYCACHEPREFIX: ${{ runner.temp }}/homio-atlas-activation-pycache
         run: |
           set -euo pipefail
           python -m py_compile \
