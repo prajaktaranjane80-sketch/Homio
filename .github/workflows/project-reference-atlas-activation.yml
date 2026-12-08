@@ -2,6 +2,11 @@ name: HOMIO Project Reference Atlas Guarded Activation
 
 on:
   push:
+    # IMPORTANT:
+    # This workflow is path-filtered. An empty commit, even with the correct
+    # owner-authorization prefix, does not trigger it. A real, non-empty change
+    # to one of the paths below is required. The activation executor separately
+    # validates the exact pinned source baseline and allowed changed-file set.
     branches:
       - reos-development
     paths:
