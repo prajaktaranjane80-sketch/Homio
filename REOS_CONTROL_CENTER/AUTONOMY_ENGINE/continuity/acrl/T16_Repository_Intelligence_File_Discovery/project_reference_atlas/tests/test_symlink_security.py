@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -8,15 +9,13 @@ from pathlib import Path
 
 from intelligence.repository_intelligence import _classify_entry
 from project_reference_atlas import build_atlas_from_context
-from tests.test_end_to_end_acceptance import (
-    EndToEndAtlasAcceptanceTests,
-    _git,
-)
+from tests import test_end_to_end_acceptance as _acceptance
+from tests.test_end_to_end_acceptance import _git
 
 
 class AtlasSymlinkSecurityTests(unittest.TestCase):
     def test_symlink_target_is_never_followed_or_copied_into_atlas(self):
-        fixture = EndToEndAtlasAcceptanceTests()
+        fixture = _acceptance.EndToEndAtlasAcceptanceTests()
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
