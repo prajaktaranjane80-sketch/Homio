@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import ast
@@ -664,6 +663,22 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
                 },
             },
         }
+        owner_directory = (
+            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+            "T07_New_Chat_Bootstrap"
+        )
+        owner_init_path = owner_directory + "/__init__.py"
+        owner_init_entry = {
+            "path": owner_init_path,
+            "mode": "100644",
+            "object_type": "blob",
+            "object_sha": "9" * 40,
+            "category": "CODE",
+            "source_kind": "PYTHON",
+        }
+        extraction["registries"]["ACRL_OWNER_ROUTING"]["entries"][
+            "repository_discovery_and_snapshot"
+        ] = "acrl_t16"
         context = SimpleNamespace(
             repository_root=Path("/tmp"),
             entrypoint_blob_sha=self.ENTRYPOINT_SHA,
@@ -678,6 +693,7 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
                     "category": "CODE",
                     "source_kind": "PYTHON",
                 },
+                owner_init_entry,
                 self.entries[owner_path],
                 self.entries[docs_path],
             ),
@@ -697,18 +713,173 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
             data["registry_extraction"]["unresolved_entries"][0]["reason"],
             "DYNAMIC_EXPRESSION_NOT_EXECUTED",
         )
-        t07 = next(item for item in data["owners"] if item["owner_key"] == "acrl_t07")
+        t07 = next(
+            item for item in data["owners"]
+            if item["directory_name"] == "T07_New_Chat_Bootstrap"
+        )
         self.assertEqual(t07["entrypoint_registration_status"], "EXACT")
+        self.assertEqual(t07["owner_key"], "acrl_t07")
         self.assertIn(
-            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
-            "T16_Repository_Intelligence_File_Discovery",
+            "acrl_t16",
             data["missing_owner_directories"],
         )
         reconciliation = data["inventory_reconciliation"]
-        self.assertEqual(reconciliation["record_count"], 3)
+        self.assertEqual(reconciliation["record_count"], 4)
         self.assertTrue(reconciliation["inventory_coverage_complete"])
-        self.assertEqual(reconciliation["resolved_count"], 1)
+        self.assertEqual(reconciliation["resolved_count"], 2)
         self.assertEqual(reconciliation["unresolved_count"], 2)
+
+
+    def test_route_directory_binding_uses_live_routes_and_never_guesses_duplicate_families(self):
+        from intelligence.ownership_intelligence import (
+            _discover_owner_directories,
+            _reconcile_route_directories,
+        )
+
+        prefix = "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+        folders = (
+            "T14_Repository_Intelligence_Context",
+            "T14_Full_Regression",
+            "T15_AI_Operator_Autonomy",
+            "T18_Safe_Execution_Authorization_Guard",
+        )
+        entries = {}
+        for index, folder in enumerate(folders, start=1):
+            init_path = prefix + folder + "/__init__.py"
+            entries[init_path] = {
+                "path": init_path,
+                "mode": "100644",
+                "object_type": "blob",
+                "object_sha": str(index) * 40,
+            }
+
+        discovered = _discover_owner_directories(entries)
+        result = _reconcile_route_directories(
+            {
+                "resume_and_repository_context": "acrl_t14",
+                "operator_autonomy": "acrl_t15",
+                "execution_authorization": "acrl_t18",
+            },
+            discovered,
+        )
+
+        self.assertEqual(len(discovered), 4)
+        by_route = {item["route_key"]: item for item in result["routes"]}
+        self.assertEqual(
+            by_route["resume_and_repository_context"]["binding_status"],
+            "AMBIGUOUS_OWNER_DIRECTORY_MATCH",
+        )
+        self.assertEqual(
+            by_route["resume_and_repository_context"]["candidate_owner_directories"],
+            [
+                prefix + "T14_Full_Regression",
+                prefix + "T14_Repository_Intelligence_Context",
+            ],
+        )
+        self.assertIsNone(
+            by_route["resume_and_repository_context"]["matched_owner_directory"]
+        )
+        self.assertEqual(by_route["operator_autonomy"]["binding_status"], "EXACT")
+        self.assertEqual(by_route["execution_authorization"]["binding_status"], "EXACT")
+
+        t14 = [
+            item for item in result["owner_directories"]
+            if item["family"] == "T14"
+        ]
+        self.assertEqual(len(t14), 2)
+        self.assertTrue(all(
+            item["entrypoint_registration_status"] == "AMBIGUOUS_OWNER_DIRECTORY_MATCH"
+            for item in t14
+        ))
+        self.assertFalse(result["route_bindings_are_unambiguous"])
+
+    def test_uninitialized_directory_and_missing_or_duplicate_routes_are_not_promoted(self):
+        from intelligence.ownership_intelligence import (
+            _discover_owner_directories,
+            _reconcile_route_directories,
+        )
+
+        prefix = "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+        init_path = prefix + "T15_AI_Operator_Autonomy/__init__.py"
+        loose_path = prefix + "T18_Safe_Execution_Authorization_Guard/owner.py"
+        entries = {
+            init_path: {
+                "path": init_path,
+                "mode": "100644",
+                "object_type": "blob",
+                "object_sha": "a" * 40,
+            },
+            loose_path: {
+                "path": loose_path,
+                "mode": "100644",
+                "object_type": "blob",
+                "object_sha": "b" * 40,
+            },
+        }
+        discovered = _discover_owner_directories(entries)
+        by_name = {item["directory_name"]: item for item in discovered}
+        self.assertEqual(
+            by_name["T18_Safe_Execution_Authorization_Guard"]["package_boundary_status"],
+            "MISSING_PACKAGE_INITIALIZER",
+        )
+        self.assertFalse(
+            by_name["T18_Safe_Execution_Authorization_Guard"]["eligible_for_ownership"]
+        )
+
+        result = _reconcile_route_directories(
+            {
+                "operator_autonomy": "acrl_t15",
+                "operator_autonomy_alias": "acrl_t15",
+                "execution_authorization": "acrl_t18",
+            },
+            discovered,
+        )
+        by_route = {item["route_key"]: item for item in result["routes"]}
+        self.assertEqual(
+            by_route["operator_autonomy"]["binding_status"],
+            "DUPLICATE_OWNER_ID_ROUTE_BINDING",
+        )
+        self.assertEqual(
+            by_route["operator_autonomy_alias"]["binding_status"],
+            "DUPLICATE_OWNER_ID_ROUTE_BINDING",
+        )
+        self.assertEqual(
+            by_route["execution_authorization"]["binding_status"],
+            "OWNER_DIRECTORY_PACKAGE_BOUNDARY_INVALID",
+        )
+        self.assertEqual(result["exact_registration_count"], 0)
+        self.assertEqual(result["duplicate_owner_id_route_count"], 2)
+        self.assertFalse(result["route_bindings_are_unambiguous"])
+
+    def test_registry_extraction_fails_closed_on_wrong_source_or_execution_claim(self):
+        from intelligence.ownership_intelligence import _load_registry_extraction
+
+        context = SimpleNamespace(entrypoint_blob_sha=self.ENTRYPOINT_SHA)
+        valid = {
+            "source_path": ENTRYPOINT_PATH,
+            "source_blob_sha": self.ENTRYPOINT_SHA,
+            "dynamic_expressions_executed": False,
+            "registries": {
+                "ACRL_OWNER_ROUTING": {
+                    "entries": {"bootstrap": "acrl_t07"},
+                    "assignment_count": 1,
+                    "unresolved_entries": [],
+                }
+            },
+        }
+        with patch(
+            "intelligence.ownership_intelligence._canonical_registry_extractor",
+            return_value=lambda _context: {**valid, "source_path": "wrong.py"},
+        ):
+            with self.assertRaisesRegex(ValueError, "canonical EntryPoint path"):
+                _load_registry_extraction(context)
+
+        with patch(
+            "intelligence.ownership_intelligence._canonical_registry_extractor",
+            return_value=lambda _context: {**valid, "dynamic_expressions_executed": True},
+        ):
+            with self.assertRaisesRegex(ValueError, "dynamic expressions were not executed"):
+                _load_registry_extraction(context)
 
 
 if __name__ == "__main__":
