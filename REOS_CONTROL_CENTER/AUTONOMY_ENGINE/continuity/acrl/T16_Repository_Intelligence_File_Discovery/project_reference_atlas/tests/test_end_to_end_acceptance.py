@@ -154,6 +154,12 @@ def startup_instructions():
         ):
             directory = acrl_root / name
             directory.mkdir(parents=True, exist_ok=True)
+
+            # Every numbered ACRL owner must be an explicit tracked package.
+            (directory / "__init__.py").write_text(
+                '"""Synthetic ACRL owner package boundary."""\n',
+                encoding="utf-8",
+            )
             (directory / "owner.py").write_text(
                 "OWNER_PRESENT = True\n",
                 encoding="utf-8",
@@ -389,11 +395,31 @@ def startup_instructions():
         owners = atlas["architecture"]["ownership_reconciliation"]["owners"]
         t14 = [item for item in owners if item["family"] == "T14"]
 
-        self.assertEqual(len(t14), 2)
+        expected_t14_directories = {
+            "T14_Full_Regression",
+            "T14_Repository_Intelligence_Context",
+        }
+        self.assertEqual(
+            {item["directory_name"] for item in t14},
+            expected_t14_directories,
+        )
         self.assertEqual(
             len({item["owner_directory"] for item in t14}),
             2,
         )
+        for owner in t14:
+            self.assertEqual(
+                owner["package_boundary_status"],
+                "EXPLICIT_PACKAGE_BOUNDARY",
+            )
+            self.assertEqual(
+                owner["package_initializer_path"],
+                owner["owner_directory"] + "/__init__.py",
+            )
+            self.assertRegex(
+                owner["package_initializer_blob_sha"],
+                r"^[0-9a-f]{40}$",
+            )
 
     def test_unknown_external_acceptance_is_not_promoted_to_verified(self):
         with tempfile.TemporaryDirectory() as temporary:
