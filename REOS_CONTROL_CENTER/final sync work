@@ -1,0 +1,168 @@
+1. Existing files ko lock karte hain
+Koi third project plan nahi banega.
+Existing file	Ab iska role
+PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md	Master architecture aur final acceptance requirements
+project_reference_atlas ka pura karane ka plan	Actual file-wise implementation aur completion tracker
+atlas audit	Historical audit evidence; baar-baar rewrite nahi karna
+AI_AGENT_ENTRYPOINT.py	AI agent ka permanent operating policy
+HOMIO_PROJECT_REFERENCE_ATLAS.json	Automatically generated project knowledge
+
+Master Plan v2.4 ko baar-baar rewrite nahi karenge.
+
+Operational plan ko ek baar root-cause execution structure ke saath synchronize karenge. Uske baad implementation ke dauran use repeatedly rewrite nahi karna hai.
+2. Actual engineering file structure
+Ye complete workstream structure rahega. Sabhi additions existing folders aur owners ke andar hongi.
+PHASE 1 — T01 Registry and ownership root cause
+First execution
+Existing folder: project_reference_atlas/
+UPDATE
+
+intelligence/ownership_intelligence.py
+
+test_project_reference_atlas.py
+
+tests/test_intelligence_integration.py
+
+Expected result: owner registry completeness, repository ownership coverage, unresolved reasons, provenance and conflicts correctly separated and tested.
+
+PHASE 2 — T02 Existing owner integration
+
+UPDATE
+- project_reference_atlas.py
+- intelligence/change_impact_intelligence.py
+- intelligence/test_intelligence.py
+- intelligence/evidence_intelligence.py
+- intelligence/continuity_intelligence.py
+- intelligence/research_intelligence.py
+- intelligence/contract_intelligence.py
+- tests/test_intelligence_integration.py
+Existing owners: T17, T19, T23, T07, T14, T24, ResearchCache and ResearchGate.
+
+Expected result: real owner invocation, validated result and source identity.
+
+PHASE 3 — T03 Compact Atlas and retrieval
+
+UPDATE
+- project_reference_atlas.py
+- intelligence/integrity_validation.py
+- intelligence/contracts.py
+- tests/test_session_pack_traceability.py
+- tests/test_end_to_end_acceptance.py
+- REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json (only if necessary)
+Expected result: no avoidable duplicate records, early Session Pack, deterministic serialization and actual retrieval proof.
+
+PHASE 4 — T04/T05 Research and compliance
+
+UPDATE
+- intelligence/research_intelligence.py
+- intelligence/architecture_intelligence.py
+- intelligence/evidence_intelligence.py
+- intelligence/delivery_verification.py
+- tests/test_intelligence_integration.py
+- tests/test_session_pack_traceability.py
+Expected result: reusable research and complete requirement-to-evidence relationships.
+
+PHASE 5 — T06 Continuity
+
+UPDATE
+- intelligence/continuity_intelligence.py
+- project_reference_atlas.py
+- tests/test_end_to_end_acceptance.py
+Existing owners T07/T14/T24.
+
+Expected result: new chat resumes correct project, state and task without repeating old research.
+
+PHASE 6 — T07 Workflow synchronization
+
+UPDATE
+- .github/workflows/homio-project-reference-atlas.yml
+- Existing publisher and readback owners
+- tests/test_end_to_end_acceptance.py
+Expected result: source changes trigger the right workflow, stale runs are rejected, only Atlas JSON gets published, and actual GitHub readback is verified.
+
+PHASE 7 — T08/T09 AI Agent integration
+
+UPDATE
+- REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py
+- project_reference_atlas/update_entrypoint_atlas_reference.py
+- intelligence/quality_intelligence.py
+- tests/test_entrypoint_updater.py
+- tests/test_quality_intelligence.py
+Expected result: working two-reference startup, proactive quality contract and no-repeat engineering behavior.
+
+PHASE 8 — T10 Final acceptance
+
+UPDATE existing tests only
+- test_project_reference_atlas.py
+- tests/test_intelligence_integration.py
+- tests/test_end_to_end_acceptance.py
+- tests/test_entrypoint_updater.py
+- tests/test_quality_intelligence.py
+- tests/test_session_pack_traceability.py
+- tests/test_module_boundaries.py
+- tests/test_symlink_security.py
+Expected result: complete regression, live publication, retrieval and real new-chat acceptance.
+
+Abhi koi nayi production file ya duplicate test runner nahi banega. Nayi file sirf tab add hogi jab existing owner ke andar required responsibility represent karna technically possible na ho aur uska concrete evidence mile.
+3. Root-cause synchronization ka fixed workflow
+Yahi sabse important change hoga. Har file ko individually research karke baar-baar update nahi karna hai.
+1. Root-cause identification
+   
+   Ek actual problem identify karna aur uska responsible existing owner locate karna.
+2. Dependency tracing
+   
+   Owner ka input kahan se aata hai, kaun consume karta hai aur output kahan jaata hai.
+3. Synchronized file bundle
+   
+   Ek hi root cause se affected source files aur tests ko ek implementation bundle mein rakhna.
+4. Complete file replacements
+   
+   Har affected file ka full replacement, exact GitHub path ke saath. Micro-patches nahi.
+5. Independent verification
+   
+   Saved GitHub content, SHA, tests aur relevant Actions jobs verify karna.
+6. Root-cause closure
+   
+   Same root cause ko verified evidence ke saath close karna. Unchanged files ka audit dobara nahi.
+7. Next dependency
+   
+   Sirf ab next authorized work unit par jaana.
+
+4. Repeat research aur context waste rokne ke rules
+Ye rules implementation structure ka mandatory part honge:
+Situation	Fixed behavior
+File SHA unchanged	Previous verified findings reuse
+File SHA changed	Sirf affected dependencies recheck
+Same failure signature	Previous root cause and diagnosis reuse
+New failure	Exact failing job/log se investigate
+Existing owner available	Usi owner ko reuse
+Test already passed on same source	Unnecessarily repeat nahi
+Required full regression	Kabhi skip nahi
+Job skipped	PASS nahi count karna
+Generated candidate	Saved file nahi maana jayega
+Atlas published	Full completion nahi maana jayega
+
+Har work bundle ka ek permanent evidence identity hoga:
+
+Root cause + Owner + Input SHA + Output SHA + Test SHA + Actions Run/Attempt + Readback
+
+Isi se pata chalega ki wahi kaam pehle ho chuka hai ya genuinely kuch badla hai.
+5. Ab implementation kaise aage badhega?
+Current live state.json T01 ko authorize karta hai. Isliye hum seedha poore project ke 30 files ek saath rewrite karne nahi jayenge.
+
+Pehla deliverable ek complete synchronized T01 bundle hoga:
+T01 — Safe registry and ownership
+Current authorized task
+Complete replacement files
+1. intelligence/ownership_intelligence.py
+2. test_project_reference_atlas.py
+3. tests/test_intelligence_integration.py
+Ek hi root-cause objective: ACRL registration coverage aur complete repository ownership coverage ka distinction; correct statuses, provenance aur regression tests.
+
+Exit gate: T01 ke teeno live acceptance criteria verified honge. Uske baad hi next authorized subtask.
+
+Mujhe tumse purani links ya wahi audit dobara nahi mangna hai. Current live versions aur unke SHA already identify kiye hain.
+
+Ek aur important baat: Main har phase ke baad naya master plan ya naya research document nahi banaunga. Implementation files badlengi, actual tests chalenge, GitHub par readback hoga aur existing operational tracker mein sirf verified evidence update hoga.
+
+Maksad ab documents ki sankhya badhana nahi hai. Maksad hai ki tumhara HOMIO / REOS Atlas sach mein complete ho, aur agle GPT session mein tumhe wahi research aur audit phir se shuru na karna pade.
