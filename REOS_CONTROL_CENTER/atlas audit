@@ -1,0 +1,138 @@
+हाँ, इस बार live repository से पूरा मिलान करने पर स्पष्ट हुआ कि आपके operational plan में requirements पहले से थीं, लेकिन उन requirements को वास्तविक source files, owner interfaces, inputs, outputs और tests से जोड़ने वाला implementation map अधूरा था। साथ में उसके कुछ live-status हिस्से पुराने हो चुके हैं। इसलिए सिर्फ उसी file में सामान्य बातें बढ़ाने से समस्या हल नहीं होगी।
+1. असली root cause — तीन अलग समस्याएँ
+1. Plan synchronization टूट गया है
+
+Operational plan v2.4.1 में कई जगह BACKEND-001-B4 को current task लिखा है। लेकिन live state.json में वर्तमान task ATLAS-001-T01 — Safe registry and owner extraction है। इस वजह से नया session पुराने task context से शुरू हो सकता है।
+
+Live state SHA: c70e713b… · Work Plan SHA: 4c5e83f3…
+
+
+2. Intelligence modules मौजूद हैं, पर owner inputs नहीं मिल रहे
+
+Generator project_reference_atlas.py intelligence modules को call करता है, लेकिन T17, T19, T23 और T07/T14/T24 के वास्तविक validated outputs, ResearchCache/ResearchGate results और external readback evidence नहीं जोड़ता। इसलिए modules सही तरीके से PARTIAL या UNKNOWN लौटाते हैं।
+
+
+3. Repository inventory और ACRL ownership को एक status में मिला दिया गया है
+
+Live Atlas में ACRL के 18/18 owner directories और 18/18 exact EntryPoint registrations मौजूद हैं। लेकिन ownership adapter पूरे repository के 2,425 tracked paths को उन्हीं ACRL owner directories से reconcile करता है। इससे 2,014 paths categorized unresolved हो जाते हैं और पूरी ownership module PARTIAL रहती है।
+
+
+T01 में वास्तविक स्थिति
+Registry and owner extraction
+Atlas status PARTIAL
+
+18/18
+ACRL owner registrations
+
+0
+Conflicting owner claims
+
+411
+Resolved repository paths
+
+2,014
+Categorized unresolved paths
+
+0
+Stale owner references
+
+0
+Invalid Git provenance records
+
+
+
+महत्त्वपूर्ण अंतर: 2,014 unresolved entries का अर्थ 2,014 missing ACRL owner registrations नहीं है। सभी 2,425 paths का explicit outcome मौजूद है; कई paths ACRL ownership boundary के बाहर हैं। इसे अलग-अलग report करना होगा, पर unresolved paths को छिपाकर ownership को CURRENT नहीं करना है।
+
+Run #135 में 58 modular tests सफल हुए। Registry के dynamic-expression, duplicate-owner, conflict, stale-reference और blob/mode provenance tests भी चले। अलग modular/updater-contract job push event पर skipped था क्योंकि उसकी condition केवल pull request event के लिए है। उसे pass नहीं गिनना है; मुख्य job में 58 tests वास्तव में चले थे।
+2. किन files को update करना है
+मैं Master Plan v2.4 को अभी नहीं बदलूँगा। वह approved और scope-frozen है। Operational plan को उसी existing path पर update करना चाहिए।
+File path	Root-cause आधारित काम
+REOS_CONTROL_CENTER/project_reference_atlas ka pura karane ka plan	v2.4.2 update: stale B4 baseline हटाना, current T01 sync, exact file/function/input/output/test matrix और dependency flow जोड़ना।
+.../project_reference_atlas/intelligence/ownership_intelligence.py	ACRL registry coverage और पूरे repository की path-ownership coverage को अलग report करना। कुल ownership status PARTIAL ही रह सकता है।
+.../project_reference_atlas/test_project_reference_atlas.py	Split status, 18/18 registrations, categorized unresolved paths, SHA/mode provenance और conflict/stale cases के assertions बढ़ाना।
+.../project_reference_atlas/tests/test_intelligence_integration.py	Live owner adapter के output और provenance integration को test करना।
+.../project_reference_atlas/project_reference_atlas.py	T02 से आगे वास्तविक owner results को generator के existing module calls तक पहुँचाना; default empty inputs पर निर्भरता हटाना।
+.../project_reference_atlas/intelligence/ के मौजूदा modules	संबंधित T02–T09 task में ही अपने existing owner contracts और outputs के अनुसार update करना।
+REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py	Existing updater से Atlas startup reference और PROACTIVE_ENGINEERING_QUALITY_CONTRACT जोड़ना; पूरी existing policy preserve करनी है।
+.../project_reference_atlas/update_entrypoint_atlas_reference.py	Existing managed block और startup_instructions() integration का candidate, idempotence और validation कायम रखना।
+.../project_reference_atlas/tests/test_entrypoint_updater.py	Preservation, duplicate/malformed block, idempotence और effective startup tests।
+.github/workflows/homio-project-reference-atlas.yml	Existing event coverage, required job outcomes, stale-run rejection और canonical readback के tests।
+
+REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json को केवल तभी बदलना है जब नए, आवश्यक output fields मौजूदा schema में represent नहीं हो सकते। backend-ci.yml को बिना नए failing trigger test के दोबारा नहीं बदलना है।
+3. T01–T11 का exact implementation structure
+यह नया engine या दूसरा implementation plan नहीं है। यह आपके मौजूदा दस work packages को वास्तविक owners और files से जोड़ने वाला map है।
+State task	मुख्य existing files / owners	आवश्यक implementation और proof
+T01 — Safe registry and owner extraction	project_reference_atlas.py, ownership_intelligence.py, test_project_reference_atlas.py	Safe AST extraction, exact ownership scope, categorized unresolved paths, duplicate/stale/conflict और SHA/mode proof।
+T02 — ACRL and T16 integration	project_reference_atlas.py, contract_intelligence.py, change_impact_intelligence.py, test_intelligence.py, evidence_intelligence.py, continuity_intelligence.py	T16/T17/T19/T23 तथा T07/T14/T24 के असली outputs को उनके contracts से integrate करना; failure और malformed result tests।
+T03 — Compact Atlas and schema	project_reference_atlas.py, integrity_validation.py, project_reference_atlas.schema.json	Session Pack सबसे पहले serialize करना, duplicate module serialization हटाना, actual retrieval benchmark और schema/migration proof।
+T04 — Research reuse	research_intelligence.py, existing AUTONOMY_ENGINE/research/research_cache.py, research_gate.py, research_policy.py	Existing ResearchCache/ResearchGate invoke करना, provenance/freshness और changed-input-only invalidation।
+T05 — Requirement and delivery verification	architecture_intelligence.py, evidence_intelligence.py, delivery_verification.py	Requirement → document → implementation SHA → test SHA → Actions run/attempt → evidence; saved-file readback अलग प्रमाणित करना।
+T06 — Cross-chat continuity	continuity_intelligence.py, generator Session Pack, T07/T14/T24, EntryPoint	Live state से Session Pack और genuine new-chat resume proof; stale context को reject करना।
+T07 — Workflow and publication	Existing Atlas workflow, existing publisher and tests	Source-writer trigger mapping, concurrency/stale-run protection, Atlas-only publication और canonical remote readback।
+T08 — EntryPoint integration	EntryPoint, existing updater, test_entrypoint_updater.py	एक managed block, startup integration, complete owner-saved replacement और exact GitHub readback।
+T09 — Quality and no-repeat contract	EntryPoint, quality_intelligence.py, test_quality_intelligence.py	19 measurable behavior keys, evidence-bound status, root-cause reuse और Yellow Point approval boundary।
+T10 — End-to-end acceptance	Existing Atlas suite, schema, workflow and integration tests	Complete tests, fresh generation, selective invalidation, actual GPT/new-chat retrieval और source-bound evidence।
+T11 — Final acceptance/freeze	Existing guarded Control Center transition owner	Ten work packages और 16 acceptance criteria की evidence review; final guarded transition।
+
+4. Synchronized working flow
+सभी files एक-दूसरे से इस क्रम में काम करेंगी। किसी downstream module को खाली या अनुमानित input देकर PASS नहीं बनाया जाएगा।
+Live authority
+
+state.json + AI_AGENT_ENTRYPOINT.py + current GitHub HEAD
+
+
+T16 repository snapshot and safe registry extraction
+
+Exact Git tree, blob SHA, mode, AST extraction
+
+
+Existing ACRL owner reconciliation
+
+T01 ownership results, categorized unresolved paths, provenance
+
+
+Existing owner outputs
+
+T17 / T19 / T23 / T07 / T14 / T24 + ResearchCache / ResearchGate
+
+
+Atlas intelligence assembly
+
+Requirements, contracts, dependencies, tests, CI, evidence, continuity, quality
+
+
+Compact Atlas + Session Pack
+
+Schema, deterministic serialization, integrity
+
+
+Existing GitHub Actions publisher
+
+Required tests → publish only Atlas JSON → canonical readback
+
+
+EntryPoint owner-save and verification
+
+Updater candidate → GitHub Web Editor save → exact blob readback
+
+
+Actual new-chat acceptance
+
+Correct project, task, authority, evidence and targeted retrieval
+
+
+Guarded Control Center transition
+
+Only after the relevant acceptance evidence is complete
+
+
+5. कौन-सी नई files बनानी हैं?
+अभी कोई नया production engine, registry, cache, API, reference file या workflow नहीं बनाना है। दो primary project-reference files ही रहेंगी।
+
+नई test file भी default में नहीं बनानी है। Existing test owners में ही tests बढ़ाने हैं। केवल T03 में retrieval/serialization benchmark को मौजूदा tests में साफ़ तरीके से रखना संभव न हो, तब एक focused test file प्रस्तावित होगी—वह भी उसी existing tests/ directory में।
+मेरी implementation ruling
+1. पहले Work Plan v2.4.2: उसी existing operational file में current live authority, file/function matrix, owner input/output contracts, dependency order और proof gates जोड़ने हैं। Master Plan v2.4 को नहीं छेड़ना।
+2. फिर T01: ownership module में ACRL routing completeness और repository-wide path coverage अलग-अलग दिखानी है; existing tests में उसका proof जोड़ना है। Overall PARTIAL status को छिपाना नहीं।
+3. T01 के बाद ही T02: existing ACRL owner contracts के वास्तविक outputs integrate करने हैं। इसके बाद T03–T10 अपने state-authorized order में।
+4. अंत में T11: final acceptance, fresh new-chat test, exact readback और guarded Control Center transition।
+अभी कोई source file बदली नहीं है और कोई task complete mark नहीं किया गया है। यह live source, generated Atlas और workflow evidence से निकला implementation map है। Live state में T01 अभी CURRENT है और सभी 16 acceptance criteria PENDING हैं—इसलिए अगला वास्तविक code change T01 के owner files और focused tests में होना चाहिए, न कि सीधे T02 या EntryPoint पर छलाँग लगाना।
