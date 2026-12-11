@@ -1,10 +1,10 @@
-
 from __future__ import annotations
 
 import json
 import subprocess
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -372,6 +372,48 @@ def startup_instructions():
             "T19_Unregistered_Physical_Owner",
             route_reconciliation["unregistered_owner_directories"],
         )
+
+    def test_owner_reconciliation_rejects_invalid_git_mode_even_when_claim_matches(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self._create_repository(root)
+
+            context = self._context(root)
+            owner_path = (
+                "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+                "T07_New_Chat_Bootstrap/owner.py"
+            )
+            malformed_entries = tuple(
+                {
+                    **entry,
+                    "mode": "100777",
+                }
+                if entry["path"] == owner_path
+                else entry
+                for entry in context.tracked_entries
+            )
+            context = replace(
+                context,
+                tracked_entries=malformed_entries,
+            )
+
+            result = build_ownership_intelligence(context)
+
+        inventory = result.records[0]["inventory_reconciliation"]
+        owner_record = next(
+            item
+            for item in inventory["records"]
+            if item["path"] == owner_path
+        )
+
+        self.assertEqual(owner_record["ownership_status"], "UNRESOLVED")
+        self.assertIsNone(owner_record["owner"])
+        self.assertIn(
+            "INVALID_GIT_MODE_OR_OBJECT_TYPE",
+            owner_record["reason_codes"],
+        )
+        self.assertEqual(inventory["invalid_provenance_count"], 1)
+        self.assertGreater(inventory["unresolved_count"], 0)
 
     def test_quality_adapter_never_claims_external_behavior_acceptance(self):
         with tempfile.TemporaryDirectory() as temporary:
