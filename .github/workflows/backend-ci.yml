@@ -363,3 +363,48 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/reusable-core008-t10-approval.yml
+
+  control_center_complete_atlas_t01:
+    name: Guarded Control Center completion (ATLAS-001-T01)
+    if: >-
+      ${{
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/reos-development' &&
+        github.actor == 'prajaktaranjane80-sketch' &&
+        startsWith(
+          github.event.head_commit.message,
+          '[CONTROL-CENTER-COMPLETE-ATLAS-001-T01]'
+        )
+      }}
+    needs: verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      actions: read
+      contents: write
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout exact owner-authorized source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Verify exact Atlas evidence and execute guarded T01 transition
+        shell: bash
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          python REOS_CONTROL_CENTER/context/project_reference_atlas_t01_completion.py
