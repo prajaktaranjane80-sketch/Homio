@@ -1,3 +1,4 @@
+
 1. Existing files ko lock karte hain
 Koi third project plan nahi banega.
 Existing file	Ab iska role
@@ -160,6 +161,25 @@ Complete replacement files
 Ek hi root-cause objective: ACRL registration coverage aur complete repository ownership coverage ka distinction; correct statuses, provenance aur regression tests.
 
 Exit gate: T01 ke teeno live acceptance criteria verified honge. Uske baad hi next authorized subtask.
+
+Mandatory owner save / guarded-transition step (T01):
+
+T01 source implementation, tests, Atlas publication and readback are already passing on the verified source snapshot. T01 is still CURRENT only because its existing guarded Control Center transition was skipped: the owner commit subject did not contain the required authorization prefix.
+
+Isliye T01 source files ko sirf transition trigger karne ke liye dobara edit nahi karna hai. Is existing operating file mein ye permanent instruction add karke ek real content change save karna hai:
+
+1. GitHub Web Editor se isi file ko `reos-development` branch par repository owner account `prajaktaranjane80-sketch` ke through save karo.
+2. Commit subject exactly ye rakho:
+
+   `[CONTROL-CENTER-COMPLETE-ATLAS-001-T01] Record the mandatory owner transition trigger`
+
+3. Commit subject ko exact prefix se start hona mandatory hai. Ye push-time authorization check hai; normal commit message par guarded transition `SKIPPED` hota hai.
+4. Blank/no-op commit mat banana. Is section ko add karna actual meaningful content change hai.
+5. Save ke baad exact source commit ke liye Atlas publisher, complete modular Atlas tests aur independent Atlas readback successful hone chahiye. Backend/ACRL verification bhi successful honi chahiye.
+6. `Guarded Control Center completion (ATLAS-001-T01)` job ka result `success` hona chahiye, `skipped` nahi. Phir live `state.json` readback se confirm karo: T01 = `DONE`, T02 = `CURRENT`, aur state integrity valid.
+7. Jab tak ye exact guarded transition aur readback prove na ho, T02 implementation start nahi karni hai.
+
+Ye authorization rule har guarded subtask transition ke liye applicable owner/process evidence ko preserve karega; T01 ke baad aane wale kisi bhi subtask ke liye uska apna exact Control Center guard prefix hi use hoga.
 
 Mujhe tumse purani links ya wahi audit dobara nahi mangna hai. Current live versions aur unke SHA already identify kiye hain.
 
