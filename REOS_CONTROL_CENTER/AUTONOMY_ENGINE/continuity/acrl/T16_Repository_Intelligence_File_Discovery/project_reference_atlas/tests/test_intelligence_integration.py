@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -46,7 +47,7 @@ def _git(root: Path, *args: str) -> str:
     ).strip()
 
 
-class AtlasAdapterIntegrationTests:
+class AtlasAdapterIntegrationTests(unittest.TestCase):
 
     def _document_registry_fixture(self) -> dict[str, dict[str, str]]:
         """Build explicit physical path references for the fixture owners."""
