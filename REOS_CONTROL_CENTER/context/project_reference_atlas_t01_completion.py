@@ -376,8 +376,30 @@ def validate_atlas(atlas: dict, source_sha: str) -> dict:
             stop("ownership inventory has malformed or duplicate path identities")
 
         paths.add(item["path"])
-        status = item.get("ownership_status")
+        object_sha = item.get("object_sha")
+        mode = item.get("mode")
+        object_type = item.get("object_type")
+        expected_object_type = {
+            "100644": "blob",
+            "100755": "blob",
+            "120000": "blob",
+            "160000": "commit",
+        }.get(mode)
+        source_provenance = item.get("authority_provenance")
 
+        if (
+            not isinstance(object_sha, str)
+            or len(object_sha) != 40
+            or any(char not in "0123456789abcdef" for char in object_sha)
+            or expected_object_type != object_type
+            or item.get("source_commit_sha") != source_sha
+            or not isinstance(source_provenance, dict)
+            or source_provenance.get("entrypoint_path") != ENTRYPOINT_PATH
+            or source_provenance.get("entrypoint_blob_sha") != expected_entrypoint
+        ):
+            stop("tracked path has invalid exact Git SHA/mode or EntryPoint provenance")
+
+        status = item.get("ownership_status")
         if status not in STATUSES:
             stop("a tracked path has no single RESOLVED/UNRESOLVED/CONFLICTED outcome")
 
@@ -561,7 +583,6 @@ def main() -> None:
     )
 
     controller = str(ROOT / CONTROLLER)
-
     subprocess.run(
         [sys.executable, controller, "verify-state"],
         cwd=ROOT,
@@ -575,19 +596,21 @@ def main() -> None:
         f"18 exact routes; {metrics['inventory_count']} explicit tracked-path outcomes"
     )
 
-    subprocess.run(
-        [
-            sys.executable,
-            controller,
-            "complete-subtask",
-            "ATLAS-001-T01",
-            "--note",
-            note,
-        ],
-        cwd=ROOT,
-        check=True,
-        timeout=120,
-    )
+    # Match the canonical guarded-transition convention so state.json stores
+    # the repository-relative packet path, never an ephemeral runner path.
+    os.chdir(ROOT)
+    sys.path.insert(0, str(ROOT))
+    import REOS_CONTROL_CENTER.reos_control_center as control_center
+
+    control_center.PACKETS = Path("REOS_CONTROL_CENTER/packets")
+    sys.argv = [
+        CONTROLLER,
+        "complete-subtask",
+        "ATLAS-001-T01",
+        "--note",
+        note,
+    ]
+    control_center.main()
 
     subprocess.run(
         [sys.executable, controller, "verify-state"],
@@ -601,6 +624,9 @@ def main() -> None:
         "post-transition state",
     )
     check_state(completed, completed=True)
+
+    if completed.get("session", {}).get("last_handoff") != "REOS_CONTROL_CENTER/packets/NEW_CHAT_PACKET.txt":
+        stop("Control Center handoff path is not repository-relative")
 
     with evidence.open("a", encoding="utf-8", newline="\n") as stream:
         stream.write(
@@ -681,9 +707,6 @@ def main() -> None:
         "remote state",
     )
     check_state(remote_state, completed=True)
-
-    sys.path.insert(0, str(ROOT / "REOS_CONTROL_CENTER"))
-    import reos_control_center as control_center
 
     if (
         remote_state.get("integrity", {}).get("sha256")
