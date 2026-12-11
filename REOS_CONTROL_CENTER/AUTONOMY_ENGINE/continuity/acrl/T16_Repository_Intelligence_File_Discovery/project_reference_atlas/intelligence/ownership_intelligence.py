@@ -1,4 +1,3 @@
-
 """Exact ACRL ownership reconciliation adapter; no owner registry is created.
 
 The adapter consumes the canonical T16 Atlas registry extractor instead of
@@ -27,6 +26,15 @@ from .contracts import (
 ACRL_ROOT = "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl"
 ENTRYPOINT_PATH = "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
 _SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
+
+# Git leaf-entry modes and their only valid object types.
+# Directories are not emitted by the recursive tracked-file inventory.
+_GIT_LEAF_MODE_OBJECT_TYPES = {
+    "100644": "blob",
+    "100755": "blob",
+    "120000": "blob",
+    "160000": "commit",
+}
 
 # Physical package boundaries are discovered from the immutable Git tree.
 # The EntryPoint ACRL_OWNER_ROUTING registry remains the sole route authority.
@@ -370,14 +378,17 @@ def _inventory_owner_reconciliation(
         mode = str(entry.get("mode") or "")
         object_type = str(entry.get("object_type") or "UNKNOWN")
         sha_valid = bool(_SHA1_RE.fullmatch(sha))
-        mode_valid = bool(mode)
-        provenance_valid = sha_valid and mode_valid and bool(_SHA1_RE.fullmatch(source_commit_sha))
+        mode_valid = _GIT_LEAF_MODE_OBJECT_TYPES.get(mode) == object_type
+        source_commit_valid = bool(_SHA1_RE.fullmatch(source_commit_sha))
+        provenance_valid = sha_valid and mode_valid and source_commit_valid
         reason_codes: list[str] = []
         owner_record: dict[str, Any] | None = None
 
         if not provenance_valid:
             invalid_provenance_count += 1
             reason_codes.append("MISSING_OR_INVALID_EXACT_GIT_PROVENANCE")
+            if not mode_valid:
+                reason_codes.append("INVALID_GIT_MODE_OR_OBJECT_TYPE")
 
         if len(claims) > 1:
             status = "CONFLICTED"
@@ -616,6 +627,8 @@ def build_ownership_intelligence(context: Any) -> ModuleResult:
         findings.append("Conflicting physical directory claims were detected and were not silently selected.")
     if inventory["stale_owner_reference_count"]:
         findings.append("Stale or SHA/mode-mismatched owner references were detected.")
+    if inventory["invalid_provenance_count"]:
+        findings.append("One or more tracked Git entries have invalid SHA, mode, object-type, or source-commit provenance.")
     if registry_unresolved:
         findings.append("The canonical EntryPoint extractor preserved unresolved dynamic registry entries.")
     if reconciliation["invalid_route_count"]:
