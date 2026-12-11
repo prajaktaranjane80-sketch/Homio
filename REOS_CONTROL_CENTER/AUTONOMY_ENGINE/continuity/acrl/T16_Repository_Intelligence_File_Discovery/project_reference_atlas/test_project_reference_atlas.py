@@ -358,7 +358,6 @@ DOCUMENT_REGISTRY = {
 '''
         with tempfile.TemporaryDirectory() as temporary:
             result, blob_sha = self._extract_registries(
-
                 Path(temporary),
                 source,
             )
@@ -516,6 +515,10 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
             by_path["linked-secret.txt"]["reason_codes"],
             ["SYMLINK_TARGET_NOT_FOLLOWED_OWNER_UNRESOLVED"],
         )
+        self.assertNotIn(
+            "INVALID_GIT_MODE_OR_OBJECT_TYPE",
+            by_path["linked-secret.txt"]["reason_codes"],
+        )
         sensitive = next(item for item in result["records"] if item["path_redacted"])
         self.assertTrue(sensitive["path"].startswith("REDACTED/SENSITIVE/"))
         self.assertNotIn("private/.env", str(result))
@@ -624,6 +627,91 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
         )
         self.assertEqual(result["invalid_provenance_count"], 1)
 
+    def test_valid_git_leaf_mode_object_type_pairs_remain_eligible(self):
+        valid_pairs = (
+            ("100644", "blob"),
+            ("100755", "blob"),
+            ("120000", "blob"),
+            ("160000", "commit"),
+        )
+
+        for mode, object_type in valid_pairs:
+            with self.subTest(mode=mode, object_type=object_type):
+                entries = {
+                    self.owner_path: {
+                        **self.entries[self.owner_path],
+                        "mode": mode,
+                        "object_type": object_type,
+                    }
+                }
+                owner = dict(self.owner)
+                owner["tracked_files"] = [
+                    {
+                        **self.owner["tracked_files"][0],
+                        "mode": mode,
+                    }
+                ]
+
+                result = self._reconcile(
+                    entries=entries,
+                    owners=[owner],
+                )
+                record = result["records"][0]
+
+                self.assertEqual(record["ownership_status"], "RESOLVED")
+                self.assertNotIn(
+                    "INVALID_GIT_MODE_OR_OBJECT_TYPE",
+                    record["reason_codes"],
+                )
+                self.assertEqual(result["invalid_provenance_count"], 0)
+
+    def test_invalid_git_mode_or_object_type_cannot_be_resolved_by_matching_claim(self):
+        invalid_pairs = (
+            ("100777", "blob"),
+            ("100644", "commit"),
+            ("120000", "commit"),
+            ("160000", "blob"),
+            ("040000", "tree"),
+            ("unknown-mode", "blob"),
+        )
+
+        for mode, object_type in invalid_pairs:
+            with self.subTest(mode=mode, object_type=object_type):
+                entries = {
+                    self.owner_path: {
+                        **self.entries[self.owner_path],
+                        "mode": mode,
+                        "object_type": object_type,
+                    }
+                }
+                owner = dict(self.owner)
+                owner["tracked_files"] = [
+                    {
+                        **self.owner["tracked_files"][0],
+                        "mode": mode,
+                    }
+                ]
+
+                result = self._reconcile(
+                    entries=entries,
+                    owners=[owner],
+                )
+                record = result["records"][0]
+
+                self.assertEqual(record["ownership_status"], "UNRESOLVED")
+                self.assertIsNone(record["owner"])
+                self.assertIn(
+                    "MISSING_OR_INVALID_EXACT_GIT_PROVENANCE",
+                    record["reason_codes"],
+                )
+                self.assertIn(
+                    "INVALID_GIT_MODE_OR_OBJECT_TYPE",
+                    record["reason_codes"],
+                )
+                self.assertEqual(result["invalid_provenance_count"], 1)
+                self.assertEqual(result["resolved_count"], 0)
+                self.assertEqual(result["conflicted_count"], 0)
+
     def test_running_generator_is_reused_without_loading_a_second_parser_module(self):
         import sys
         from intelligence.ownership_intelligence import _canonical_registry_extractor
@@ -728,7 +816,6 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
         self.assertTrue(reconciliation["inventory_coverage_complete"])
         self.assertEqual(reconciliation["resolved_count"], 2)
         self.assertEqual(reconciliation["unresolved_count"], 2)
-
 
     def test_route_directory_binding_uses_live_routes_and_never_guesses_duplicate_families(self):
         from intelligence.ownership_intelligence import (
