@@ -1,47 +1,28 @@
-"""Change-impact adapter over existing T17; never fabricates a baseline."""
+
+"""Atlas adapter over the canonical T17 owner and shared source delta."""
+
 from __future__ import annotations
 
-import importlib
-import sys
-from typing import Any, Mapping, Sequence
+from typing import Any, Sequence
 
 from .contracts import (
     AtlasContext,
     ModuleResult,
     ModuleStatus,
-    SourceReference,
     make_module_result,
-    normalize_repo_path,
 )
-
-T17_PACKAGE = (
-    "REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl."
-    "T17_Change_Impact_Dependency_Analysis"
-)
+from .acrl_integration import build_integration_bundle
+from .acrl_integration.owner_loader import source_references
 
 
-def _entries(context: AtlasContext) -> dict[str, Mapping[str, Any]]:
-    result: dict[str, Mapping[str, Any]] = {}
-    for entry in context.tracked_entries:
-        path = normalize_repo_path(str(entry.get("path", "")))
-        if path in result:
-            raise ValueError(f"Duplicate tracked path: {path}")
-        result[path] = entry
-    return result
-
-
-def _load_t17_report_type(root: Any) -> type:
-    root_text = str(root)
-    if root_text not in sys.path:
-        sys.path.insert(0, root_text)
-
-    module = importlib.import_module(T17_PACKAGE + ".impact_models")
-    report_type = getattr(module, "ChangeImpactReport", None)
-
-    if not isinstance(report_type, type):
-        raise ImportError("Existing T17 ChangeImpactReport is unavailable")
-
-    return report_type
+def _module_status(value: str) -> ModuleStatus:
+    return {
+        "CURRENT": ModuleStatus.CURRENT,
+        "NOT_APPLICABLE": ModuleStatus.NOT_APPLICABLE,
+        "BLOCKED": ModuleStatus.BLOCKED,
+        "UNAVAILABLE": ModuleStatus.UNAVAILABLE,
+        "FAILED": ModuleStatus.FAILED,
+    }.get(value, ModuleStatus.PARTIAL)
 
 
 def build_change_impact_intelligence(
@@ -51,113 +32,176 @@ def build_change_impact_intelligence(
     deleted_paths: Sequence[str] = (),
     impact_report: Any | None = None,
 ) -> ModuleResult:
-    """Accept only an existing T17 report or explicitly supplied change inputs.
+    bundle = build_integration_bundle(context)
+    change_context = bundle.change_test_context
+    delta = (
+        change_context.source_delta
+        if change_context is not None
+        else None
+    )
 
-    The Atlas generator does not infer a base commit or label the current
-    repository as changed/unchanged without a verified previous baseline.
-    """
-    entries = _entries(context)
-    changed: list[str] = []
-    deleted: list[str] = []
+    outcome = bundle.owner_outcomes.get("T17")
     errors: list[str] = []
 
-    for value in changed_paths:
+    changed = tuple(
+        delta.changed_paths if delta is not None else ()
+    )
+    deleted = tuple(
+        delta.deleted_paths if delta is not None else ()
+    )
+
+    # A caller cannot silently replace the canonical Git delta with a
+    # manually supplied path list.
+    if changed_paths and tuple(sorted(set(changed_paths))) != tuple(
+        sorted(set(changed))
+    ):
+        errors.append(
+            "Caller changed_paths differ from the verified source delta."
+        )
+
+    if deleted_paths and tuple(sorted(set(deleted_paths))) != tuple(
+        sorted(set(deleted))
+    ):
+        errors.append(
+            "Caller deleted_paths differ from the verified source delta."
+        )
+
+    report = (
+        impact_report
+        if impact_report is not None
+        else (
+            change_context.t17_report
+            if change_context is not None
+            else None
+        )
+    )
+
+    if report is not None:
         try:
-            changed.append(normalize_repo_path(value))
-        except ValueError:
-            errors.append("One or more changed paths are invalid.")
+            owners = bundle.state_context.owners
+            if not isinstance(
+                report,
+                owners.t17.ChangeImpactReport,
+            ):
+                raise TypeError(
+                    "Report is not the canonical T17 ChangeImpactReport."
+                )
 
-    for value in deleted_paths:
-        try:
-            deleted.append(normalize_repo_path(value))
-        except ValueError:
-            errors.append("One or more deleted paths are invalid.")
-
-    changed = sorted(set(changed), key=str.casefold)
-    deleted = sorted(set(deleted), key=str.casefold)
-
-    report_payload: dict[str, Any] | None = None
-    report_status = "UNKNOWN_NO_VERIFIED_CHANGE_BASELINE"
-
-    if impact_report is not None:
-        expected = _load_t17_report_type(context.repository_root)
-        if not isinstance(impact_report, expected):
-            errors.append(
-                "Supplied change-impact report is not the existing T17 report type."
+            analyzer = owners.t17.ChangeImpactAnalyzer(
+                context.repository_root
             )
-            report_status = "REJECTED_INVALID_T17_REPORT"
-        else:
-            if not hasattr(impact_report, "to_dict"):
-                errors.append("T17 report does not expose canonical to_dict().")
-                report_status = "REJECTED_INVALID_T17_REPORT"
-            else:
-                report_payload = impact_report.to_dict()
-                report_status = "EXISTING_T17_REPORT_ACCEPTED"
-    elif changed or deleted:
-        report_status = "UNKNOWN_T17_REPORT_NOT_SUPPLIED"
+            analyzer.validate_report(report)
+
+            if report.state_mutated or report.execution_authorized:
+                raise ValueError(
+                    "T17 report violates its read-only authority boundary."
+                )
+
+            if tuple(report.changed_paths) != changed:
+                raise ValueError(
+                    "T17 report is not bound to the exact source delta."
+                )
+
+        except Exception as exc:
+            errors.append(
+                f"T17 report validation failed: {type(exc).__name__}: {exc}"
+            )
+            report = None
+
+    outcome_status = (
+        outcome.status
+        if outcome is not None
+        else "UNAVAILABLE"
+    )
+
+    if errors:
+        status = ModuleStatus.FAILED
+    elif outcome_status == "NOT_APPLICABLE":
+        status = ModuleStatus.NOT_APPLICABLE
+    elif report is not None and report.ready_for_handoff:
+        status = ModuleStatus.CURRENT
+    elif outcome_status == "UNAVAILABLE":
+        status = ModuleStatus.UNAVAILABLE
+    elif outcome_status == "FAILED":
+        status = ModuleStatus.FAILED
+    elif outcome_status == "BLOCKED":
+        status = ModuleStatus.BLOCKED
     else:
-        report_status = "UNKNOWN_BASELINE_AND_CHANGED_PATHS_NOT_SUPPLIED"
+        status = ModuleStatus.PARTIAL
+
+    delta_data = (
+        delta.to_dict()
+        if delta is not None
+        else {
+            "status": "UNKNOWN",
+            "changed_paths": [],
+            "deleted_paths": [],
+            "reason": "No validated source delta is available.",
+        }
+    )
 
     records = {
         "source_owner": "T17_Change_Impact_Dependency_Analysis",
-        "status": report_status,
-        "current_source_commit_sha": context.source_commit_sha,
-        "previous_baseline_sha": None,
-        "previous_baseline_verified": False,
-        "changed_paths": changed,
-        "deleted_paths": deleted,
-        "unknown_changed_paths": [
-            path for path in changed
-            if path not in entries
-        ],
-        "deleted_paths_not_replaced_by_guesses": True,
-        "impact_report": report_payload,
-        "t17_engine_invoked_by_atlas": False,
+        "owner_outcome": (
+            outcome.to_dict()
+            if outcome is not None
+            else None
+        ),
+        "source_delta": delta_data,
+        "impact_status": (
+            report.decision.value
+            if report is not None
+            else outcome_status
+        ),
+        "impact_report": (
+            report.to_dict()
+            if report is not None
+            else None
+        ),
+        "t17_engine_invoked": report is not None,
+        "ready_for_handoff": (
+            report.ready_for_handoff
+            if report is not None
+            else False
+        ),
+        "state_mutated": False,
+        "execution_authorized": False,
     }
-
-    sources: list[SourceReference] = []
-    owner_path = (
-        "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
-        "T17_Change_Impact_Dependency_Analysis/impact_models.py"
-    )
-    owner_entry = entries.get(owner_path)
-
-    if owner_entry:
-        sources.append(SourceReference(
-            path=owner_path,
-            blob_sha=str(owner_entry.get("object_sha", "")),
-            source_commit_sha=context.source_commit_sha,
-            authority="EXISTING_T17_CHANGE_IMPACT_REPORT_OWNER",
-        ))
-
-    status = (
-        ModuleStatus.FAILED
-        if errors
-        else ModuleStatus.PARTIAL
-        if report_status != "EXISTING_T17_REPORT_ACCEPTED"
-        else ModuleStatus.CURRENT
-    )
 
     return make_module_result(
         "change_impact_intelligence",
         status,
         records=(records,),
         findings=(
-            "No change impact is marked current without an exact previous baseline or an existing validated T17 report.",
-            "T17 engine is not invoked by this adapter, avoiding a second repository scan during Atlas generation.",
+            "The existing T17 ChangeImpactAnalyzer is the only impact engine.",
+            "The previous Atlas baseline and exact source delta come from Git history.",
+            "The generated Atlas artifact is excluded from source-change classification.",
+            "Deleted files remain separate from existing changed-file inputs.",
+            "T17 decisions cannot authorize execution or mutate state.",
         ),
-        sources=tuple(sources),
+        sources=source_references(
+            context,
+            ("t17",),
+        ),
         input_payload={
             "source_snapshot_fingerprint": context.source_snapshot_fingerprint,
-            "changed_paths": changed,
-            "deleted_paths": deleted,
+            "source_delta": delta_data,
+            "t17_report_fingerprint": (
+                report.fingerprint
+                if report is not None
+                else None
+            ),
         },
         errors=tuple(errors),
         metrics={
             "changed_path_count": len(changed),
             "deleted_path_count": len(deleted),
-            "unknown_changed_path_count": len(records["unknown_changed_paths"]),
-            "t17_engine_invoked": False,
+            "t17_engine_invoked": report is not None,
+            "t17_ready_for_handoff": (
+                report.ready_for_handoff
+                if report is not None
+                else False
+            ),
         },
     )
 
