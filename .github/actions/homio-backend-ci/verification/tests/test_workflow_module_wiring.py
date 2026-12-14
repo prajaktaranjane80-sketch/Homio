@@ -73,6 +73,33 @@ def test_all_reusable_workflows_are_in_push_and_pr_filters():
         )
 
 
+def test_atlas_t01_owner_instruction_file_triggers_guarded_completion():
+    main = read(WORKFLOWS / "backend-ci.yml")
+    push_trigger = main.split("\n  pull_request:", 1)[0]
+
+    assert (
+        '"REOS_CONTROL_CENTER/final sync work"' in push_trigger
+    ), "T01 owner instructions must trigger Backend/ACRL CI on push."
+
+    transition = main.split(
+        "  control_center_complete_atlas_t01:",
+        1,
+    )[1]
+
+    for required in (
+        "Guarded Control Center completion (ATLAS-001-T01)",
+        "github.event_name == 'push'",
+        "github.ref == 'refs/heads/reos-development'",
+        "github.actor == 'prajaktaranjane80-sketch'",
+        "'[CONTROL-CENTER-COMPLETE-ATLAS-001-T01]'",
+        "needs: verification",
+        "python REOS_CONTROL_CENTER/context/project_reference_atlas_t01_completion.py",
+    ):
+        assert required in transition, (
+            f"T01 guarded completion wiring is missing: {required}"
+        )
+
+
 def test_reusable_workflows_are_declared_with_workflow_call():
     for filename in (
         "reusable-backend-verification.yml",
@@ -182,7 +209,7 @@ def test_t07_reusable_and_composite_actions_are_connected():
     action = read(ACTIONS / "transitions/core008-t07" / "action.yml")
     assert "guarded_transition.py" in action
     assert (
-        ACTIONS / "transitions/core008-t07" / "scripts/guarded_transition.py"
+        ACTIONS / "transitions/core008-t07/scripts/guarded_transition.py"
     ).is_file()
 
 
@@ -195,7 +222,7 @@ def test_t08_reusable_and_composite_actions_are_connected():
     action = read(ACTIONS / "transitions/core008-t08" / "action.yml")
     assert "guarded_transition.py" in action
     assert (
-        ACTIONS / "transitions/core008-t08" / "scripts/guarded_transition.py"
+        ACTIONS / "transitions/core008-t08/scripts/guarded_transition.py"
     ).is_file()
 
 
@@ -208,7 +235,7 @@ def test_t09_reusable_and_composite_actions_are_connected():
     action = read(ACTIONS / "transitions/core008-t09" / "action.yml")
     assert "guarded_transition.py" in action
     assert (
-        ACTIONS / "transitions/core008-t09" / "scripts/guarded_transition.py"
+        ACTIONS / "transitions/core008-t09/scripts/guarded_transition.py"
     ).is_file()
 
 
@@ -253,8 +280,7 @@ def test_shared_transition_contract_remains_canonical():
         ACTIONS / "transitions/core008-t09/scripts/guarded_transition.py"
     )
     acceptance_script = read(
-        ACTIONS
-        / "transitions/core008-acceptance-validation/scripts/"
+        ACTIONS / "transitions/core008-acceptance-validation/scripts/"
         "guarded_validation.py"
     )
 
@@ -484,8 +510,7 @@ def test_t10_approval_reusable_and_composite_actions_are_connected():
 
 def test_t10_approval_uses_controller_and_canonical_readback_guards():
     script = read(
-        ACTIONS
-        / "transitions/core008-t10-approval/scripts/"
+        ACTIONS / "transitions/core008-t10-approval/scripts/"
         "guarded_approval.py"
     )
 
@@ -541,7 +566,7 @@ def test_ai001_t10_guarded_approval_and_freeze_wiring():
         ) from exc
 
     guard = (
-        "if: $" + "{{ github.event_name == 'push' && "
+        "if: ${{ github.event_name == 'push' && "
         "github.ref == 'refs/heads/reos-development' && "
         "startsWith(github.event.head_commit.message, "
         "'[CONTROL-CENTER-APPROVE-AI-001]') }}"
@@ -558,11 +583,11 @@ def test_ai001_t10_guarded_approval_and_freeze_wiring():
     assert "guarded_approval.py" in action
 
     for binding in (
-        "EXPECTED_SHA: " + "$" + "{{ github.sha }}",
-        "VERIFIED_CODE_SHA: " + "$" + "{{ github.sha }}",
-        "ACTIONS_RUN_ID: " + "$" + "{{ github.run_id }}",
-        "ACTIONS_SERVER_URL: " + "$" + "{{ github.server_url }}",
-        "ACTIONS_REPOSITORY: " + "$" + "{{ github.repository }}",
+        "EXPECTED_SHA: " + "${{ github.sha }}",
+        "VERIFIED_CODE_SHA: " + "${{ github.sha }}",
+        "ACTIONS_RUN_ID: " + "${{ github.run_id }}",
+        "ACTIONS_SERVER_URL: " + "${{ github.server_url }}",
+        "ACTIONS_REPOSITORY: " + "${{ github.repository }}",
     ):
         assert binding in reusable
 
