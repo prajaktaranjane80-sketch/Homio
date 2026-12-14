@@ -1,4 +1,3 @@
-
 """Atlas adapter over the canonical T17 owner and shared source delta."""
 
 from __future__ import annotations
