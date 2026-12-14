@@ -9,6 +9,7 @@ from typing import Any, Mapping
 
 from ..contracts import (
     ATLAS_RELATIVE_PATH,
+    ATLAS_SCHEMA_VERSION,
     AtlasContext,
     normalize_repo_path,
 )
@@ -153,7 +154,10 @@ def _previous_source_baseline(
     if atlas.get("repository") != context.repository:
         return None
 
-    if atlas.get("atlas_schema_version") != "2.0":
+    # Bind this check to the exact checked-in schema contract. The old
+    # literal "2.0" silently rejected the canonical schema value "2.0.0",
+    # disabling source-delta discovery and therefore T17/T19 invocation.
+    if atlas.get("atlas_schema_version") != ATLAS_SCHEMA_VERSION:
         return None
 
     integrity = atlas.get("integrity")
