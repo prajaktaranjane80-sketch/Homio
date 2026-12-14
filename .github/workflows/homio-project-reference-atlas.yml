@@ -65,11 +65,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install exact schema-validation dependency
+      - name: Install exact Atlas and ACRL runtime dependencies
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check "jsonschema==4.23.0"
+          python -m pip install --disable-pip-version-check \
+            -r REOS_CONTROL_CENTER/requirements-auth.txt \
+            "jsonschema==4.23.0"
 
       - name: Compile every Atlas Python module
         shell: bash
@@ -141,11 +143,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install exact schema-validation dependency
+      - name: Install exact Atlas and ACRL runtime dependencies
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check "jsonschema==4.23.0"
+          python -m pip install --disable-pip-version-check \
+            -r REOS_CONTROL_CENTER/requirements-auth.txt \
+            "jsonschema==4.23.0"
 
       - name: Verify repository and branch identity
         shell: bash
@@ -317,8 +321,6 @@ jobs:
           updater = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(updater)
 
-          # Reuse the existing updater's complete managed-block validator.
-          # This validates the original owner plus the effective managed wrapper.
           validated = updater.update_entrypoint(entrypoint)
 
           if validated != entrypoint:
