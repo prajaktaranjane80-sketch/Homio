@@ -1,52 +1,18 @@
-"""Evidence resolution adapter reusing existing T23; no duplicate registry."""
+
+"""Atlas evidence projection over the shared canonical T23 result."""
+
 from __future__ import annotations
 
-import importlib
-import sys
 from typing import Any, Mapping, Sequence
 
 from .contracts import (
     AtlasContext,
     ModuleResult,
     ModuleStatus,
-    SourceReference,
     make_module_result,
-    normalize_repo_path,
 )
-
-T23_PACKAGE = (
-    "REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl."
-    "T23_Reference_Evidence_Resolution_Engine"
-)
-
-
-def _entries(context: AtlasContext) -> dict[str, Mapping[str, Any]]:
-    result: dict[str, Mapping[str, Any]] = {}
-    for item in context.tracked_entries:
-        path = normalize_repo_path(str(item.get("path", "")))
-        if path in result:
-            raise ValueError(f"Duplicate tracked path: {path}")
-        result[path] = item
-    return result
-
-
-def _load_t23(root: Any) -> dict[str, Any]:
-    root_text = str(root)
-    if root_text not in sys.path:
-        sys.path.insert(0, root_text)
-
-    models = importlib.import_module(T23_PACKAGE + ".evidence_models")
-    registry_module = importlib.import_module(T23_PACKAGE + ".evidence_registry")
-    store_module = importlib.import_module(T23_PACKAGE + ".resolution_store")
-    coordinator = importlib.import_module(T23_PACKAGE + ".resolution_coordinator")
-
-    return {
-        "ResolutionRequest": models.ResolutionRequest,
-        "EvidenceReference": models.EvidenceReference,
-        "EvidenceRegistry": registry_module.EvidenceRegistry,
-        "ResolutionStore": store_module.ResolutionStore,
-        "resolve_evidence": coordinator.resolve_evidence,
-    }
+from .acrl_integration import build_integration_bundle
+from .acrl_integration.owner_loader import source_references
 
 
 def build_evidence_intelligence(
@@ -58,113 +24,120 @@ def build_evidence_intelligence(
     store: Any | None = None,
     requirements: Sequence[Mapping[str, Any]] = (),
 ) -> ModuleResult:
-    """Resolve evidence only when exact existing T23 inputs are supplied.
+    """Expose the same T23 result used by T24; never run T23 twice."""
 
-    A new in-memory registry/store is not created here. T23's existing
-    registry/store remain the only resolver state owners.
-    """
-    entries = _entries(context)
-    owner_paths = {
-        "evidence_models.py": (
-            "evidence_models",
-            "EXISTING_T23_EVIDENCE_DATA_CONTRACTS",
-        ),
-        "resolution_coordinator.py": (
-            "resolution_coordinator",
-            "EXISTING_T23_RESOLUTION_COORDINATOR",
-        ),
-        "evidence_registry.py": (
-            "evidence_registry",
-            "EXISTING_T23_EVIDENCE_REGISTRY",
-        ),
-        "resolution_store.py": (
-            "resolution_store",
-            "EXISTING_T23_RESOLUTION_STORE",
-        ),
-    }
+    bundle = build_integration_bundle(context)
+    evidence_context = bundle.evidence_continuity_context
 
-    sources: list[SourceReference] = []
-    for filename, (_module, authority) in owner_paths.items():
-        path = (
-            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
-            "T23_Reference_Evidence_Resolution_Engine/" + filename
-        )
-        entry = entries.get(path)
-        if entry:
-            sources.append(SourceReference(
-                path=path,
-                blob_sha=str(entry.get("object_sha", "")),
-                source_commit_sha=context.source_commit_sha,
-                authority=authority,
-            ))
+    errors: list[str] = []
 
-    supplied = (
+    # The existing generator calls this adapter without T23 owner objects.
+    # All T23 owner calls are therefore supplied by the shared pipeline.
+    # Independent caller-provided registries/stores are not substituted.
+    supplied_overrides = (
         resolution_request is not None
-        and registry is not None
-        and store is not None
-        and bool(evidence_references)
+        or bool(evidence_references)
+        or registry is not None
+        or store is not None
     )
 
-    resolution_payload: dict[str, Any] | None = None
-    status = ModuleStatus.UNKNOWN
-    errors: tuple[str, ...] = ()
-    findings: list[str] = []
+    if supplied_overrides:
+        errors.append(
+            "Independent T23 inputs cannot bypass the canonical shared integration pipeline."
+        )
 
-    if supplied:
+    result = (
+        evidence_context.t23_result
+        if evidence_context is not None
+        else None
+    )
+
+    references = (
+        evidence_context.evidence_items
+        if evidence_context is not None
+        else ()
+    )
+
+    resolution_store = (
+        evidence_context.resolution_store
+        if evidence_context is not None
+        else None
+    )
+
+    owner_outcome = bundle.owner_outcomes.get("T23")
+
+    resolution_payload = None
+    decision = (
+        result.decision.value
+        if result is not None
+        else (
+            owner_outcome.status
+            if owner_outcome is not None
+            else "UNAVAILABLE"
+        )
+    )
+
+    exact_store_readback = False
+    clean_resolution = False
+
+    if result is not None:
         try:
-            owners = _load_t23(context.repository_root)
+            owners = bundle.state_context.owners
 
             if not isinstance(
-                resolution_request,
-                owners["ResolutionRequest"],
+                result,
+                owners.t23_models.ResolutionResult,
             ):
-                raise TypeError("Request is not the existing T23 ResolutionRequest")
-
-            if not isinstance(registry, owners["EvidenceRegistry"]):
-                raise TypeError("Registry is not the existing T23 EvidenceRegistry")
-
-            if not isinstance(store, owners["ResolutionStore"]):
-                raise TypeError("Store is not the existing T23 ResolutionStore")
-
-            for reference in evidence_references:
-                if not isinstance(reference, owners["EvidenceReference"]):
-                    raise TypeError(
-                        "All supplied references must be existing T23 EvidenceReference instances"
-                    )
-
-            result = owners["resolve_evidence"](
-                resolution_request,
-                tuple(evidence_references),
-                registry,
-                store,
-            )
-            if not hasattr(result, "to_dict"):
-                raise TypeError("T23 returned a result without canonical to_dict()")
+                raise TypeError(
+                    "T23 result is not the canonical ResolutionResult."
+                )
 
             resolution_payload = result.to_dict()
-            status = ModuleStatus.CURRENT
-            findings.append(
-                "Evidence resolution was performed by the existing T23 coordinator."
+
+            if (
+                result.decision.value == "RESOLVED"
+                and resolution_store is not None
+            ):
+                stored = resolution_store.get(
+                    result.resolution_id
+                )
+
+                if stored is None:
+                    raise ValueError(
+                        "T23 RESOLVED result has no exact store readback."
+                    )
+
+                if (
+                    stored.resolution_fingerprint
+                    != result.resolution_fingerprint
+                ):
+                    raise ValueError(
+                        "T23 store readback fingerprint mismatch."
+                    )
+
+                exact_store_readback = True
+
+            clean_resolution = (
+                result.decision.value in {"RESOLVED", "READ_ONLY"}
+                and result.selected_evidence is not None
+                and not result.missing_evidence_ids
+                and not result.conflicting_evidence
+                and not result.stale_evidence
             )
+
         except Exception as exc:
-            status = ModuleStatus.FAILED
-            errors = (
-                f"Existing T23 evidence resolution failed: {type(exc).__name__}.",
+            errors.append(
+                f"T23 result verification failed: {type(exc).__name__}: {exc}"
             )
-            findings.append(
-                "Evidence inputs were not converted into a successful resolution."
-            )
-    else:
-        findings.extend((
-            "T23 resolution requires a real request, evidence references, registry and store.",
-            "Atlas does not create a fresh registry or store and does not treat caller assertions as verified evidence.",
-        ))
+            clean_resolution = False
 
     requirement_records: list[dict[str, Any]] = []
+
     for requirement in requirements:
         if not isinstance(requirement, Mapping):
             requirement_records.append({
-                "status": "UNKNOWN_INVALID_REQUIREMENT_RECORD",
+                "traceability_status": "UNKNOWN_INVALID_REQUIREMENT_RECORD",
+                "verification_claim": "NOT_VERIFIED",
             })
             continue
 
@@ -175,39 +148,86 @@ def build_evidence_intelligence(
             "evidence_resolution_id": None,
             "evidence_ids": [],
             "verification_claim": (
-                "NOT_VERIFIED_WITHOUT_STORED_T23_RESOLUTION"
+                "NOT_VERIFIED_WITHOUT_REQUIREMENT_BOUND_T23_EVIDENCE"
             ),
         })
 
-    data = {
+    outcome_payload = (
+        owner_outcome.to_dict()
+        if owner_outcome is not None
+        else None
+    )
+
+    records = {
         "resolver_owner": "T23_Reference_Evidence_Resolution_Engine",
-        "resolution_status": status.value,
+        "owner_outcome": outcome_payload,
+        "resolution_status": decision,
         "resolution_result": resolution_payload,
+        "evidence_reference_count": len(references),
         "requirements": requirement_records,
+        "resolution_store_readback_verified": exact_store_readback,
+        "clean_current_resolution": clean_resolution,
         "registry_owner_reused": True,
-        "store_owner_reused": True,
+        "store_owner_reused": resolution_store is not None,
         "atlas_created_evidence_registry": False,
         "atlas_created_evidence_store": False,
+        "second_t23_invocation_by_adapter": False,
     }
+
+    sources = source_references(
+        context,
+        (
+            "t23_models",
+            "t23_registry",
+            "t23_store",
+            "t23_coordinator",
+        ),
+    )
+
+    if errors:
+        status = ModuleStatus.FAILED
+    elif result is None:
+        status = ModuleStatus.UNKNOWN
+    elif clean_resolution and not requirement_records:
+        status = ModuleStatus.CURRENT
+    else:
+        status = ModuleStatus.PARTIAL
 
     return make_module_result(
         "evidence_intelligence",
         status,
-        records=(data,),
-        findings=tuple(findings),
-        sources=tuple(sources),
+        records=(records,),
+        findings=(
+            "The existing T23 EvidenceRegistry is the only evidence registry.",
+            "The existing T23 ResolutionStore is reused by the shared pipeline.",
+            "The exact T23 ResolutionResult is passed to T24 without a second resolution.",
+            "A continuity evidence resolution does not prove requirement-level compliance.",
+            "Missing, conflicting and stale evidence remain explicitly visible.",
+        ),
+        sources=sources,
         input_payload={
             "source_snapshot_fingerprint": context.source_snapshot_fingerprint,
-            "request_supplied": resolution_request is not None,
-            "reference_count": len(evidence_references),
-            "registry_supplied": registry is not None,
-            "store_supplied": store is not None,
+            "resolution_id": (
+                result.resolution_id
+                if result is not None
+                else None
+            ),
+            "resolution_fingerprint": (
+                result.resolution_fingerprint
+                if result is not None
+                else None
+            ),
+            "evidence_ids": [
+                item.evidence_id
+                for item in references
+            ],
         },
-        errors=errors,
+        errors=tuple(errors),
         metrics={
+            "t23_invoked": result is not None,
+            "evidence_reference_count": len(references),
             "requirement_count": len(requirement_records),
-            "evidence_reference_count": len(evidence_references),
-            "t23_invoked": supplied,
+            "exact_store_readback": exact_store_readback,
         },
     )
 
