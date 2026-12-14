@@ -19,6 +19,8 @@ on:
       # Atlas schema changes must trigger backend/ACRL compatibility verification.
       - "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json"
       - "REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py"
+      # Owner-maintained T01 completion instructions must trigger the guarded backend transition.
+      - "REOS_CONTROL_CENTER/final sync work"
       - "REOS_CONTROL_CENTER/evidence/**"
       - "REOS_CONTROL_CENTER/packets/**"
       - "REOS_CONTROL_CENTER/REOS_NEXT_CHAT.txt"
