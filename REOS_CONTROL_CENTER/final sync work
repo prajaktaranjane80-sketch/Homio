@@ -1,34 +1,79 @@
 
-1. Existing files ko lock karte hain
-Koi third project plan nahi banega.
-Existing file	Ab iska role
-PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md	Master architecture aur final acceptance requirements
-project_reference_atlas ka pura karane ka plan	Actual file-wise implementation aur completion tracker
-atlas audit	Historical audit evidence; baar-baar rewrite nahi karna
-AI_AGENT_ENTRYPOINT.py	AI agent ka permanent operating policy
-HOMIO_PROJECT_REFERENCE_ATLAS.json	Automatically generated project knowledge
+HOMIO / REOS — FINAL SYNCHRONIZED ENGINEERING WORK
 
-Master Plan v2.4 ko baar-baar rewrite nahi karenge.
+Repository: prajaktaranjane80-sketch/Homio
+Branch: reos-development
 
-Operational plan ko ek baar root-cause execution structure ke saath synchronize karenge. Uske baad implementation ke dauran use repeatedly rewrite nahi karna hai.
-2. Actual engineering file structure
-Ye complete workstream structure rahega. Sabhi additions existing folders aur owners ke andar hongi.
+Purpose:
+Complete the existing Project Reference Atlas through the approved master
+architecture, the operational work plan, the existing T16/ACRL owners,
+and the authoritative Control Center state.
+
+This is an implementation operating sequence.
+It is not a task authority and cannot override state.json.
+
+============================================================
+1. EXISTING FILES — LOCKED BASE
+============================================================
+
+Existing files and their responsibilities:
+
+PROJECT_REFERENCE_ATLAS_IMPLEMENTATION_PLAN.md
+    Master architecture and final acceptance requirements.
+    Version 2.4 remains controlling.
+
+project_reference_atlas ka pura karane ka plan
+    File-wise implementation plan, work packages and evidence tracker.
+
+atlas audit
+    Historical audit evidence. Do not repeat completed audits.
+
+AI_AGENT_ENTRYPOINT.py
+    Permanent AI-agent operating policy and startup instructions.
+
+HOMIO_PROJECT_REFERENCE_ATLAS.json
+    Generated project knowledge. Never use it as task authority.
+
+REOS_CONTROL_CENTER/data/state.json
+    Sole task, execution-order and guarded-transition authority.
+
+Existing ACRL/T16 owners
+    Actual implementation, ownership, continuity and verification owners.
+
+Rules:
+- Do not create a third project-reference file.
+- Do not create a second owner registry.
+- Do not create another repository scanner.
+- Do not create another execution engine or workflow orchestrator.
+- Do not duplicate ACRL responsibilities.
+- Do not change frontend UI for Atlas backend work.
+- Do not directly edit state.json to force a task transition.
+
+============================================================
+2. APPROVED ENGINEERING FILE STRUCTURE
+============================================================
+
+All implementation remains inside the existing package:
+
+REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/
+T16_Repository_Intelligence_File_Discovery/
+project_reference_atlas/
+
 PHASE 1 — T01 Registry and ownership root cause
-First execution
-Existing folder: project_reference_atlas/
-UPDATE
 
-intelligence/ownership_intelligence.py
+UPDATE:
+- intelligence/ownership_intelligence.py
+- test_project_reference_atlas.py
+- tests/test_intelligence_integration.py
 
-test_project_reference_atlas.py
-
-tests/test_intelligence_integration.py
-
-Expected result: owner registry completeness, repository ownership coverage, unresolved reasons, provenance and conflicts correctly separated and tested.
+Objective:
+Safely extract the existing owner registries, reconcile actual repository
+paths, retain exact Git provenance, and correctly distinguish resolved,
+unresolved and conflicting ownership.
 
 PHASE 2 — T02 Existing owner integration
 
-UPDATE
+UPDATE:
 - project_reference_atlas.py
 - intelligence/change_impact_intelligence.py
 - intelligence/test_intelligence.py
@@ -37,63 +82,84 @@ UPDATE
 - intelligence/research_intelligence.py
 - intelligence/contract_intelligence.py
 - tests/test_intelligence_integration.py
-Existing owners: T17, T19, T23, T07, T14, T24, ResearchCache and ResearchGate.
 
-Expected result: real owner invocation, validated result and source identity.
+Reuse existing owners:
+T16, T17, T19, T23, T07, T14, T24, ResearchCache and ResearchGate.
+
+Objective:
+Actual owner invocation, validated results, exact source identities and
+correct differentiation of success, partial, unavailable, malformed and
+failed responses.
 
 PHASE 3 — T03 Compact Atlas and retrieval
 
-UPDATE
+UPDATE:
 - project_reference_atlas.py
 - intelligence/integrity_validation.py
 - intelligence/contracts.py
 - tests/test_session_pack_traceability.py
 - tests/test_end_to_end_acceptance.py
-- REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json (only if necessary)
-Expected result: no avoidable duplicate records, early Session Pack, deterministic serialization and actual retrieval proof.
+- REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json
+  only when a proven schema change is necessary.
+
+Objective:
+Remove avoidable duplication, put Session Pack first, preserve consumers,
+validate schema and integrity, and benchmark actual retrieval.
 
 PHASE 4 — T04/T05 Research and compliance
 
-UPDATE
+UPDATE:
 - intelligence/research_intelligence.py
 - intelligence/architecture_intelligence.py
 - intelligence/evidence_intelligence.py
 - intelligence/delivery_verification.py
 - tests/test_intelligence_integration.py
 - tests/test_session_pack_traceability.py
-Expected result: reusable research and complete requirement-to-evidence relationships.
+
+Objective:
+Reuse valid research and prove complete requirement-to-evidence
+relationships and delivery states.
 
 PHASE 5 — T06 Continuity
 
-UPDATE
+UPDATE:
 - intelligence/continuity_intelligence.py
 - project_reference_atlas.py
 - tests/test_end_to_end_acceptance.py
-Existing owners T07/T14/T24.
 
-Expected result: new chat resumes correct project, state and task without repeating old research.
+Reuse T07, T14 and T24.
+
+Objective:
+A new chat must recover the correct project, branch, HEAD, task and next
+authorized action without requiring old links from the user.
 
 PHASE 6 — T07 Workflow synchronization
 
-UPDATE
+UPDATE:
 - .github/workflows/homio-project-reference-atlas.yml
 - Existing publisher and readback owners
 - tests/test_end_to_end_acceptance.py
-Expected result: source changes trigger the right workflow, stale runs are rejected, only Atlas JSON gets published, and actual GitHub readback is verified.
+
+Objective:
+Correct source triggers, stale-run rejection, safe publication,
+concurrency handling and independent GitHub readback.
 
 PHASE 7 — T08/T09 AI Agent integration
 
-UPDATE
+UPDATE:
 - REOS_CONTROL_CENTER/AI_AGENT_ENTRYPOINT.py
 - project_reference_atlas/update_entrypoint_atlas_reference.py
 - intelligence/quality_intelligence.py
 - tests/test_entrypoint_updater.py
 - tests/test_quality_intelligence.py
-Expected result: working two-reference startup, proactive quality contract and no-repeat engineering behavior.
+
+Objective:
+Working two-reference startup, proactive engineering quality contract,
+root-cause reuse and prevention of repetitive research.
 
 PHASE 8 — T10 Final acceptance
 
-UPDATE existing tests only
+UPDATE existing tests only:
 - test_project_reference_atlas.py
 - tests/test_intelligence_integration.py
 - tests/test_end_to_end_acceptance.py
@@ -102,87 +168,344 @@ UPDATE existing tests only
 - tests/test_session_pack_traceability.py
 - tests/test_module_boundaries.py
 - tests/test_symlink_security.py
-Expected result: complete regression, live publication, retrieval and real new-chat acceptance.
 
-Abhi koi nayi production file ya duplicate test runner nahi banega. Nayi file sirf tab add hogi jab existing owner ke andar required responsibility represent karna technically possible na ho aur uska concrete evidence mile.
-3. Root-cause synchronization ka fixed workflow
-Yahi sabse important change hoga. Har file ko individually research karke baar-baar update nahi karna hai.
-1. Root-cause identification
-   
-   Ek actual problem identify karna aur uska responsible existing owner locate karna.
-2. Dependency tracing
-   
-   Owner ka input kahan se aata hai, kaun consume karta hai aur output kahan jaata hai.
-3. Synchronized file bundle
-   
-   Ek hi root cause se affected source files aur tests ko ek implementation bundle mein rakhna.
-4. Complete file replacements
-   
-   Har affected file ka full replacement, exact GitHub path ke saath. Micro-patches nahi.
-5. Independent verification
-   
-   Saved GitHub content, SHA, tests aur relevant Actions jobs verify karna.
-6. Root-cause closure
-   
-   Same root cause ko verified evidence ke saath close karna. Unchanged files ka audit dobara nahi.
-7. Next dependency
-   
-   Sirf ab next authorized work unit par jaana.
+Then execute the existing T11 Control Center final acceptance and freeze
+process when all its required evidence exists.
 
-4. Repeat research aur context waste rokne ke rules
-Ye rules implementation structure ka mandatory part honge:
-Situation	Fixed behavior
-File SHA unchanged	Previous verified findings reuse
-File SHA changed	Sirf affected dependencies recheck
-Same failure signature	Previous root cause and diagnosis reuse
-New failure	Exact failing job/log se investigate
-Existing owner available	Usi owner ko reuse
-Test already passed on same source	Unnecessarily repeat nahi
-Required full regression	Kabhi skip nahi
-Job skipped	PASS nahi count karna
-Generated candidate	Saved file nahi maana jayega
-Atlas published	Full completion nahi maana jayega
+Objective:
+Complete regression, final publication, retrieval, readback and
+genuinely new-chat acceptance.
 
-Har work bundle ka ek permanent evidence identity hoga:
+============================================================
+3. ROOT-CAUSE SYNCHRONIZATION WORKFLOW
+============================================================
 
-Root cause + Owner + Input SHA + Output SHA + Test SHA + Actions Run/Attempt + Readback
+Every task follows this fixed sequence.
 
-Isi se pata chalega ki wahi kaam pehle ho chuka hai ya genuinely kuch badla hai.
-5. Ab implementation kaise aage badhega?
-Current live state.json T01 ko authorize karta hai. Isliye hum seedha poore project ke 30 files ek saath rewrite karne nahi jayenge.
+1. Read authoritative state.json and identify the current authorized task.
 
-Pehla deliverable ek complete synchronized T01 bundle hoga:
-T01 — Safe registry and ownership
-Current authorized task
-Complete replacement files
+2. Read the applicable master-plan acceptance criteria.
+
+3. Identify the existing implementation owner.
+
+4. Trace the actual input, dependency, consumer and output paths.
+
+5. Compare exact file SHAs with previously verified evidence.
+
+6. Group all files affected by one root cause into a single implementation
+   bundle.
+
+7. Preserve complete-file replacement delivery for the owner.
+
+8. Verify saved GitHub contents and exact blob SHAs.
+
+9. Run required tests against the exact source commit.
+
+10. Inspect the relevant Actions jobs and logs.
+
+11. Verify independent GitHub readback.
+
+12. Complete the task only through its applicable guarded Control Center
+    transition.
+
+13. Move to the next task only after live state.json confirms the transition.
+
+Permanent evidence identity:
+
+Root cause
++ Existing owner
++ Input SHA
++ Output SHA
++ Test SHA
++ Actions run and attempt
++ Independent readback
++ Guarded transition
+
+No repeated implementation for an unchanged, already verified source.
+
+============================================================
+4. REPEAT RESEARCH AND CONTEXT WASTE PREVENTION
+============================================================
+
+Situation                         Required behaviour
+
+File SHA unchanged                Reuse previous verified evidence.
+File SHA changed                  Recheck affected dependencies only.
+Same failure signature            Reuse prior diagnosis.
+New failure                       Inspect exact failing job and log.
+Existing owner available           Reuse that owner.
+Test passed on exact source        Do not unnecessarily rerun it.
+Required full regression           Never skip it.
+Job skipped                        Never count it as PASS.
+Generated candidate                Never call it a saved file.
+Published Atlas                    Never call it full completion.
+State transition skipped           Never call the task complete.
+
+No new plan or historical audit is needed after every phase.
+
+The operational tracker is updated only when meaningful evidence changes.
+Master Plan v2.4 remains the architecture authority.
+
+============================================================
+5. PHASE 1 — T01 VERIFIED COMPLETION
+============================================================
+
+STATUS: DONE
+
+Verified date:
+2026-12-14
+
+Authoritative state:
+REOS_CONTROL_CENTER/data/state.json
+
+T01:
+ATLAS-001-T01 — Safe registry and owner extraction
+
+Verified source commit:
+2bce6bf48d9654ed1b4665243107c876f0e882bf
+
+T01 implementation files and exact saved blob identities:
+
 1. intelligence/ownership_intelligence.py
+   d005fc04fd117a6e843e6802abd9f4cc2a451651
+
 2. test_project_reference_atlas.py
+   429e7407ad9c4df6ff1d1f260e578189555aaf2e
+
 3. tests/test_intelligence_integration.py
-Ek hi root-cause objective: ACRL registration coverage aur complete repository ownership coverage ka distinction; correct statuses, provenance aur regression tests.
+   0194b68a851f2aa3ac18e09df0e8135411193c8e
 
-Exit gate: T01 ke teeno live acceptance criteria verified honge. Uske baad hi next authorized subtask.
+These three files were verified at the exact tested source commit and
+remain unchanged at the current branch HEAD.
 
-Mandatory owner save / guarded-transition step (T01):
+T01 acceptance evidence:
 
-T01 source implementation, tests, Atlas publication and readback are already passing on the verified source snapshot. T01 is still CURRENT only because its existing guarded Control Center transition was skipped: the owner commit subject did not contain the required authorization prefix.
+- Safe registry extraction uses the canonical T16 extractor.
+- Dynamic expressions are never executed.
+- Resolvable literal entries are preserved.
+- Duplicate owners are rejected.
+- Unresolved entries retain explicit reasons.
+- Exact source and Git provenance are retained.
+- Repository paths and ACRL owner mappings are reconciled.
+- Invalid and stale ownership provenance is rejected.
 
-Isliye T01 source files ko sirf transition trigger karne ke liye dobara edit nahi karna hai. Is existing operating file mein ye permanent instruction add karke ek real content change save karna hai:
+Verified results:
 
-1. GitHub Web Editor se isi file ko `reos-development` branch par repository owner account `prajaktaranjane80-sketch` ke through save karo.
-2. Commit subject exactly ye rakho:
+Modular Atlas tests:                  62 passed
+Exact ACRL route bindings:             18/18
+Tracked path outcomes:                 2428/2428
+Resolved path outcomes:                642
+Unresolved path outcomes:              1786
+Ownership conflicts:                   0
+Stale owner references:                 0
+Invalid SHA/mode provenance:            0
 
-   `[CONTROL-CENTER-COMPLETE-ATLAS-001-T01] Record the mandatory owner transition trigger`
+Important status distinction:
 
-3. Commit subject ko exact prefix se start hona mandatory hai. Ye push-time authorization check hai; normal commit message par guarded transition `SKIPPED` hota hai.
-4. Blank/no-op commit mat banana. Is section ko add karna actual meaningful content change hai.
-5. Save ke baad exact source commit ke liye Atlas publisher, complete modular Atlas tests aur independent Atlas readback successful hone chahiye. Backend/ACRL verification bhi successful honi chahiye.
-6. `Guarded Control Center completion (ATLAS-001-T01)` job ka result `success` hona chahiye, `skipped` nahi. Phir live `state.json` readback se confirm karo: T01 = `DONE`, T02 = `CURRENT`, aur state integrity valid.
-7. Jab tak ye exact guarded transition aur readback prove na ho, T02 implementation start nahi karni hai.
+Ownership intelligence remains PARTIAL because not every repository path
+has a resolved semantic owner.
 
-Ye authorization rule har guarded subtask transition ke liye applicable owner/process evidence ko preserve karega; T01 ke baad aane wale kisi bhi subtask ke liye uska apna exact Control Center guard prefix hi use hoga.
+T01 completion means the required repository coverage, unresolved reasons,
+provenance and conflicts are explicitly represented and tested.
 
-Mujhe tumse purani links ya wahi audit dobara nahi mangna hai. Current live versions aur unke SHA already identify kiye hain.
+It does NOT mean all 2,428 paths have individually resolved owners.
 
-Ek aur important baat: Main har phase ke baad naya master plan ya naya research document nahi banaunga. Implementation files badlengi, actual tests chalenge, GitHub par readback hoga aur existing operational tracker mein sirf verified evidence update hoga.
+Actions evidence:
 
-Maksad ab documents ki sankhya badhana nahi hai. Maksad hai ki tumhara HOMIO / REOS Atlas sach mein complete ho, aur agle GPT session mein tumhe wahi research aur audit phir se shuru na karna pade.
+HOMIO Project Reference Atlas — Run #158
+https://github.com/prajaktaranjane80-sketch/Homio/actions/runs/49227878506
+
+- Complete modular Atlas test step: SUCCESS.
+- EntryPoint candidate validation: SUCCESS.
+- Canonical Atlas publication: SUCCESS.
+- Independent Atlas and EntryPoint source readback: SUCCESS.
+
+The separate job named "Validate modular Atlas and updater contracts"
+was SKIPPED. Record it as SKIPPED, never as a pass. Its status does not
+erase the 62 tests actually executed in the publisher job. Overall gate
+acceptance still requires the applicable required jobs.
+
+Backend / ACRL evidence:
+
+HOMIO Backend and ACRL Runtime CI — Run #1248
+https://github.com/prajaktaranjane80-sketch/Homio/actions/runs/49227878675
+
+- Backend/T21/ACRL runtime verification: SUCCESS.
+- Guarded Control Center completion ATLAS-001-T01: SUCCESS.
+- No T01 transition is pending.
+
+Guarded completion evidence:
+
+REOS_CONTROL_CENTER/evidence/PROJECT-REFERENCE-ATLAS/
+T01-guarded-completion-evidence.md
+
+Evidence blob:
+0c75f6bf51a215a7e21c024efb32e8e19e6f291e
+
+Published Atlas blob:
+0822170b85b5c906d0e87095e55458490deb88ea
+
+Control Center transition result:
+
+ATLAS-001-T01 = DONE
+ATLAS-001-T02 = CURRENT
+
+Latest verified branch HEAD at this snapshot:
+b62f7281aa9fa6a0035d4b53e6a586735bd5811a
+
+State blob:
+c81bcf353494587342bec61f570e75bf8aad69de
+
+State integrity:
+8f7c4439503cfea434137536d4317de99ca2dfa10ed6ebfdc8d84d7346665852
+
+The T01 source implementation is CLOSED.
+
+MANDATORY ANTI-REWORK RULE:
+
+Do not reopen, replace, or repeat the three T01 source files merely to
+create another commit or another green Actions run.
+
+Reopen only when a new source change, reproducible regression, invalidated
+evidence identity, or explicit Control Center authorization requires it.
+
+The previous T01 commit-prefix instruction is obsolete.
+Never reuse the T01 authorization prefix for T02 or any later task.
+
+============================================================
+6. CURRENT AUTHORIZED WORK — T02
+============================================================
+
+The live Control Center currently authorizes:
+
+Gate:
+ATLAS-001
+
+Current subtask:
+ATLAS-001-T02
+
+Title:
+Complete ACRL and T16 integration.
+
+T02 acceptance criteria must be read from the current state.json before
+implementation.
+
+The verified current criteria are:
+
+1. Existing T16, T17, T19 and T23 owners are invoked through their actual
+   contracts.
+
+2. Validated T07, T14 and T24 continuity evidence is reused with source
+   identity.
+
+3. Success, partial, unavailable, malformed and failed owner responses
+   remain distinguishable.
+
+Existing implementation owners must be reused.
+
+Files in this T02 work bundle:
+
+- project_reference_atlas.py
+- intelligence/change_impact_intelligence.py
+- intelligence/test_intelligence.py
+- intelligence/evidence_intelligence.py
+- intelligence/continuity_intelligence.py
+- intelligence/research_intelligence.py
+- intelligence/contract_intelligence.py
+- tests/test_intelligence_integration.py
+
+Before modifying a file:
+
+- Read its current live SHA.
+- Read its actual caller and consumer.
+- Read the relevant owner contract.
+- Reuse unchanged verified evidence.
+- Identify the exact missing behavior.
+- Add or extend tests under the existing owner.
+
+T02 must not introduce a duplicate T16/T17/T19/T23 engine or a new
+continuity/research/evidence registry.
+
+T02 completion requires:
+- All three current acceptance criteria verified.
+- Exact source and test evidence.
+- Applicable Atlas and backend/ACRL CI verification.
+- Independent GitHub readback.
+- T02's own guarded Control Center transition.
+- Live state.json readback showing the next authorized task.
+
+Do not execute T03 before T02 is guarded DONE.
+
+============================================================
+7. REMAINING PHASES — DEPENDENCY ORDER
+============================================================
+
+After T02, follow the live state.json sequence.
+
+T03:
+Compact Atlas, schema, deterministic serialization, Session Pack
+placement, retrieval benchmarks and truthful module statuses.
+
+T04:
+ResearchCache and ResearchGate reuse, research source identity,
+freshness and selective invalidation.
+
+T05:
+Requirement-to-document-to-code-to-test-to-run-to-evidence traceability,
+including exact delivery states.
+
+T06:
+T07/T14/T24 continuity integration, live Session Pack, task recovery
+and genuinely new-chat acceptance.
+
+T07:
+Workflow source trigger coverage, stale-run protection, concurrency,
+publication boundaries and independent readback.
+
+T08:
+Canonical EntryPoint updater integration and owner-saved complete
+replacement.
+
+T09:
+PROACTIVE_ENGINEERING_QUALITY_CONTRACT with measurable acceptance
+behaviours and no-repeat engineering rules.
+
+T10:
+Full existing test regression, publication, retrieval, freshness,
+concurrency and end-to-end acceptance.
+
+T11:
+Control Center final acceptance and freeze approval.
+
+No later task may be silently pulled forward or marked DONE.
+
+============================================================
+8. FINAL ACCEPTANCE — NO FALSE COMPLETION
+============================================================
+
+Atlas completion requires all applicable evidence:
+
+- Every required work package is DONE.
+- Every required acceptance criterion has source-bound evidence.
+- Current Atlas is regenerated from the final canonical branch HEAD.
+- Checked-in JSON Schema and integrity validation pass.
+- Atlas and EntryPoint exact GitHub readback succeeds.
+- Required Actions jobs pass; skipped jobs are not passes.
+- Actual new-chat recovery is demonstrated.
+- Targeted retrieval works without the user resending known links.
+- No duplicate engine, registry, bridge, branch or orchestration layer
+  has been introduced.
+- T11 guarded Control Center final acceptance and freeze succeed.
+
+The overall Atlas status must remain PARTIAL while required modules,
+external acceptance or mandatory evidence remain incomplete.
+
+A publisher PASS is not full Atlas completion.
+A task DONE is not whole-gate approval.
+A generated candidate is not a saved EntryPoint.
+A successful workflow is not proof of a skipped job.
+
+The authoritative next action always comes from the latest live
+REOS_CONTROL_CENTER/data/state.json.
+
+END OF FINAL SYNCHRONIZED ENGINEERING WORK
