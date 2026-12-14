@@ -1,9 +1,13 @@
-
 from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
+from dataclasses import asdict, is_dataclass
+from enum import Enum
+from pathlib import Path
 from threading import RLock
+from types import SimpleNamespace
 from typing import Any
 
 from ..contracts import AtlasContext
@@ -26,13 +30,43 @@ _CACHE_KEY: str | None = None
 _CACHE_VALUE: PipelineBundle | None = None
 
 
-def _fingerprint(value: Any) -> str:
-    if hasattr(value, "to_dict") and callable(value.to_dict):
-        value = value.to_dict()
+def _fingerprint_json_default(value: Any) -> Any:
+    """Convert supported typed owner results into deterministic JSON values."""
 
+    to_dict = getattr(value, "to_dict", None)
+    if callable(to_dict):
+        return to_dict()
+
+    if isinstance(value, Enum):
+        return value.value
+
+    if isinstance(value, Path):
+        return value.as_posix()
+
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
+
+    if isinstance(value, SimpleNamespace):
+        return vars(value)
+
+    if isinstance(value, Mapping):
+        if not all(isinstance(key, str) for key in value):
+            raise TypeError(
+                "Fingerprint mappings must use string keys."
+            )
+        return dict(value)
+
+    raise TypeError(
+        "Unsupported fingerprint value: "
+        f"{type(value).__name__}"
+    )
+
+
+def _fingerprint(value: Any) -> str:
     return hashlib.sha256(
         json.dumps(
             value,
+            default=_fingerprint_json_default,
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=False,
