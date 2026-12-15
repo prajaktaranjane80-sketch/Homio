@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -6,7 +5,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from ..contracts import AtlasContext
-from .models import ResumeContext, StateContext
+from .models import (
+    ResumeContext,
+    StateContext,
+    owner_exception_status,
+)
 from .source_delta import SourceDelta
 
 
@@ -150,6 +153,8 @@ def build_resume_context(
     t14_assessment = None
     live_snapshot: dict[str, Any] = {}
     t14_status = "UNAVAILABLE"
+    t14_reason = "T14 did not return a validated ResumeAssessment."
+    t14_error_type: str | None = None
 
     try:
         t14_assessment, live_snapshot = _t14_assessment(
@@ -157,11 +162,26 @@ def build_resume_context(
             state_context,
             source_delta,
         )
-        t14_status = t14_assessment.decision.value
-    except Exception as exc:
-        errors.append(
-            f"T14 resume assessment failed: {type(exc).__name__}."
+
+        decision = t14_assessment.decision.value
+
+        t14_status = (
+            "CURRENT"
+            if decision == "FAST_RESUME"
+            else "PARTIAL"
         )
+        t14_reason = (
+            t14_assessment.reason
+            or f"T14 returned decision {decision}."
+        )
+
+    except Exception as exc:
+        t14_status = owner_exception_status(exc)
+        t14_reason = (
+            f"T14 assessment failed: {type(exc).__name__}: {exc}"
+        )
+        t14_error_type = type(exc).__name__
+        errors.append(t14_reason)
 
     t12_safe = (
         t12_report.decision.value == "SAFE_TO_RESUME"
@@ -169,11 +189,11 @@ def build_resume_context(
         and not t12_report.fail_closed
     )
 
-    # An uninitialized T14 cache cannot authorize FAST_RESUME.
-    # T12 may still validate the independently reconstructed live state.
+    # An uninitialized or invalid T14 cache cannot authorize FAST_RESUME.
+    # T12 may still validate independently reconstructed live state.
     if not t12_safe:
         status = "BLOCKED"
-    elif t14_status == "FAST_RESUME":
+    elif t14_status == "CURRENT":
         status = "CURRENT"
     else:
         status = "PARTIAL"
@@ -184,4 +204,13 @@ def build_resume_context(
         live_snapshot=live_snapshot,
         status=status,
         errors=tuple(errors),
+        t14_status=t14_status,
+        t14_reason=t14_reason,
+        t14_error_type=t14_error_type,
     )
+
+
+__all__ = [
+    "T14_MANIFEST_PATH",
+    "build_resume_context",
+]
