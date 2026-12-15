@@ -1,10 +1,40 @@
-
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Mapping
 
 from ..contracts import ModuleResult
+
+
+def owner_exception_status(exc: Exception) -> str:
+    """Map an owner exception to the stable Atlas outcome vocabulary."""
+
+    if isinstance(
+        exc,
+        (
+            ImportError,
+            ModuleNotFoundError,
+            FileNotFoundError,
+            NotADirectoryError,
+        ),
+    ):
+        return "UNAVAILABLE"
+
+    if isinstance(
+        exc,
+        (
+            TypeError,
+            ValueError,
+            KeyError,
+            AttributeError,
+            IndexError,
+            UnicodeError,
+            SyntaxError,
+        ),
+    ):
+        return "MALFORMED"
+
+    return "FAILED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +92,9 @@ class ResumeContext:
     live_snapshot: Mapping[str, Any]
     status: str
     errors: tuple[str, ...] = ()
+    t14_status: str = "UNKNOWN"
+    t14_reason: str = ""
+    t14_error_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +115,12 @@ class EvidenceContinuityContext:
     evidence_items: tuple[Any, ...]
     status: str
     errors: tuple[str, ...] = ()
+    t23_status: str = "UNKNOWN"
+    t23_reason: str = ""
+    t23_error_type: str | None = None
+    t24_status: str = "UNKNOWN"
+    t24_reason: str = ""
+    t24_error_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
