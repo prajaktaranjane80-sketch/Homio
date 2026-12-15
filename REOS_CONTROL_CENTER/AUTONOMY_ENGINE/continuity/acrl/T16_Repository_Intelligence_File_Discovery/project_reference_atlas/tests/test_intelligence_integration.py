@@ -26,6 +26,15 @@ from intelligence.ownership_intelligence import (
 from intelligence.quality_intelligence import (
     build_quality_intelligence,
 )
+from unittest.mock import patch
+
+from intelligence.change_impact_intelligence import (
+    build_change_impact_intelligence,
+    _build_t17_source_path_bindings,
+    _is_recoverable_t17_case_normalization_mismatch,
+    _T17PathIdentityAmbiguity,
+    _T17PathIdentityError,
+)
 
 T16_CONTRACT_DIRECTORY = (
     "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
@@ -45,6 +54,278 @@ def _git(root: Path, *args: str) -> str:
         cwd=root,
         text=True,
     ).strip()
+
+
+class T17SourcePathIdentityTests(unittest.TestCase):
+    """T17 lower-case identities must remain bound to exact Git paths."""
+
+    @staticmethod
+    def _normalize(path: str) -> str:
+        normalized = path.replace("\\", "/").strip()
+        while "//" in normalized:
+            normalized = normalized.replace("//", "/")
+        if normalized.startswith("./"):
+            normalized = normalized[2:]
+        return normalized.lower()
+
+    @staticmethod
+    def _entry(path: str, sha: str) -> dict[str, str]:
+        return {
+            "path": path,
+            "mode": "100644",
+            "object_type": "blob",
+            "object_sha": sha,
+        }
+
+    def test_unique_lowercase_t17_path_binds_to_exact_uppercase_git_path(self):
+        git_path = (
+            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+            "T02_Architecture_Lock/architecture_lock.py"
+        )
+        blob_sha = "a" * 40
+
+        result = _build_t17_source_path_bindings(
+            tracked_entries=(self._entry(git_path, blob_sha),),
+            changed_paths=(git_path,),
+            report_paths=(git_path.lower(),),
+            path_blob_shas={git_path: blob_sha},
+            normalize_path=self._normalize,
+            report_ready_for_handoff=True,
+            impact_paths=(git_path.lower(),),
+            dependency_paths=(git_path.lower(),),
+        )
+
+        self.assertEqual(
+            result["status"],
+            "CASE_NORMALIZED_UNIQUE",
+        )
+        self.assertEqual(
+            result["changed_path_bindings"],
+            [{
+                "git_path": git_path,
+                "t17_path": git_path.lower(),
+                "blob_sha": blob_sha,
+            }],
+        )
+        self.assertEqual(
+            result["impact_path_bindings"][0]["git_path"],
+            git_path,
+        )
+
+    def test_exact_lowercase_path_is_preserved_without_recovery(self):
+        git_path = "src/module.py"
+        blob_sha = "b" * 40
+
+        result = _build_t17_source_path_bindings(
+            tracked_entries=(self._entry(git_path, blob_sha),),
+            changed_paths=(git_path,),
+            report_paths=(git_path,),
+            path_blob_shas={git_path: blob_sha},
+            normalize_path=self._normalize,
+        )
+
+        self.assertEqual(result["status"], "EXACT")
+        self.assertEqual(
+            result["changed_path_bindings"][0]["git_path"],
+            git_path,
+        )
+
+    def test_case_normalized_git_path_collision_is_rejected(self):
+        upper_path = "src/Module.py"
+        lower_path = "src/module.py"
+
+        with self.assertRaises(_T17PathIdentityAmbiguity):
+            _build_t17_source_path_bindings(
+                tracked_entries=(
+                    self._entry(upper_path, "c" * 40),
+                    self._entry(lower_path, "d" * 40),
+                ),
+                changed_paths=(upper_path,),
+                report_paths=(lower_path,),
+                path_blob_shas={upper_path: "c" * 40},
+                normalize_path=self._normalize,
+            )
+
+    def test_report_path_must_match_the_normalized_git_delta(self):
+        git_path = "src/Module.py"
+
+        with self.assertRaises(_T17PathIdentityError):
+            _build_t17_source_path_bindings(
+                tracked_entries=(self._entry(git_path, "e" * 40),),
+                changed_paths=(git_path,),
+                report_paths=("src/not-the-changed-file.py",),
+                path_blob_shas={git_path: "e" * 40},
+                normalize_path=self._normalize,
+            )
+
+    def test_exact_git_blob_sha_must_match_source_delta_provenance(self):
+        git_path = "src/Module.py"
+
+        with self.assertRaises(_T17PathIdentityError):
+            _build_t17_source_path_bindings(
+                tracked_entries=(self._entry(git_path, "f" * 40),),
+                changed_paths=(git_path,),
+                report_paths=(git_path.lower(),),
+                path_blob_shas={git_path: "0" * 40},
+                normalize_path=self._normalize,
+            )
+
+    def test_only_the_exact_known_malformed_case_mismatch_is_recoverable(self):
+        known_error = (
+            "T17: ValueError: T17 changed-path identity differs from the exact Git delta."
+        )
+
+        self.assertTrue(
+            _is_recoverable_t17_case_normalization_mismatch(
+                (known_error,),
+                "MALFORMED",
+            )
+        )
+        self.assertFalse(
+            _is_recoverable_t17_case_normalization_mismatch(
+                ("T17: ValueError: unrelated malformed report",),
+                "MALFORMED",
+            )
+        )
+        self.assertFalse(
+            _is_recoverable_t17_case_normalization_mismatch(
+                (known_error,),
+                "FAILED",
+            )
+        )
+        self.assertFalse(
+            _is_recoverable_t17_case_normalization_mismatch(
+                (known_error, known_error),
+                "MALFORMED",
+            )
+        )
+
+    def test_adapter_recovers_only_validated_case_normalization_mismatch(self):
+        git_path = (
+            "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+            "T02_Architecture_Lock/architecture_lock.py"
+        )
+        blob_sha = "9" * 40
+        source_commit = "8" * 40
+
+        class Report:
+            changed_paths = (git_path.lower(),)
+            impacts = (SimpleNamespace(relative_path=git_path.lower()),)
+            dependency_impacts = ()
+            fingerprint = "7" * 64
+            ready_for_handoff = True
+            state_mutated = False
+            execution_authorized = False
+            decision = SimpleNamespace(value="ANALYZE")
+
+            def to_dict(self):
+                return {
+                    "changed_paths": list(self.changed_paths),
+                    "fingerprint": self.fingerprint,
+                    "ready_for_handoff": self.ready_for_handoff,
+                }
+
+        class Analyzer:
+            def __init__(self, repository_root):
+                self.repository_root = repository_root
+
+            def validate_report(self, report):
+                self.asserted_report = report
+
+        class Delta:
+            status = "CURRENT"
+            changed_paths = (git_path,)
+            deleted_paths = ()
+            previous_source_commit_sha = "6" * 40
+            current_source_commit_sha = source_commit
+            path_blob_shas = {git_path: blob_sha}
+
+            def to_dict(self):
+                return {
+                    "status": self.status,
+                    "previous_source_commit_sha": self.previous_source_commit_sha,
+                    "current_source_commit_sha": self.current_source_commit_sha,
+                    "changed_paths": list(self.changed_paths),
+                    "deleted_paths": [],
+                    "path_blob_shas": dict(self.path_blob_shas),
+                }
+
+        class OwnerOutcome:
+            def __init__(self, owner, status):
+                self.owner = owner
+                self.status = status
+
+            def to_dict(self):
+                return {
+                    "owner": self.owner,
+                    "status": self.status,
+                }
+
+        class T17Owner:
+            ChangeImpactReport = Report
+            ChangeImpactAnalyzer = Analyzer
+            normalize_repository_path = staticmethod(T17SourcePathIdentityTests._normalize)
+
+        report = Report()
+        change_context = SimpleNamespace(
+            source_delta=Delta(),
+            t17_report=report,
+            t19_plan=SimpleNamespace(
+                decision=SimpleNamespace(value="SELECT")
+            ),
+            errors=(
+                "T17: ValueError: T17 changed-path identity differs from the exact Git delta.",
+            ),
+        )
+        bundle = SimpleNamespace(
+            change_test_context=change_context,
+            state_context=SimpleNamespace(
+                owners=SimpleNamespace(t17=T17Owner)
+            ),
+            owner_outcomes={
+                owner: OwnerOutcome(
+                    owner,
+                    "MALFORMED" if owner == "T17" else "CURRENT",
+                )
+                for owner in ("T16", "T17", "T19", "T23", "T07", "T14", "T24")
+            },
+        )
+        context = SimpleNamespace(
+            repository_root=Path("."),
+            repository="prajaktaranjane80-sketch/Homio",
+            branch="reos-development",
+            branch_tip_sha=source_commit,
+            source_commit_sha=source_commit,
+            source_tree_sha="5" * 40,
+            source_snapshot_fingerprint="4" * 64,
+            tracked_entries=(self._entry(git_path, blob_sha),),
+        )
+
+        with patch(
+            "intelligence.change_impact_intelligence.build_integration_bundle",
+            return_value=bundle,
+        ), patch(
+            "intelligence.change_impact_intelligence.source_references",
+            return_value=(),
+        ):
+            result = build_change_impact_intelligence(context)
+
+        record = result.records[0]
+        self.assertEqual(result.status.value, "CURRENT")
+        self.assertEqual(
+            record["reported_owner_outcome"]["status"],
+            "MALFORMED",
+        )
+        self.assertEqual(
+            record["effective_owner_outcome"]["status"],
+            "CURRENT",
+        )
+        self.assertTrue(record["t17_case_normalization_recovered"])
+        self.assertTrue(record["t19_engine_invoked"])
+        self.assertEqual(
+            record["source_identity_reconciliation"]["source_commit_sha"],
+            source_commit,
+        )
 
 
 class AtlasAdapterIntegrationTests(unittest.TestCase):
@@ -657,6 +938,11 @@ class AtlasAdapterIntegrationTests(unittest.TestCase):
 
         self.assertEqual(len(t14_directories), 2)
 
+        self.assertTrue(all(
+            item["entrypoint_registration_status"]
+            == "ROUTE_DIRECTORY_NOT_RESOLVED"
+            for item in t14_directories
+        ))
         self.assertTrue(all(
             item["entrypoint_registration_status"]
             == "ROUTE_DIRECTORY_NOT_RESOLVED"
