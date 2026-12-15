@@ -19,6 +19,7 @@ from .models import (
     OwnerOutcome,
     PipelineBundle,
     ResumeContext,
+    owner_exception_status,
 )
 from .resume_context import build_resume_context
 from .source_delta import SourceDelta, discover_source_delta
@@ -99,13 +100,7 @@ def _cache_key(context: AtlasContext) -> str:
 
 
 def _exception_status(exc: Exception) -> str:
-    if isinstance(exc, (ImportError, ModuleNotFoundError)):
-        return "UNAVAILABLE"
-
-    if isinstance(exc, (TypeError, ValueError, KeyError)):
-        return "MALFORMED"
-
-    return "FAILED"
+    return owner_exception_status(exc)
 
 
 def _outcome(
@@ -116,6 +111,7 @@ def _outcome(
     decision: str | None = None,
     reason: str = "",
     error: Exception | None = None,
+    error_type: str | None = None,
     source_paths: tuple[str, ...] = (),
 ) -> OwnerOutcome:
     return OwnerOutcome(
@@ -133,9 +129,8 @@ def _outcome(
             or (str(error) if error is not None else "")
         ),
         error_type=(
-            type(error).__name__
-            if error is not None
-            else None
+            error_type
+            or (type(error).__name__ if error is not None else None)
         ),
     )
 
@@ -174,11 +169,22 @@ def _resume_outcomes(
     result: dict[str, OwnerOutcome] = {}
 
     t12 = resume_context.t12_report
+
     if t12 is None:
+        t12_status = (
+            "BLOCKED"
+            if resume_context.status == "FAILED"
+            else "UNAVAILABLE"
+        )
         result["T12"] = _outcome(
             "T12",
-            "UNAVAILABLE",
-            reason="T12 did not return a ResumeSafetyReport.",
+            t12_status,
+            reason=(
+                "T12 was not invoked because canonical state "
+                "reconstruction did not complete."
+                if t12_status == "BLOCKED"
+                else "T12 did not return a ResumeSafetyReport."
+            ),
         )
     else:
         decision = t12.decision.value
@@ -197,25 +203,38 @@ def _resume_outcomes(
         )
 
     t14 = resume_context.t14_assessment
-    if t14 is None:
-        result["T14"] = _outcome(
-            "T14",
-            "UNAVAILABLE",
-            reason="T14 did not return a ResumeAssessment.",
+    t14_status = resume_context.t14_status
+
+    if t14 is None and t14_status == "UNKNOWN":
+        t14_status = "UNAVAILABLE"
+    elif t14 is not None and t14_status == "UNKNOWN":
+        t14_status = (
+            "CURRENT"
+            if t14.decision.value == "FAST_RESUME"
+            else "PARTIAL"
         )
-    else:
-        decision = t14.decision.value
-        result["T14"] = _outcome(
-            "T14",
-            (
-                "CURRENT"
-                if decision == "FAST_RESUME"
-                else "PARTIAL"
-            ),
-            t14,
-            decision=decision,
-            reason=t14.reason,
-        )
+
+    t14_decision = (
+        t14.decision.value
+        if t14 is not None
+        else None
+    )
+
+    result["T14"] = _outcome(
+        "T14",
+        t14_status,
+        t14,
+        decision=t14_decision,
+        reason=(
+            resume_context.t14_reason
+            or (
+                t14.reason
+                if t14 is not None
+                else "T14 did not return a validated ResumeAssessment."
+            )
+        ),
+        error_type=resume_context.t14_error_type,
+    )
 
     return result
 
@@ -238,6 +257,23 @@ def _change_outcomes(
         else None
     )
 
+    t17_error = next(
+        (
+            item
+            for item in change_context.errors
+            if isinstance(item, str) and item.startswith("T17:")
+        ),
+        "",
+    )
+    t19_error = next(
+        (
+            item
+            for item in change_context.errors
+            if isinstance(item, str) and item.startswith("T19:")
+        ),
+        "",
+    )
+
     return {
         "T17": _outcome(
             "T17",
@@ -245,10 +281,18 @@ def _change_outcomes(
             t17,
             decision=t17_decision,
             reason=(
-                "Existing T17 ChangeImpactAnalyzer processed the exact "
-                "verified Git source delta."
-                if t17 is not None
-                else "No validated T17 report is available."
+                t17_error
+                or (
+                    "Existing T17 ChangeImpactAnalyzer processed the exact "
+                    "verified Git source delta."
+                    if t17 is not None
+                    else "No validated T17 report is available."
+                )
+            ),
+            error_type=(
+                t17_error.split(":", 2)[1].strip()
+                if t17_error.count(":") >= 2
+                else None
             ),
         ),
         "T19": _outcome(
@@ -257,9 +301,17 @@ def _change_outcomes(
             t19,
             decision=t19_decision,
             reason=(
-                t19.explanation
-                if t19 is not None
-                else "No validated T19 selection plan is available."
+                t19_error
+                or (
+                    t19.explanation
+                    if t19 is not None
+                    else "No validated T19 selection plan is available."
+                )
+            ),
+            error_type=(
+                t19_error.split(":", 2)[1].strip()
+                if t19_error.count(":") >= 2
+                else None
             ),
         ),
     }
@@ -298,40 +350,56 @@ def _evidence_outcomes(
         and t24.snapshot is not None
     )
 
+    t23_status = evidence_context.t23_status
+    if t23_status == "UNKNOWN":
+        if t23 is None:
+            t23_status = "UNAVAILABLE"
+        else:
+            t23_status = "CURRENT" if t23_clean else "PARTIAL"
+
+    t24_status = evidence_context.t24_status
+    if t24_status == "UNKNOWN":
+        if t24 is not None:
+            t24_status = "CURRENT" if t24_clean else "PARTIAL"
+        elif t23 is None:
+            t24_status = "BLOCKED"
+        else:
+            t24_status = "UNAVAILABLE"
+
+    t23_reason = (
+        evidence_context.t23_reason
+        or (
+            t23.explanation
+            if t23 is not None
+            else "No T23 ResolutionResult exists."
+        )
+    )
+
+    t24_reason = (
+        evidence_context.t24_reason
+        or (
+            t24.explanation
+            if t24 is not None
+            else "No T24 ContinuityResult exists."
+        )
+    )
+
     return {
         "T23": _outcome(
             "T23",
-            (
-                "CURRENT"
-                if t23_clean
-                else "PARTIAL"
-                if t23 is not None
-                else "FAILED"
-            ),
+            t23_status,
             t23,
             decision=t23_decision,
-            reason=(
-                t23.explanation
-                if t23 is not None
-                else "No T23 ResolutionResult exists."
-            ),
+            reason=t23_reason,
+            error_type=evidence_context.t23_error_type,
         ),
         "T24": _outcome(
             "T24",
-            (
-                "CURRENT"
-                if t24_clean
-                else "PARTIAL"
-                if t24 is not None
-                else "BLOCKED"
-            ),
+            t24_status,
             t24,
             decision=t24_decision,
-            reason=(
-                t24.explanation
-                if t24 is not None
-                else "No T24 ContinuityResult exists."
-            ),
+            reason=t24_reason,
+            error_type=evidence_context.t24_error_type,
         ),
     }
 
@@ -343,6 +411,12 @@ def _empty_resume(reason: str) -> ResumeContext:
         live_snapshot={},
         status="FAILED",
         errors=(reason,),
+        t14_status="BLOCKED",
+        t14_reason=(
+            "T14 was not invoked because canonical state reconstruction "
+            "did not complete."
+        ),
+        t14_error_type=None,
     )
 
 
@@ -360,14 +434,32 @@ def _empty_change(
     )
 
 
-def _empty_evidence(reason: str) -> EvidenceContinuityContext:
+def _empty_evidence(
+    reason: str,
+    *,
+    t23_status: str = "BLOCKED",
+    t23_reason: str | None = None,
+    t23_error_type: str | None = None,
+    t24_status: str = "BLOCKED",
+    t24_reason: str | None = None,
+    t24_error_type: str | None = None,
+) -> EvidenceContinuityContext:
     return EvidenceContinuityContext(
         t23_result=None,
         t24_result=None,
         resolution_store=None,
         evidence_items=(),
-        status="FAILED",
+        status="PARTIAL",
         errors=(reason,),
+        t23_status=t23_status,
+        t23_reason=t23_reason or reason,
+        t23_error_type=t23_error_type,
+        t24_status=t24_status,
+        t24_reason=(
+            t24_reason
+            or "T24 was not invoked because its dependency was unavailable."
+        ),
+        t24_error_type=t24_error_type,
     )
 
 
@@ -434,6 +526,7 @@ def _build_bundle(
         outcomes.update(
             _core_outcomes(state_context)
         )
+
     except Exception as exc:
         reason = (
             f"State context: {type(exc).__name__}: {exc}"
@@ -452,21 +545,35 @@ def _build_bundle(
                 error=exc,
             )
 
+        resume_context = _empty_resume(
+            "Canonical state reconstruction failed."
+        )
+        change_context = _empty_change(
+            source_delta,
+            "T17/T19 require validated canonical state.",
+        )
+        evidence_context = _empty_evidence(
+            "T23/T24 require validated canonical state."
+        )
+
+        outcomes.update(
+            _resume_outcomes(resume_context)
+        )
+        outcomes.update(
+            _change_outcomes(change_context)
+        )
+        outcomes.update(
+            _evidence_outcomes(evidence_context)
+        )
+
         return PipelineBundle(
             cache_key=cache_key,
             owner_outcomes=outcomes,
             module_results={},
             state_context=None,
-            resume_context=_empty_resume(
-                "Canonical state reconstruction failed."
-            ),
-            change_test_context=_empty_change(
-                source_delta,
-                "T17/T19 require validated canonical state.",
-            ),
-            evidence_continuity_context=_empty_evidence(
-                "T23/T24 require validated canonical state."
-            ),
+            resume_context=resume_context,
+            change_test_context=change_context,
+            evidence_continuity_context=evidence_context,
             errors=tuple(errors),
         )
 
@@ -481,11 +588,13 @@ def _build_bundle(
             _resume_outcomes(resume_context)
         )
         errors.extend(resume_context.errors)
+
     except Exception as exc:
         reason = (
             f"Resume context: {type(exc).__name__}: {exc}"
         )
         errors.append(reason)
+
         outcomes["T12"] = _outcome(
             "T12",
             _exception_status(exc),
@@ -494,7 +603,10 @@ def _build_bundle(
         outcomes["T14"] = _outcome(
             "T14",
             "BLOCKED",
-            reason="T14 execution did not complete because resume context failed.",
+            reason=(
+                "T14 execution did not complete because the "
+                "resume context failed."
+            ),
         )
         resume_context = _empty_resume(reason)
 
@@ -510,11 +622,13 @@ def _build_bundle(
             _change_outcomes(change_context)
         )
         errors.extend(change_context.errors)
+
     except Exception as exc:
         reason = (
             f"Change/test context: {type(exc).__name__}: {exc}"
         )
         errors.append(reason)
+
         outcomes["T17"] = _outcome(
             "T17",
             _exception_status(exc),
@@ -542,14 +656,18 @@ def _build_bundle(
             _evidence_outcomes(evidence_context)
         )
         errors.extend(evidence_context.errors)
+
     except Exception as exc:
         reason = (
             f"Evidence/continuity context: {type(exc).__name__}: {exc}"
         )
         errors.append(reason)
+
+        t23_status = _exception_status(exc)
+
         outcomes["T23"] = _outcome(
             "T23",
-            _exception_status(exc),
+            t23_status,
             error=exc,
         )
         outcomes["T24"] = _outcome(
@@ -557,7 +675,18 @@ def _build_bundle(
             "BLOCKED",
             reason="T24 requires validated stored T23 evidence.",
         )
-        evidence_context = _empty_evidence(reason)
+
+        evidence_context = _empty_evidence(
+            reason,
+            t23_status=t23_status,
+            t23_reason=reason,
+            t23_error_type=type(exc).__name__,
+            t24_status="BLOCKED",
+            t24_reason=(
+                "T24 is blocked because the shared evidence/continuity "
+                "context did not produce a validated T23 result."
+            ),
+        )
 
     return PipelineBundle(
         cache_key=cache_key,
