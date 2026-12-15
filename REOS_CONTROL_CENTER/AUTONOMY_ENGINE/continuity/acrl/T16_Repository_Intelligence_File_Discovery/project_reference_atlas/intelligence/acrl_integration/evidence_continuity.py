@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -9,9 +8,9 @@ from ..contracts import AtlasContext
 from .models import (
     ChangeTestContext,
     EvidenceContinuityContext,
-    OwnerOutcome,
     ResumeContext,
     StateContext,
+    owner_exception_status,
 )
 
 
@@ -303,7 +302,6 @@ def _build_t24(
         for item in evidence_items
     )
 
-    state = state_context.state
     gate = state_context.gate
     execution = state_context.execution
 
@@ -396,6 +394,25 @@ def _build_t24(
     return result
 
 
+def _t23_is_clean(result: Any) -> bool:
+    return (
+        result is not None
+        and result.decision.value == "RESOLVED"
+        and result.selected_evidence is not None
+        and not result.missing_evidence_ids
+        and not result.conflicting_evidence
+        and not result.stale_evidence
+    )
+
+
+def _t24_is_clean(result: Any) -> bool:
+    return (
+        result is not None
+        and result.decision.value in {"RECOVERED", "READ_ONLY"}
+        and result.snapshot is not None
+    )
+
+
 def build_evidence_continuity_context(
     context: AtlasContext,
     state_context: StateContext,
@@ -411,16 +428,46 @@ def build_evidence_continuity_context(
             resume_context,
             change_context,
         )
+
     except Exception as exc:
+        t23_status = owner_exception_status(exc)
+        t23_reason = (
+            f"T23 integration failed: {type(exc).__name__}: {exc}"
+        )
+        t24_reason = (
+            "T24 is BLOCKED because T23 did not return a validated "
+            "evidence resolution."
+        )
+
         return EvidenceContinuityContext(
             t23_result=None,
             t24_result=None,
             resolution_store=None,
             evidence_items=(),
-            status="FAILED",
-            errors=(
-                f"T23 integration failed: {type(exc).__name__}: {exc}",
-            ),
+            status="PARTIAL",
+            errors=(t23_reason, t24_reason),
+            t23_status=t23_status,
+            t23_reason=t23_reason,
+            t23_error_type=type(exc).__name__,
+            t24_status="BLOCKED",
+            t24_reason=t24_reason,
+            t24_error_type=None,
+        )
+
+    t23_clean = _t23_is_clean(t23_result)
+    t23_status = "CURRENT" if t23_clean else "PARTIAL"
+    t23_reason = (
+        t23_result.explanation
+        or (
+            "T23 returned a validated current evidence resolution."
+            if t23_clean
+            else "T23 returned a valid but incomplete evidence resolution."
+        )
+    )
+
+    if not t23_clean:
+        errors.append(
+            "T23 did not provide a clean current evidence resolution."
         )
 
     try:
@@ -431,54 +478,67 @@ def build_evidence_continuity_context(
             request,
             store,
         )
+
     except Exception as exc:
+        t24_status = owner_exception_status(exc)
+        t24_reason = (
+            f"T24 integration failed: {type(exc).__name__}: {exc}"
+        )
+        errors.append(t24_reason)
+
         return EvidenceContinuityContext(
             t23_result=t23_result,
             t24_result=None,
             resolution_store=store,
             evidence_items=evidence_items,
             status="PARTIAL",
-            errors=(
-                f"T24 integration failed: {type(exc).__name__}: {exc}",
-            ),
+            errors=tuple(errors),
+            t23_status=t23_status,
+            t23_reason=t23_reason,
+            t23_error_type=None,
+            t24_status=t24_status,
+            t24_reason=t24_reason,
+            t24_error_type=type(exc).__name__,
         )
 
-    t23_clean = (
-        t23_result.decision.value == "RESOLVED"
-        and t23_result.selected_evidence is not None
-        and not t23_result.missing_evidence_ids
-        and not t23_result.conflicting_evidence
-        and not t23_result.stale_evidence
-    )
-
-    t24_clean = (
-        t24_result.decision.value in {"RECOVERED", "READ_ONLY"}
-        and t24_result.snapshot is not None
-    )
-
-    if t23_clean and t24_clean:
-        status = "CURRENT"
-    else:
-        status = "PARTIAL"
-
-    if not t23_clean:
-        errors.append(
-            "T23 did not provide a clean current evidence resolution."
+    t24_clean = _t24_is_clean(t24_result)
+    t24_status = "CURRENT" if t24_clean else "PARTIAL"
+    t24_reason = (
+        t24_result.explanation
+        or (
+            "T24 returned a validated continuity snapshot."
+            if t24_clean
+            else "T24 returned a valid but incomplete continuity result."
         )
+    )
 
     if not t24_clean:
         errors.append(
             "T24 did not provide a recovered current continuity snapshot."
         )
 
+    overall_status = (
+        "CURRENT"
+        if t23_clean and t24_clean
+        else "PARTIAL"
+    )
+
     return EvidenceContinuityContext(
         t23_result=t23_result,
         t24_result=t24_result,
         resolution_store=store,
         evidence_items=evidence_items,
-        status=status,
+        status=overall_status,
         errors=tuple(errors),
+        t23_status=t23_status,
+        t23_reason=t23_reason,
+        t23_error_type=None,
+        t24_status=t24_status,
+        t24_reason=t24_reason,
+        t24_error_type=None,
     )
 
 
-__all__ = ["build_evidence_continuity_context"]
+__all__ = [
+    "build_evidence_continuity_context",
+]
