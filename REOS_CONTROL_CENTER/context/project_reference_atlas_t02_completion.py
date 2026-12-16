@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -547,6 +546,11 @@ def check_t02_state(
         )
 
 
+def validate_t02_source_state(state: dict[str, Any]) -> None:
+    """Validate source-state authority for T02 without invoking T01's task guard."""
+    check_t02_state(state)
+
+
 def main() -> None:
     source_sha = os.environ.get("GITHUB_SHA", "")
     event = os.environ.get("GITHUB_EVENT_NAME", "")
@@ -586,8 +590,7 @@ def main() -> None:
         "source state",
     )
 
-    t01.check_state(source_state)
-    check_t02_state(source_state)
+    validate_t02_source_state(source_state)
 
     # Both workflows must pass for the exact owner source commit.
     atlas_run = t01.publisher_run(source_sha)
@@ -664,8 +667,7 @@ def main() -> None:
         "canonical state",
     )
 
-    t01.check_state(current_state)
-    check_t02_state(current_state)
+    validate_t02_source_state(current_state)
 
     atlas_blob = t01.blob_sha(
         publisher_head,
@@ -854,7 +856,7 @@ def main() -> None:
                 "diff",
                 "--cached",
                 "--name-only",
-            ).splitlines(),
+            ).splitlines()
         )
     )
 
