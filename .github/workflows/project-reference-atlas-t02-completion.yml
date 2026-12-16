@@ -1,3 +1,4 @@
+
 name: HOMIO Project Reference Atlas T02 Guarded Completion
 
 on:
@@ -18,7 +19,7 @@ permissions:
 
 # A stale commit must never hold the queue for a newer owner-authorized commit.
 # Runs for different source SHAs are independent.
-# Duplicate runs for the same SHA remain serialized.
+# Same-SHA duplicates stay serialized without blocking a different source SHA.
 concurrency:
   group: homio-atlas-t02-completion-${{ github.repository }}-${{ github.sha }}
   cancel-in-progress: false
