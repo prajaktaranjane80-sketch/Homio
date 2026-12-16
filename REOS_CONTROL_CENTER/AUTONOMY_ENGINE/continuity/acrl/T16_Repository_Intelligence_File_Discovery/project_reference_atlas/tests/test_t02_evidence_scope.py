@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 import unittest
 
-from ..intelligence.acrl_integration.evidence_continuity import (
+from intelligence.acrl_integration.evidence_continuity import (
     _t14_is_current,
     _t23_request_scope,
     _t24_request_scope,
