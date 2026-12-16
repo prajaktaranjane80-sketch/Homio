@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import hashlib
@@ -47,6 +48,113 @@ def _owner_payload(value: Any) -> dict[str, Any]:
         )
 
     return result
+
+
+def _decision_value(value: Any) -> str | None:
+    decision = getattr(value, "decision", None)
+    result = getattr(decision, "value", decision)
+    return result if isinstance(result, str) else None
+
+
+def _t12_is_current(value: Any) -> bool:
+    return (
+        value is not None
+        and getattr(value, "validated", False) is True
+        and getattr(value, "fail_closed", True) is False
+        and _decision_value(value) == "SAFE_TO_RESUME"
+    )
+
+
+def _t14_is_current(value: Any) -> bool:
+    # A typed assessment is not automatically a valid fast-resume result.
+    # INVALID_MANIFEST and audit-required decisions remain non-current.
+    return (
+        value is not None
+        and _decision_value(value) == "FAST_RESUME"
+    )
+
+
+def _t17_is_current(value: Any) -> bool:
+    return (
+        value is not None
+        and getattr(value, "ready_for_handoff", False) is True
+        and getattr(value, "state_mutated", True) is False
+        and getattr(value, "execution_authorized", True) is False
+    )
+
+
+def _t19_is_current(value: Any) -> bool:
+    return (
+        value is not None
+        and _decision_value(value) == "SELECT"
+    )
+
+
+def _t23_request_scope(
+    evidence_items: tuple[Any, ...],
+) -> tuple[Any, ...]:
+    """Match T23's request scope to its canonical-selection policy.
+
+    T23 registers every reference, but when canonical evidence exists its
+    resolver deliberately restricts selectable candidates to canonical
+    references. Requesting non-canonical IDs as mandatory T24 evidence
+    would make T24's exact T23 binding check fail.
+
+    Keep every reference registered and reported. Restrict only the
+    resolution request to the canonical references when they exist.
+    """
+
+    canonical = tuple(
+        item
+        for item in evidence_items
+        if item.canonical
+    )
+
+    return canonical if canonical else evidence_items
+
+
+def _t24_request_scope(
+    evidence_items: tuple[Any, ...],
+    resolution_request: Any,
+) -> tuple[Any, ...]:
+    """Return exactly the references named by the T23 resolution request."""
+
+    requested_ids = tuple(resolution_request.evidence_ids)
+
+    if not requested_ids:
+        raise ValueError(
+            "T24 cannot receive an empty T23 evidence request."
+        )
+
+    by_id: dict[str, Any] = {}
+
+    for item in evidence_items:
+        evidence_id = item.evidence_id
+
+        if evidence_id in by_id:
+            raise ValueError(
+                f"Duplicate T23 evidence reference: {evidence_id}"
+            )
+
+        by_id[evidence_id] = item
+
+    missing = tuple(
+        evidence_id
+        for evidence_id in requested_ids
+        if evidence_id not in by_id
+    )
+
+    if missing:
+        raise ValueError(
+            "T24 request references are missing from the exact T23 "
+            "evidence collection: "
+            + ", ".join(missing)
+        )
+
+    return tuple(
+        by_id[evidence_id]
+        for evidence_id in requested_ids
+    )
 
 
 def _evidence_reference(
@@ -157,7 +265,7 @@ def _build_t23(
             models.EvidenceType.RESUME,
             models.EvidenceAuthority.RESUME_SAFETY,
             t12,
-            t12 is not None and t12.validated,
+            _t12_is_current(t12),
         ),
         (
             "T14",
@@ -165,7 +273,7 @@ def _build_t23(
             models.EvidenceType.GENERAL,
             models.EvidenceAuthority.GENERAL_EVIDENCE,
             t14,
-            t14 is not None,
+            _t14_is_current(t14),
         ),
         (
             "T17",
@@ -173,7 +281,7 @@ def _build_t23(
             models.EvidenceType.IMPACT,
             models.EvidenceAuthority.CHANGE_IMPACT,
             t17,
-            t17 is not None,
+            _t17_is_current(t17),
         ),
         (
             "T19",
@@ -181,7 +289,7 @@ def _build_t23(
             models.EvidenceType.DIAGNOSIS,
             models.EvidenceAuthority.TEST_DIAGNOSIS,
             t19,
-            t19 is not None,
+            _t19_is_current(t19),
         ),
         (
             "T21",
@@ -222,6 +330,10 @@ def _build_t23(
 
     references = tuple(evidence_items)
 
+    # The complete reference set is still registered and returned to Atlas.
+    # Only the request scope follows T23's canonical-selection contract.
+    request_scope = _t23_request_scope(references)
+
     request = models.ResolutionRequest(
         resolution_id=(
             "ATLAS-T23-"
@@ -230,7 +342,7 @@ def _build_t23(
         subject=T23_SUBJECT,
         evidence_ids=tuple(
             item.evidence_id
-            for item in references
+            for item in request_scope
         ),
         require_current=True,
         require_canonical_when_available=True,
@@ -281,6 +393,13 @@ def _build_t24(
     owners = state_context.owners
     models = owners.t24_models
 
+    # T24 must receive the exact evidence scope that T23 resolved.
+    # This prevents non-candidate IDs from being presented as T23 evidence.
+    request_scope = _t24_request_scope(
+        evidence_items,
+        resolution_request,
+    )
+
     continuity_evidence = tuple(
         models.ContinuityEvidence(
             evidence_id=item.evidence_id,
@@ -299,7 +418,7 @@ def _build_t24(
             canonical=item.canonical,
             immutable=item.immutable,
         )
-        for item in evidence_items
+        for item in request_scope
     )
 
     gate = state_context.gate
