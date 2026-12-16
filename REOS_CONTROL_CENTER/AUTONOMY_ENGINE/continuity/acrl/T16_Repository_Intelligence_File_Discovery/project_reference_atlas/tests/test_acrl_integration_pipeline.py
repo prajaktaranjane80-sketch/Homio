@@ -84,7 +84,7 @@ class ACRLIntegrationPackageTests(unittest.TestCase):
     def clean_t23_result():
         return SimpleNamespace(
             decision=SimpleNamespace(value="RESOLVED"),
-            selected_evidence=object(),
+            selected_evidence={"evidence_id": "selected-evidence"},
             missing_evidence_ids=(),
             conflicting_evidence=(),
             stale_evidence=(),
