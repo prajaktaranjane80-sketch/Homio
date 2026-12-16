@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import tempfile
@@ -164,6 +165,24 @@ class ACRLIntegrationPackageTests(unittest.TestCase):
             "FAILED",
         )
 
+    def test_owner_loader_source_has_one_valid_canonical_module(self):
+        loader_path = (
+            Path(__file__).resolve().parents[1]
+            / "intelligence"
+            / "acrl_integration"
+            / "owner_loader.py"
+        )
+        source = loader_path.read_text(encoding="utf-8")
+
+        self.assertEqual(
+            source.count("from __future__ import annotations"),
+            1,
+        )
+        self.assertEqual(source.count("OWNER_MODULES = {"), 1)
+        self.assertEqual(source.count("__all__ = ["), 1)
+        self.assertNotIn("]from __future__ import annotations", source)
+        compile(source, str(loader_path), "exec")
+
     def test_owner_loader_is_lazy_and_memoizes_imported_modules(self):
         fake_module = object()
 
@@ -235,10 +254,12 @@ class ACRLIntegrationPackageTests(unittest.TestCase):
 
             self.assertEqual(importer.call_count, 1)
 
-    def test_t17_and_t24_source_dependencies_keep_exact_blob_provenance(self):
-        requested_keys = ("t17", "t24_coordinator")
+    def test_t07_t14_t17_t19_and_t24_source_dependencies_keep_exact_blob_provenance(self):
+        requested_keys = ("t07", "t14", "t17", "t24_coordinator")
 
         expanded_keys = {
+            "t07",
+            "t14",
             "t17",
             "t19",
             "t19_validation",
