@@ -1,3 +1,4 @@
+
 name: HOMIO Project Reference Atlas T02 Guarded Completion
 
 on:
@@ -9,6 +10,8 @@ on:
       - "REOS_CONTROL_CENTER/context/project_reference_atlas_t02_completion.py"
       - "REOS_CONTROL_CENTER/test_project_reference_atlas_t02_completion.py"
       - ".github/workflows/project-reference-atlas-t02-completion.yml"
+      # Keep T02 guard and Backend/ACRL verification on the same owner source SHA.
+      - ".github/workflows/backend-ci.yml"
 
 permissions:
   actions: read
