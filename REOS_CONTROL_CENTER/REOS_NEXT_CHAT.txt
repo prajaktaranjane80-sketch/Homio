@@ -1,15 +1,15 @@
 HOMIO / REOS — COMPACT CONTROL PACKET v7.0
 ========================================================================
 CURRENT_GATE=ATLAS-001
-CURRENT_TASK=ATLAS-001-T02: Complete ACRL and T16 integration.
+CURRENT_TASK=ATLAS-001-T03: Complete compact Atlas and schema.
 STATUS=CONTROL_CENTER_DRIVEN
-CURRENT_SUBTASK=ATLAS-001-T02
+CURRENT_SUBTASK=ATLAS-001-T03
 RULE=CONTROL_CENTER_IS_ROADMAP_AUTHORITY
 
 SUBTASKS:
 ATLAS-001-T01|DONE|Safe registry and owner extraction
-ATLAS-001-T02|CURRENT|Complete ACRL and T16 integration
-ATLAS-001-T03|PENDING|Complete compact Atlas and schema
+ATLAS-001-T02|DONE|Complete ACRL and T16 integration
+ATLAS-001-T03|CURRENT|Complete compact Atlas and schema
 ATLAS-001-T04|PENDING|Research evidence reuse
 ATLAS-001-T05|PENDING|Requirement and code-delivery verification
 ATLAS-001-T06|PENDING|Cross-chat continuity and GPT startup

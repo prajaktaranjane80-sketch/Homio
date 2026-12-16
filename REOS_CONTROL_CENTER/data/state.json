@@ -3,7 +3,7 @@
     "product": "HOMIO / REOS",
     "version": "3.4",
     "schema_version": 3,
-    "updated_at": "2026-12-14T06:37:24+00:00",
+    "updated_at": "2026-12-16T09:34:48+00:00",
     "control_center_version": "7.0"
   },
   "constitution": {
@@ -3014,22 +3014,31 @@
         "id": "ATLAS-001-T01",
         "note": "Evidence: REOS_CONTROL_CENTER/evidence/PROJECT-REFERENCE-ATLAS/T01-guarded-completion-evidence.md; Atlas workflow run 49227878506; source 2bce6bf48d9654ed1b4665243107c876f0e882bf; Atlas blob 0822170b85b5c906d0e87095e55458490deb88ea; 18 exact routes; 2428 explicit tracked-path outcomes"
       }
+    },
+    {
+      "id": "aeefca94-a524-480d-9078-6c1f3f19fa6c",
+      "time": "2026-12-16T09:34:48+00:00",
+      "type": "SUBTASK_COMPLETED",
+      "payload": {
+        "id": "ATLAS-001-T02",
+        "note": "Evidence: REOS_CONTROL_CENTER/evidence/PROJECT-REFERENCE-ATLAS/T02-guarded-completion-evidence.md; Atlas run 49764799234; Backend/ACRL run 49764799463; source 4a24e96dee6551e492aa7b8e63fb2a13be2dd17f; Atlas blob 155a8e985bf076541b4b06036e102d8c377fbbed; T16/T17/T19/T23 and T07/T14/T24 exact owner provenance verified; T24 recovery validated."
+      }
     }
   ],
   "integrity": {
-    "sha256": "8f7c4439503cfea434137536d4317de99ca2dfa10ed6ebfdc8d84d7346665852"
+    "sha256": "c270db544b53f2789d893ff81c36c14b9b4e2b7854453f0c331d0e596eab6fbe"
   },
   "execution": {
     "current_gate": "ATLAS-001",
-    "current_task": "ATLAS-001-T02: Complete ACRL and T16 integration.",
+    "current_task": "ATLAS-001-T03: Complete compact Atlas and schema.",
     "status": "CONTROL_CENTER_DRIVEN",
     "next_step_source": "execution_plan.authoritative_sequence",
     "current_acceptance_criteria": [
-      "Existing T16, T17, T19 and T23 owners are invoked through their actual contracts.",
-      "Validated T07, T14 and T24 continuity evidence is reused with source identity.",
-      "Success, partial, unavailable, malformed and failed owner responses remain distinguishable."
+      "Session Pack is serialized first and duplicate module serialization is removed without breaking consumers.",
+      "Actual GitHub retrieval and targeted Session Pack context use are benchmarked empirically.",
+      "Determinism, schema compatibility, migration, integrity and truthful PARTIAL/UNKNOWN statuses are tested."
     ],
-    "current_subtask": "ATLAS-001-T02"
+    "current_subtask": "ATLAS-001-T03"
   },
   "execution_plan": {
     "plan_version": "1.0",
@@ -5634,7 +5643,7 @@
       "name": "HOMIO Project Reference Atlas Completion",
       "objective": "Complete the existing Atlas under Master Plan v2.4 and Work Plan v2.4.1, reuse existing ACRL owners, and prove actual GPT/new-chat acceptance.",
       "status": "CURRENT",
-      "current_subtask": "ATLAS-001-T02",
+      "current_subtask": "ATLAS-001-T03",
       "subtasks": [
         {
           "id": "ATLAS-001-T01",
@@ -5653,18 +5662,20 @@
           "id": "ATLAS-001-T02",
           "title": "Complete ACRL and T16 integration",
           "priority": "CRITICAL",
-          "status": "CURRENT",
+          "status": "DONE",
           "acceptance_criteria": [
             "Existing T16, T17, T19 and T23 owners are invoked through their actual contracts.",
             "Validated T07, T14 and T24 continuity evidence is reused with source identity.",
             "Success, partial, unavailable, malformed and failed owner responses remain distinguishable."
-          ]
+          ],
+          "completed_at": "2026-12-16T09:34:48+00:00",
+          "note": "Evidence: REOS_CONTROL_CENTER/evidence/PROJECT-REFERENCE-ATLAS/T02-guarded-completion-evidence.md; Atlas run 49764799234; Backend/ACRL run 49764799463; source 4a24e96dee6551e492aa7b8e63fb2a13be2dd17f; Atlas blob 155a8e985bf076541b4b06036e102d8c377fbbed; T16/T17/T19/T23 and T07/T14/T24 exact owner provenance verified; T24 recovery validated."
         },
         {
           "id": "ATLAS-001-T03",
           "title": "Complete compact Atlas and schema",
           "priority": "CRITICAL",
-          "status": "PENDING",
+          "status": "CURRENT",
           "acceptance_criteria": [
             "Session Pack is serialized first and duplicate module serialization is removed without breaking consumers.",
             "Actual GitHub retrieval and targeted Session Pack context use are benchmarked empirically.",
