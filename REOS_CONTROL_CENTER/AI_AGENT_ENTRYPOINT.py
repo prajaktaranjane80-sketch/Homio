@@ -1597,6 +1597,7 @@ NEW_SESSION_READ_ORDER: tuple[str, ...] = (
     "8. Read NEW_CHAT_PACKET.txt only as a derived snapshot. Compare its "
     "task fields with live state.json.",
 
+    'Before broad source reads, retrieve the generated HOMIO Project Reference Atlas from canonical reos-development using the connected GitHub reader. Validate repository identity, source branch, semantic source commit SHA, source tree SHA, state.json blob SHA, EntryPoint blob SHA and Atlas integrity before relying on it. If any check fails, treat it as stale and use the existing T14/T16 targeted discovery path.',
     "9. Read the selected workstream's master reference and only the "
     "approved architecture references needed by that task.",
 
@@ -2001,6 +2002,7 @@ NEW_SESSION_WORKFLOW: tuple[str, ...] = (
     "10. Read NEW_CHAT_PACKET.txt only as a derived snapshot and compare it "
     "with live state.json.",
 
+    'Use the Atlas as a derived technical navigation index only. Follow its source SHA and module status records; UNKNOWN, PARTIAL, STALE, FAILED or UNAVAILABLE evidence must never be promoted to VERIFIED. state.json and live GitHub remain authoritative for task status, approvals and current source.',
     "11. Read approved architecture and the selected workstream master plan.",
 
     "12. Consult the counterpart workstream plan only for API, auth, tenant "
@@ -3062,6 +3064,147 @@ def print_startup_context() -> None:
 
 
 # ===========================================================================
+# BEGIN HOMIO PROJECT REFERENCE ATLAS (managed)
+# Derived technical navigation only. Live GitHub and state.json remain authoritative.
+
+PROJECT_REFERENCE_ATLAS_REFERENCE: dict[str, str] = {
+    "repository": "prajaktaranjane80-sketch/Homio",
+    "source_branch": "reos-development",
+    "publication_branch": "reos-development",
+    "path": "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json",
+    "schema_path": "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json",
+    "generator_path": "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/project_reference_atlas.py",
+    "workflow_path": ".github/workflows/homio-project-reference-atlas.yml",
+    "authority": "DERIVED_TECHNICAL_REFERENCE_ONLY",
+}
+
+PROJECT_REFERENCE_ATLAS_RULES: tuple[str, ...] = (
+    "Atlas is a derived technical index, never task state, approval, authorization, or evidence.",
+    "Use only the canonical reos-development publication.",
+    "Validate repository identity, semantic source commit SHA, source tree SHA, state.json SHA and EntryPoint SHA.",
+    "Reject stale or invalid Atlas data and fall back to existing T14/T16 discovery owners.",
+    "Use exact file blob SHAs to avoid redundant reads; re-read only when source identity or required evidence changed.",
+    "Reuse existing owners T07, T14, T16, T17, T19, T20, T21, T23, T24 and T30.",
+    "Do not create duplicate repository scanners, dependency engines, research caches, evidence registries, test engines or orchestration owners.",
+    "Keep partial semantic discovery distinct from complete Git-tracked inventory.",
+    "Do not copy repository source, secret values, credentials or environment values into the Atlas.",
+    "Atlas and updater do not mutate state.json or advance any Control Center gate.",
+    "UNKNOWN, PARTIAL, STALE, FAILED and UNAVAILABLE are never equivalent to VERIFIED.",
+)
+
+
+PROACTIVE_ENGINEERING_QUALITY_CONTRACT: dict[str, bool] = {
+    "intent_routing": True,
+    "approved_reference_fidelity": True,
+    "architecture_change_requires_approval": True,
+    "root_cause_debugging_and_tdd": True,
+    "approved_plan_execution_without_replanning": True,
+    "no_repeated_research_or_full_reads_without_invalidation": True,
+    "same_sha_evidence_reuse": True,
+    "relevant_independent_reads_batched": True,
+    "complete_file_delivery_and_saved_readback": True,
+    "risk_based_verification_without_skipping_required_security_tests": True,
+    "exact_ci_run_attempt_head_binding": True,
+    "no_generic_or_placeholder_production_delivery": True,
+    "no_false_completion_claims": True,
+    "no_duplicate_engine_or_owner": True,
+    "yellow_point_requires_approval": True,
+    "chat_memory_is_non_authoritative": True,
+    "task_state_is_live_authority": True,
+    "external_acceptance_not_substituted_by_ci": True,
+    "chat_to_project_knowledge_capture": True,
+}
+
+
+def project_reference_atlas_rules() -> list[str]:
+    return list(PROJECT_REFERENCE_ATLAS_RULES)
+
+
+def project_reference_atlas_generation() -> dict[str, Any]:
+    return {
+        "generator_owner": "acrl_t16",
+        "repository_context_owner": "acrl_t14",
+        "change_impact_owner": "acrl_t17",
+        "test_selection_owner": "acrl_t19",
+        "evidence_resolution_owner": "acrl_t23",
+        "continuity_owner": "acrl_t07_and_acrl_t24",
+        "source_branch": "reos-development",
+        "publication_branch": "reos-development",
+        "atlas_path": PROJECT_REFERENCE_ATLAS_REFERENCE["path"],
+        "schema_path": PROJECT_REFERENCE_ATLAS_REFERENCE["schema_path"],
+        "workflow_path": PROJECT_REFERENCE_ATLAS_REFERENCE["workflow_path"],
+        "generation_mode": "SOURCE_SHA_BOUND_DETERMINISTIC_GENERATION",
+        "entrypoint_update_mode": "COMPLETE_REPLACEMENT_WITH_READBACK",
+        "writes_to_state_json": False,
+        "grants_execution_authority": False,
+    }
+
+
+if "project_reference_atlas" in DOCUMENT_REGISTRY:
+    raise ValueError("DOCUMENT_REGISTRY already contains project_reference_atlas")
+
+DOCUMENT_REGISTRY["project_reference_atlas"] = {
+    "path": PROJECT_REFERENCE_ATLAS_REFERENCE["path"],
+    "role": "Generated source-commit-bound technical navigation index.",
+    "authority": "DERIVED_TECHNICAL_REFERENCE_ONLY",
+}
+
+if "project_reference_atlas" in SOURCE_OF_TRUTH:
+    raise ValueError("SOURCE_OF_TRUTH already contains project_reference_atlas")
+
+SOURCE_OF_TRUTH["project_reference_atlas"] = (
+    "Derived technical reference only; state.json and live GitHub remain authoritative."
+)
+
+for _atlas_route in (
+    "project_reference_atlas",
+    "project_reference_atlas_resume_and_freshness",
+    "project_reference_atlas_change_impact",
+    "project_reference_atlas_test_selection",
+    "project_reference_atlas_evidence_resolution",
+    "project_reference_atlas_new_chat_bootstrap",
+):
+    if _atlas_route in ACRL_OWNER_ROUTING:
+        raise ValueError(
+            "ACRL_OWNER_ROUTING already contains Atlas route: "
+            + _atlas_route
+        )
+
+ACRL_OWNER_ROUTING["project_reference_atlas"] = "acrl_t16"
+ACRL_OWNER_ROUTING["project_reference_atlas_resume_and_freshness"] = "acrl_t14"
+ACRL_OWNER_ROUTING["project_reference_atlas_change_impact"] = "acrl_t17"
+ACRL_OWNER_ROUTING["project_reference_atlas_test_selection"] = "acrl_t19"
+ACRL_OWNER_ROUTING["project_reference_atlas_evidence_resolution"] = "acrl_t23"
+ACRL_OWNER_ROUTING["project_reference_atlas_new_chat_bootstrap"] = "acrl_t07"
+
+_PROJECT_REFERENCE_ATLAS_BASE_REPOSITORY_PATHS = repository_paths
+
+
+def repository_paths() -> dict[str, str]:
+    paths = dict(_PROJECT_REFERENCE_ATLAS_BASE_REPOSITORY_PATHS())
+    paths["project_reference_atlas"] = PROJECT_REFERENCE_ATLAS_REFERENCE["path"]
+    paths["project_reference_atlas_schema"] = PROJECT_REFERENCE_ATLAS_REFERENCE["schema_path"]
+    paths["project_reference_atlas_generator"] = PROJECT_REFERENCE_ATLAS_REFERENCE["generator_path"]
+    paths["project_reference_atlas_workflow"] = PROJECT_REFERENCE_ATLAS_REFERENCE["workflow_path"]
+    return paths
+
+
+_PROJECT_REFERENCE_ATLAS_BASE_STARTUP_INSTRUCTIONS = startup_instructions
+
+
+def startup_instructions() -> dict[str, Any]:
+    instructions = dict(_PROJECT_REFERENCE_ATLAS_BASE_STARTUP_INSTRUCTIONS())
+    return {
+        **instructions,
+        "project_reference_atlas": dict(PROJECT_REFERENCE_ATLAS_REFERENCE),
+        "project_reference_atlas_rules": list(PROJECT_REFERENCE_ATLAS_RULES),
+        "project_reference_atlas_generation": project_reference_atlas_generation(),
+        "proactive_engineering_quality_contract": dict(
+            PROACTIVE_ENGINEERING_QUALITY_CONTRACT
+        ),
+    }
+# END HOMIO PROJECT REFERENCE ATLAS (managed)
+
 # 24. CLI
 # ===========================================================================
 

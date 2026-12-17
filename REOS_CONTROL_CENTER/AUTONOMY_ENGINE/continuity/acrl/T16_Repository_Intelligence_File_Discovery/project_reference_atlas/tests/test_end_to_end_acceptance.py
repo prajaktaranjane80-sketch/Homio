@@ -391,7 +391,12 @@ def startup_instructions():
             context = self._make_context(root)
             atlas = build_atlas_from_context(context)
 
-        owners = atlas["architecture"]["ownership_reconciliation"]["owners"]
+        ownership_module = next(
+            item
+            for item in atlas["modules"]
+            if item["module"] == "ownership_intelligence"
+        )
+        owners = ownership_module["records"][0]["owners"]
         t14 = [item for item in owners if item["family"] == "T14"]
 
         expected_t14_directories = {

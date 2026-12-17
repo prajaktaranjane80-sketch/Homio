@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import unittest
+import json
 from types import SimpleNamespace
 
 from intelligence.architecture_intelligence import (
@@ -12,6 +13,8 @@ from project_reference_atlas import (
     _build_compliance_traceability,
     _build_external_dependencies,
     _build_session_pack,
+    _ordered_atlas_payload,
+    _compact_module_results,
 )
 
 
@@ -259,6 +262,71 @@ class SessionPackAcceptanceTests(unittest.TestCase):
             self.assertIsNone(item["last_verified_at"])
             self.assertIsNone(item["evidence_reference"])
             self.assertFalse(item["secret_values_stored"])
+
+    def test_session_pack_is_first_large_payload_after_identity_header_in_serialized_output(self):
+        payload = _ordered_atlas_payload({
+            "modules": [{"module": "repository_intelligence", "records": [{"path": "README.md"}]}],
+            "known_limitations": ["known"],
+            "session_pack": {"status": "AVAILABLE"},
+            "authority_model": {"task_state_authority": False},
+            "source_baseline": {"source_commit_sha": SOURCE_SHA},
+            "repository": "prajaktaranjane80-sketch/Homio",
+            "status": "PARTIAL",
+            "atlas_schema_version": "2.0.0",
+        })
+        keys = list(json.loads(json.dumps(payload)).keys())
+        self.assertEqual(keys[:6], [
+            "atlas_schema_version",
+            "status",
+            "repository",
+            "source_baseline",
+            "authority_model",
+            "session_pack",
+        ])
+
+    def test_compact_references_do_not_repeat_full_module_record_payload(self):
+        module_record = {
+            "module": "dependency_intelligence",
+            "status": "PARTIAL",
+            "records": [{"symbols": ["HOMIO"]}],
+            "findings": [],
+        }
+        payload = _ordered_atlas_payload({
+            "atlas_schema_version": "2.0.0",
+            "status": "PARTIAL",
+            "repository": "prajaktaranjane80-sketch/Homio",
+            "source_baseline": {},
+            "authority_model": {},
+            "session_pack": {},
+            "symbols": {
+                "canonical_module_record_ref": "dependency_intelligence",
+                "status": "PARTIAL",
+            },
+            "modules": [module_record],
+        })
+        serialized = json.dumps(payload)
+        self.assertEqual(serialized.count('"records"'), 1)
+        self.assertIn("canonical_module_record_ref", payload["symbols"])
+
+    def test_repository_inventory_uses_one_canonical_location(self):
+        class RepositoryModule:
+            module = "repository_intelligence"
+
+            def to_dict(self):
+                return {
+                    "module": "repository_intelligence",
+                    "status": "CURRENT",
+                    "records": [{"path": "README.md"}],
+                    "findings": [],
+                }
+
+        compact = _compact_module_results([RepositoryModule()])
+
+        self.assertEqual(compact[0]["records"], [])
+        self.assertEqual(
+            compact[0]["canonical_records_ref"],
+            "inventory.entries",
+        )
 
 
 if __name__ == "__main__":

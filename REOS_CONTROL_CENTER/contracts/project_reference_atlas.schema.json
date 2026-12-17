@@ -35,6 +35,7 @@
     "modules",
     "provenance",
     "known_limitations",
+    "serialization_metrics",
     "integrity_validation",
     "integrity"
   ],
@@ -243,6 +244,24 @@
       }
     },
     "change_history": { "type": "object" },
+    "serialization_metrics": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "deterministic_key_order",
+        "top_level_key_count",
+        "session_pack_top_level_index",
+        "session_pack_is_immediately_after_identity_header",
+        "pretty_printed_bytes",
+        "compact_bytes",
+        "section_bytes",
+        "canonical_module_record_count",
+        "canonical_module_reference_count",
+        "unresolved_imports_preserved",
+        "unresolved_symbol_errors_preserved",
+        "retrieval"
+      ]
+    },
     "modules": {
       "type": "array",
       "maxItems": 64,
@@ -409,6 +428,7 @@
         "module": { "type": "string", "minLength": 1 },
         "status": { "$ref": "#/$defs/moduleStatus" },
         "records": { "type": "array", "items": { "type": "object" } },
+        "canonical_records_ref": { "type": "string", "minLength": 1 },
         "findings": { "type": "array", "items": { "type": "string" } },
         "sources": { "type": "array", "items": { "$ref": "#/$defs/sourceReference" } },
         "input_fingerprint": { "$ref": "#/$defs/sha256" },

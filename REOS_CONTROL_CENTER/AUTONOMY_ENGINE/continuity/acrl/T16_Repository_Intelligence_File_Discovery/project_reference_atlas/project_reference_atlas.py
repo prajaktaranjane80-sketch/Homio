@@ -239,6 +239,121 @@ def _overall_status(results: Sequence[ModuleResult]) -> str:
     return AtlasStatus.PARTIAL.value
 
 
+def _ordered_atlas_payload(atlas: Mapping[str, Any]) -> dict[str, Any]:
+    """Serialize identity and Session Pack before large module collections."""
+    early = (
+        "atlas_schema_version",
+        "status",
+        "repository",
+        "source_baseline",
+        "authority_model",
+        "session_pack",
+    )
+    ordered: dict[str, Any] = {}
+    for key in early:
+        if key in atlas:
+            ordered[key] = dict(atlas[key]) if isinstance(atlas[key], Mapping) else atlas[key]
+    for key, value in atlas.items():
+        if key not in early:
+            ordered[key] = value
+    return ordered
+
+
+def _serialization_metrics(atlas: Mapping[str, Any]) -> dict[str, Any]:
+    """Measure the real serialized Atlas without estimating or truncating data."""
+    material = dict(atlas)
+    material.pop("integrity", None)
+    material.pop("integrity_validation", None)
+    ordered = _ordered_atlas_payload(material)
+    pretty = (
+        json.dumps(ordered, indent=2, ensure_ascii=False, allow_nan=False)
+        + "\n"
+    ).encode("utf-8")
+    compact = json.dumps(
+        ordered,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
+    top_keys = list(ordered)
+    section_bytes = {}
+    for key in top_keys:
+        section_bytes[key] = len(
+            json.dumps(
+                ordered[key],
+                separators=(",", ":"),
+                ensure_ascii=False,
+                allow_nan=False,
+            ).encode("utf-8")
+        )
+    session_index = top_keys.index("session_pack") if "session_pack" in top_keys else -1
+    modules = ordered.get("modules", [])
+    canonical_record_count = sum(
+        len(row.get("records", []))
+        for row in modules
+        if isinstance(row, Mapping)
+    )
+    reference_count = sum(
+        1
+        for section in ordered.values()
+        if isinstance(section, Mapping)
+        and section.get("canonical_module_record_ref")
+    )
+    return {
+        "deterministic_key_order": True,
+        "top_level_key_count": len(top_keys),
+        "session_pack_top_level_index": session_index,
+        "session_pack_is_immediately_after_identity_header": (
+            top_keys[:6] == [
+                "atlas_schema_version",
+                "status",
+                "repository",
+                "source_baseline",
+                "authority_model",
+                "session_pack",
+            ]
+        ),
+        "pretty_printed_bytes": len(pretty),
+        "compact_bytes": len(compact),
+        "section_bytes": dict(sorted(section_bytes.items())),
+        "canonical_module_record_count": canonical_record_count,
+        "canonical_module_reference_count": reference_count,
+        "unresolved_imports_preserved": True,
+        "unresolved_symbol_errors_preserved": True,
+        "retrieval": {
+            "reader_path": "NOT_SUPPLIED",
+            "blob_readback_status": "NOT_SUPPLIED",
+            "targeted_session_pack_readback_status": "NOT_SUPPLIED",
+            "practical_context_budget": "NOT_PROVEN",
+            "fresh_chat_acceptance": "UNKNOWN",
+        },
+    }
+
+
+def _module_ref(module_name: str, status: Any = None) -> dict[str, Any]:
+    """Reference a canonical module record without repeating its payload."""
+    result: dict[str, Any] = {
+        "canonical_module_record_ref": module_name,
+    }
+    if status is not None:
+        result["status"] = _status_text(status)
+    return result
+
+
+def _compact_module_results(
+    results: Sequence[ModuleResult],
+) -> list[dict[str, Any]]:
+    """Keep canonical module payload once and replace inventory copies with refs."""
+    compact: list[dict[str, Any]] = []
+    for item in results:
+        payload = item.to_dict()
+        if item.module == "repository_intelligence":
+            payload["records"] = []
+            payload["canonical_records_ref"] = "inventory.entries"
+        compact.append(payload)
+    return compact
+
+
 def _safe_static_value(
     node: ast.AST,
     assignments: Mapping[str, ast.AST],
@@ -1622,7 +1737,7 @@ def build_atlas_from_context(
         for target, paths in sorted(reverse.items(), key=lambda pair: pair[0].casefold())
     ]
 
-    module_dicts = [item.to_dict() for item in results]
+    module_dicts = _compact_module_results(results)
     module_statuses = {item.module: item.status.value for item in results}
     test_inventory = tests.get("inventory", {})
     test_selection = tests.get("selection", {})
@@ -1630,6 +1745,7 @@ def build_atlas_from_context(
     run_evidence = ci.get("run_evidence", {})
     change_impact = impact
     contract_data = _module_data(_module_by_name(results, "contract_intelligence"))
+    contract_result = _module_by_name(results, "contract_intelligence")
 
     # This source commit is the exact source snapshot after the existing
     # publisher-only commit exclusion performed by T16's repository owner.
@@ -1688,39 +1804,49 @@ def build_atlas_from_context(
         "ownership": {
             "status": ownership_status,
             "registry_extraction": registries,
-            "existing_acrl_owner_reconciliation": ownership,
+            "existing_acrl_owner_reconciliation": _module_ref("ownership_intelligence", ownership_status),
             "owner_registry_created": False,
         },
-        "architecture": architecture_index,
-        "requirements": requirements,
+        "architecture": {
+            **_module_ref("architecture_intelligence", architecture_result.status if architecture_result else "UNKNOWN"),
+            "approved_architecture_count": len(architecture_index.get("approved_architecture", [])),
+            "approved_architecture_ids": [
+                str(item.get("id"))
+                for item in architecture_index.get("approved_architecture", [])
+                if isinstance(item, Mapping) and item.get("id")
+            ],
+        },
+        "requirements": {
+            **_module_ref("architecture_intelligence", architecture_result.status if architecture_result else "UNKNOWN"),
+            "requirement_records_reference": "modules[architecture_intelligence].records",
+        },
         "symbols": {
-            "status": dependency.get("symbol_intelligence", {}).get("status", "UNKNOWN") if isinstance(dependency.get("symbol_intelligence", {}), Mapping) else "UNKNOWN",
-            "records": dependency.get("symbol_intelligence", {}).get("symbols", []) if isinstance(dependency.get("symbol_intelligence", {}), Mapping) else [],
+            **_module_ref("dependency_intelligence", dependency_result.status if dependency_result else "UNKNOWN"),
             "owner": "EXISTING_T16_SYMBOL_INTELLIGENCE",
             "duplicate_symbol_extractor_created": False,
         },
         "relationships": {
             "static_imports": static_imports,
             "reverse_static_imports": reverse_edges,
-            "contract_relationships": contract_data,
+            "contract_relationships": _module_ref("contract_intelligence", contract_result.status if contract_result else "UNKNOWN"),
             "test_to_source_links_are_static_only": True,
             "runtime_relationships_proven": False,
         },
         "dependency_impact": {
-            "impact_analysis": change_impact,
+            "impact_analysis": _module_ref("change_impact_intelligence", impact_result.status if impact_result else "UNKNOWN"),
             "status": change_impact.get("status", "UNKNOWN") if isinstance(change_impact, Mapping) else "UNKNOWN",
             "t17_engine_invoked_by_atlas": False,
         },
         "workflow_graph": {
             "status": _status_text(ci_result.status) if ci_result else "UNKNOWN",
-            "workflows": workflow_inventory,
-            "publisher_and_state_writer_hints": ci.get("publisher_and_state_writer_hints", {}),
+            "workflows": _module_ref("ci_intelligence", ci_result.status if ci_result else "UNKNOWN"),
+            "publisher_and_state_writer_hints": _module_ref("ci_intelligence", ci_result.status if ci_result else "UNKNOWN"),
             "workflow_relationships_are_static_hints_only": True,
         },
         "test_map": {
             "status": _status_text(test_result.status) if test_result else "UNKNOWN",
-            "inventory": test_inventory,
-            "selection": test_selection,
+            "inventory": _module_ref("test_intelligence", test_result.status if test_result else "UNKNOWN"),
+            "selection": _module_ref("test_intelligence", test_result.status if test_result else "UNKNOWN"),
             "test_execution_proven_by_generation": False,
         },
         "compliance_traceability": compliance,
@@ -1737,24 +1863,24 @@ def build_atlas_from_context(
         "verified_knowledge": verified_knowledge,
         "research_memory": {
             "status": _status_text(research_result.status) if research_result else "UNKNOWN",
-            "cache": research.get("cache", {}) if isinstance(research, Mapping) else {},
-            "topics": research.get("topics", []) if isinstance(research, Mapping) else [],
+            "cache": _module_ref("research_intelligence", research_result.status if research_result else "UNKNOWN"),
+            "topics": _module_ref("research_intelligence", research_result.status if research_result else "UNKNOWN"),
             "owner_availability": research.get("existing_research_owners", []) if isinstance(research, Mapping) else [],
             "research_cache_owner_reused": True,
             "new_research_database_created": False,
         },
         "ci_evidence": {
             "status": _status_text(ci_result.status) if ci_result else "UNKNOWN",
-            "run_evidence": run_evidence,
+            "run_evidence": _module_ref("ci_intelligence", ci_result.status if ci_result else "UNKNOWN"),
             "validated_run_identity_fields": ["run_id", "run_attempt", "head_sha"],
         },
-        "failure_memory": failure_memory,
+        "failure_memory": _module_ref("ci_intelligence", ci_result.status if ci_result else "UNKNOWN"),
         "delivery_verification": {
             "status": _status_text(delivery_result.status) if delivery_result else "UNKNOWN",
-            "records": delivery,
+            "records": _module_ref("delivery_verification", delivery_result.status if delivery_result else "UNKNOWN"),
             "saved_file_readback_assumed": False,
         },
-        "evidence_freshness": evidence_freshness,
+        "evidence_freshness": _module_ref("evidence_intelligence", evidence_result.status if evidence_result else "UNKNOWN"),
         "external_dependencies": external_dependencies,
         "change_history": change_history,
         "modules": module_dicts,
@@ -1803,12 +1929,14 @@ def build_atlas_from_context(
         "integrity": {"algorithm": "sha256", "sha256": "0" * 64},
     }
 
+    atlas["serialization_metrics"] = _serialization_metrics(atlas)
     integrity_result = build_integrity_validation(context, atlas)
     atlas["integrity_validation"] = integrity_result.to_dict()
     if integrity_result.status is ModuleStatus.FAILED:
         atlas["status"] = AtlasStatus.INVALID.value
     atlas["integrity"]["sha256"] = atlas_fingerprint(atlas)
-    encoded = json.dumps(atlas, sort_keys=True, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    atlas = _ordered_atlas_payload(atlas)
+    encoded = json.dumps(atlas, ensure_ascii=False, allow_nan=False).encode("utf-8")
     if len(encoded) > MAX_OUTPUT_BYTES:
         raise AtlasGenerationError("The Atlas exceeds the 100 MB output limit.")
     return atlas
@@ -1843,7 +1971,8 @@ def write_json_atomic(path: Path, payload: Mapping[str, Any], *, repository_root
     else:
         raise AtlasGenerationError("Atlas output must be outside the repository checkout.")
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    data = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+    ordered = _ordered_atlas_payload(payload)
+    data = json.dumps(ordered, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=f".{output_path.name}.", suffix=".tmp", dir=output_path.parent,
     )
