@@ -357,6 +357,34 @@ def startup_instructions():
             atlas_one["integrity"]["sha256"],
             atlas_fingerprint(atlas_one),
         )
+        metrics = atlas_one["serialization_metrics"]
+        pretty = (
+            json.dumps(atlas_one, indent=2, ensure_ascii=False, allow_nan=False)
+            + "\n"
+        ).encode("utf-8")
+        compact = json.dumps(
+            atlas_one,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+        section_bytes = {
+            key: len(
+                json.dumps(
+                    value,
+                    separators=(",", ":"),
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ).encode("utf-8")
+            )
+            for key, value in atlas_one.items()
+        }
+        self.assertEqual(metrics["pretty_printed_bytes"], len(pretty))
+        self.assertEqual(metrics["compact_bytes"], len(compact))
+        self.assertEqual(
+            metrics["section_bytes"],
+            dict(sorted(section_bytes.items())),
+        )
         self.assertEqual(
             atlas_one["integrity"]["sha256"],
             atlas_two["integrity"]["sha256"],

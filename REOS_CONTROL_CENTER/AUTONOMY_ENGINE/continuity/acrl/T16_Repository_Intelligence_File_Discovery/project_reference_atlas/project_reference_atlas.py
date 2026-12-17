@@ -1930,13 +1930,48 @@ def build_atlas_from_context(
     }
 
     atlas["serialization_metrics"] = _serialization_metrics(atlas)
-    integrity_result = build_integrity_validation(context, atlas)
-    atlas["integrity_validation"] = integrity_result.to_dict()
-    if integrity_result.status is ModuleStatus.FAILED:
-        atlas["status"] = AtlasStatus.INVALID.value
-    atlas["integrity"]["sha256"] = atlas_fingerprint(atlas)
-    atlas = _ordered_atlas_payload(atlas)
-    encoded = json.dumps(atlas, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    for _ in range(10):
+        integrity_result = build_integrity_validation(context, atlas)
+        atlas["integrity_validation"] = integrity_result.to_dict()
+        if integrity_result.status is ModuleStatus.FAILED:
+            atlas["status"] = AtlasStatus.INVALID.value
+        atlas["integrity"]["sha256"] = atlas_fingerprint(atlas)
+        atlas = _ordered_atlas_payload(atlas)
+
+        pretty = (
+            json.dumps(atlas, indent=2, ensure_ascii=False, allow_nan=False)
+            + "\n"
+        ).encode("utf-8")
+        compact = json.dumps(
+            atlas,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+        section_bytes = {
+            key: len(
+                json.dumps(
+                    value,
+                    separators=(",", ":"),
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ).encode("utf-8")
+            )
+            for key, value in atlas.items()
+        }
+        measured = {
+            "pretty_printed_bytes": len(pretty),
+            "compact_bytes": len(compact),
+            "section_bytes": dict(sorted(section_bytes.items())),
+        }
+        metrics = atlas["serialization_metrics"]
+        if all(metrics.get(key) == value for key, value in measured.items()):
+            encoded = pretty
+            break
+        metrics.update(measured)
+    else:
+        raise RuntimeError("Atlas serialization metrics did not converge.")
+
     if len(encoded) > MAX_OUTPUT_BYTES:
         raise AtlasGenerationError("The Atlas exceeds the 100 MB output limit.")
     return atlas
