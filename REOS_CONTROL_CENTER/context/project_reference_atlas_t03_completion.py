@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -8,8 +9,10 @@ import sys
 from pathlib import Path
 from typing import Any, Mapping
 
-from . import project_reference_atlas_t01_completion as t01
-from . import project_reference_atlas_t02_completion as t02
+from REOS_CONTROL_CENTER.context import (
+    project_reference_atlas_t01_completion as t01,
+    project_reference_atlas_t02_completion as t02,
+)
 
 
 ROOT = t01.ROOT
@@ -869,7 +872,7 @@ def main() -> None:
                 "ls-files",
                 "--others",
                 "--exclude-standard",
-            ).splitlines(),
+            ).splitlines()
         )
     )
 
@@ -921,7 +924,7 @@ def main() -> None:
                 "diff",
                 "--cached",
                 "--name-only",
-            ).splitlines(),
+            ).splitlines()
         )
     )
 
