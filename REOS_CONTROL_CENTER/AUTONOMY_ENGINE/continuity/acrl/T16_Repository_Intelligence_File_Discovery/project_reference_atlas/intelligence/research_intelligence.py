@@ -19,6 +19,7 @@ from .contracts import (
     make_module_result,
     normalize_repo_path,
 )
+from .acrl_integration.owner_loader import prepare_import_paths
 
 
 RESEARCH_ROOT = "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/research"
@@ -88,7 +89,7 @@ def _read_exact_blob(
 
 
 def _load_research_owners(root: Path) -> dict[str, Any]:
-    root_text = str(root)
+    root_text = str(root.resolve())
 
     if root_text not in sys.path:
         sys.path.insert(0, root_text)
@@ -118,11 +119,8 @@ def _load_research_owners(root: Path) -> dict[str, Any]:
 def _read_existing_cache(
     path: Path,
 ) -> tuple[str, dict[str, Any] | None, str | None]:
-    """Check cache bytes before the existing ResearchCache reader is called.
+    """Check cache bytes before the existing ResearchCache reader is called."""
 
-    The cache owner now raises on corrupt input. The adapter preserves a
-    distinct status so corrupt data can never become an empty verified cache.
-    """
     if path.is_symlink():
         return "INVALID_SYMLINK", None, None
 
@@ -157,7 +155,7 @@ def _read_existing_cache(
 def _owner_input_identity(
     owner_records: Sequence[Mapping[str, Any]],
 ) -> list[dict[str, str]]:
-    """Bind reuse to the exact research owner file versions."""
+    """Bind research reuse to exact existing research-owner file versions."""
 
     result = []
 
@@ -180,28 +178,49 @@ def _owner_input_identity(
     return sorted(result, key=lambda item: item["path"])
 
 
+def _repository_root() -> Path:
+    """Resolve the actual repository root instead of relying on cwd."""
+
+    module_path = Path(__file__).resolve()
+
+    for parent in module_path.parents:
+        if (
+            parent / "REOS_CONTROL_CENTER/data/state.json"
+        ).is_file():
+            return parent
+
+    raise FileNotFoundError(
+        "Canonical HOMIO repository root could not be resolved."
+    )
+
+
 def _t23_validate_source_identity(
     record: Mapping[str, Any],
 ) -> tuple[str, ...]:
-    """Validate every cached source through the existing T23 owner."""
+    """Validate each cached source through the existing T23 contract."""
 
-    repository_root = Path(__file__).resolve().parents[7]
+    repository_root = _repository_root()
 
-    if str(repository_root) not in sys.path:
-        sys.path.insert(0, str(repository_root))
+    # Use the existing T16 owner loader's canonical path preparation.
+    # It establishes both REOS_CONTROL_CENTER.* and AUTONOMY_ENGINE.*
+    # import roots, matching the established ACRL integration convention.
+    prepare_import_paths(repository_root)
 
     from REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl.T23_Reference_Evidence_Resolution_Engine.evidence_identity import (
         fingerprint,
     )
+
     from REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl.T23_Reference_Evidence_Resolution_Engine.evidence_models import (
         EvidenceAuthority,
         EvidenceReference,
         EvidenceStatus,
         EvidenceType,
     )
+
     from REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl.T23_Reference_Evidence_Resolution_Engine.evidence_policy import (
         EvidencePolicy,
     )
+
     from REOS_CONTROL_CENTER.AUTONOMY_ENGINE.continuity.acrl.T23_Reference_Evidence_Resolution_Engine.evidence_validation import (
         validate_evidence,
     )
@@ -222,6 +241,7 @@ def _t23_validate_source_identity(
         )
 
     policy = EvidencePolicy()
+
     status = (
         EvidenceStatus.CURRENT
         if record.get("freshness_status") == "CURRENT"
@@ -309,10 +329,12 @@ def _record_summary(
         }
 
     finding = record.get("finding")
+
     if not isinstance(finding, Mapping):
         finding = {}
 
     source_identity = record.get("source_identity")
+
     if not isinstance(source_identity, (list, tuple)):
         source_identity = ()
 
@@ -354,11 +376,19 @@ def _record_summary(
         "source_identity": list(source_identity),
         "source_count": len(normalized_labels),
         "retrieved_at": record.get("retrieved_at"),
-        "freshness_status": record.get("freshness_status", "UNKNOWN"),
+        "freshness_status": record.get(
+            "freshness_status",
+            "UNKNOWN",
+        ),
         "freshness_rule": record.get("freshness_rule"),
         "expires_at": record.get("expires_at"),
-        "validation_status": record.get("validation_status", "UNKNOWN"),
-        "validation_provenance": record.get("validation_provenance"),
+        "validation_status": record.get(
+            "validation_status",
+            "UNKNOWN",
+        ),
+        "validation_provenance": record.get(
+            "validation_provenance"
+        ),
         "evidence_fingerprint": record.get("evidence_fingerprint"),
         "record_fingerprint": record.get("record_fingerprint"),
         "finding": {
@@ -378,18 +408,24 @@ def _build_gate_evidence(
     evidence_factory: Any,
 ) -> Any:
     finding = record.get("finding")
+
     if not isinstance(finding, Mapping):
         finding = {}
 
     topics = record.get("topics")
+
     if not isinstance(topics, (list, tuple)):
         topics = (record.get("category", ""),)
 
     provenance = record.get("validation_provenance")
+
     if not isinstance(provenance, Mapping):
         provenance = {}
 
-    freshness_status = record.get("freshness_status", "UNKNOWN")
+    freshness_status = record.get(
+        "freshness_status",
+        "UNKNOWN",
+    )
 
     if lookup_status == "STALE":
         freshness_status = "STALE"
@@ -404,7 +440,10 @@ def _build_gate_evidence(
         "freshness_rule": record.get("freshness_rule"),
         "expires_at": record.get("expires_at"),
         "validation_provenance": dict(provenance),
-        "validation_status": record.get("validation_status", "UNKNOWN"),
+        "validation_status": record.get(
+            "validation_status",
+            "UNKNOWN",
+        ),
         "evidence_fingerprint": record.get("evidence_fingerprint"),
         "record_fingerprint": record.get("record_fingerprint"),
     }
@@ -433,12 +472,13 @@ def build_research_intelligence(
     invalidated_paths: Sequence[str] = (),
     now: datetime | str | None = None,
 ) -> ModuleResult:
-    """Invoke the existing research owners against a supplied cache only.
+    """Invoke existing research owners against a supplied cache only.
 
-    ``invalidated_paths`` is intended to receive validated changed paths from
-    the existing T14 ResumeAssessment. This adapter does not implement a
-    second dependency graph or a second research cache.
+    ``invalidated_paths`` receives validated changed paths from the existing
+    T14 ResumeAssessment. This adapter does not implement a second dependency
+    graph or research cache.
     """
+
     entries = _entries(context)
 
     owner_records: list[dict[str, Any]] = []
@@ -482,13 +522,19 @@ def build_research_intelligence(
                     for key in policy
                     if key.startswith("tier_")
                 )
+
                 record["policy_rule_present"] = isinstance(
                     policy.get("rule"),
                     str,
                 )
+
                 record["policy_parse_status"] = "VALID"
 
-            except (UnicodeError, json.JSONDecodeError, ValueError) as exc:
+            except (
+                UnicodeError,
+                json.JSONDecodeError,
+                ValueError,
+            ) as exc:
                 record["policy_parse_status"] = "INVALID"
                 record["failure_type"] = type(exc).__name__
                 missing.append(path + ":INVALID_POLICY")
@@ -500,6 +546,7 @@ def build_research_intelligence(
                     path,
                     "exec",
                 )
+
                 record["syntax_status"] = "VALID"
 
             except (UnicodeError, SyntaxError) as exc:
@@ -600,7 +647,9 @@ def build_research_intelligence(
                 invalidation = cache_owner.invalidate_changed_sources(
                     tuple(invalidated_paths)
                 )
+
                 cache_owner_invoked = True
+
                 cache_summary["invalidation"] = {
                     "authority": (
                         "T14_Repository_Intelligence_Context."
@@ -611,6 +660,7 @@ def build_research_intelligence(
 
                 current_raw = cache_file.read_bytes()
                 cache_digest = hashlib.sha256(current_raw).hexdigest()
+
                 cache_summary["cache_file_sha256"] = cache_digest
 
             for topic in requested_topics:
@@ -622,6 +672,7 @@ def build_research_intelligence(
                     continue
 
                 normalized_topic = topic.strip()
+
                 decision = owners["research_requirement"](
                     normalized_topic
                 )
@@ -640,9 +691,14 @@ def build_research_intelligence(
                     requirement_id=None,
                     now=now,
                 )
+
                 cache_owner_invoked = True
 
-                lookup_status = lookup.get("status", "INVALID")
+                lookup_status = lookup.get(
+                    "status",
+                    "INVALID",
+                )
+
                 cached_record = lookup.get("record")
 
                 after = cache_file.read_bytes()
@@ -651,7 +707,9 @@ def build_research_intelligence(
                 cache_unchanged = after_digest == cache_digest
 
                 if not cache_unchanged:
-                    lookup_status = "UNKNOWN_CACHE_CHANGED_DURING_READ"
+                    lookup_status = (
+                        "UNKNOWN_CACHE_CHANGED_DURING_READ"
+                    )
                     cached_record = None
 
                 evidence = None
@@ -664,6 +722,7 @@ def build_research_intelligence(
                         source_labels = _t23_validate_source_identity(
                             cached_record
                         )
+
                         t23_status = "VALIDATED"
 
                         evidence = _build_gate_evidence(
@@ -675,8 +734,12 @@ def build_research_intelligence(
                         )
 
                     except Exception as exc:
+                        # Preserve the real exception so the Atlas result
+                        # does not hide the failing owner/import boundary.
                         t23_status = "INVALID"
-                        t23_reason = type(exc).__name__
+                        t23_reason = (
+                            f"{type(exc).__name__}: {exc}"
+                        )
                         evidence = None
 
                 requirement = owners["ResearchRequirement"](
@@ -700,6 +763,7 @@ def build_research_intelligence(
                     evidence,
                     evaluated_at=now,
                 )
+
                 gate_owner_invoked = True
 
                 if not decision.required:
@@ -756,7 +820,7 @@ def build_research_intelligence(
         except Exception as exc:
             runtime_errors.append(
                 "Existing research owner failed: "
-                + type(exc).__name__
+                f"{type(exc).__name__}: {exc}"
             )
 
     else:
@@ -769,33 +833,47 @@ def build_research_intelligence(
     if cache_path is not None and Path(cache_path).is_file():
         try:
             final_raw = Path(cache_path).read_bytes()
+
             cache_summary["cache_file_sha256"] = hashlib.sha256(
                 final_raw
             ).hexdigest()
-            final_payload = json.loads(final_raw.decode("utf-8-sig"))
+
+            final_payload = json.loads(
+                final_raw.decode("utf-8-sig")
+            )
+
             cache_summary["entry_count"] = (
                 len(final_payload)
                 if isinstance(final_payload, dict)
                 else None
             )
+
         except (OSError, UnicodeError, json.JSONDecodeError):
-            cache_summary["status"] = "INVALID_CHANGED_OR_CORRUPT_AT_READBACK"
+            cache_summary["status"] = (
+                "INVALID_CHANGED_OR_CORRUPT_AT_READBACK"
+            )
 
     if runtime_errors:
         status = ModuleStatus.FAILED
+
     elif missing:
         status = ModuleStatus.PARTIAL
+
     elif cache_status.startswith("INVALID"):
         status = ModuleStatus.PARTIAL
+
     elif cache_path is None or cache_status != "VALID_JSON_OBJECT":
         status = ModuleStatus.UNKNOWN
+
     elif not requested_topics:
         status = ModuleStatus.UNKNOWN
+
     elif all(
         item.get("status") in {"REUSED", "NOT_REQUIRED"}
         for item in topic_results
     ):
         status = ModuleStatus.CURRENT
+
     else:
         status = ModuleStatus.PARTIAL
 
@@ -805,7 +883,9 @@ def build_research_intelligence(
         "cache": cache_summary,
         "topics": topic_results,
         "research_policy": {
-            "policy_owner": "EXISTING_RESEARCH_POLICY_AND_SOURCE_POLICY",
+            "policy_owner": (
+                "EXISTING_RESEARCH_POLICY_AND_SOURCE_POLICY"
+            ),
             "research_cache_owner": "EXISTING_RESEARCH_CACHE",
             "research_gate_owner": "EXISTING_RESEARCH_GATE",
             "cache_owner_invoked": cache_owner_invoked,
@@ -839,7 +919,9 @@ def build_research_intelligence(
         ),
         sources=tuple(sources),
         input_payload={
-            "source_snapshot_fingerprint": context.source_snapshot_fingerprint,
+            "source_snapshot_fingerprint": (
+                context.source_snapshot_fingerprint
+            ),
             "cache_path_supplied": cache_path is not None,
             "requested_topics": list(requested_topics),
             "requested_scope": (
