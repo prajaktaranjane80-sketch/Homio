@@ -66,7 +66,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary.name) / "fixture-repository"
         self.root.mkdir(parents=True)
-
         self.context = self._build_context()
 
     def tearDown(self):
@@ -80,19 +79,11 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
             stderr=subprocess.PIPE,
             text=True,
         )
-
         return result.stdout.strip()
 
     def _build_context(self) -> AtlasContext:
         subprocess.run(
-            [
-                "git",
-                "-C",
-                str(self.root),
-                "init",
-                "-b",
-                BRANCH,
-            ],
+            ["git", "-C", str(self.root), "init", "-b", BRANCH],
             check=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -107,16 +98,8 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
 
         for filename in RESEARCH_OWNER_FILES:
             source = ROOT / RESEARCH_ROOT / filename
-            destination = (
-                self.root
-                / RESEARCH_ROOT
-                / filename
-            )
-
-            destination.parent.mkdir(
-                parents=True,
-                exist_ok=True,
-            )
+            destination = self.root / RESEARCH_ROOT / filename
+            destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(source.read_bytes())
 
         self._git("add", "-A")
@@ -169,19 +152,16 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
             for item in self.context.tracked_entries
         }
 
-        result = []
-
-        for filename in RESEARCH_OWNER_FILES:
-            path = f"{RESEARCH_ROOT}/{filename}"
-            entry = entries[path]
-
-            result.append({
-                "path": path,
-                "blob_sha": entry["object_sha"],
+        return [
+            {
+                "path": f"{RESEARCH_ROOT}/{filename}",
+                "blob_sha": entries[
+                    f"{RESEARCH_ROOT}/{filename}"
+                ]["object_sha"],
                 "authority": "EXISTING_HOMIO_RESEARCH_OWNER",
-            })
-
-        return result
+            }
+            for filename in RESEARCH_OWNER_FILES
+        ]
 
     @staticmethod
     def _finding(
@@ -208,10 +188,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
         finding: dict | None = None,
     ) -> str:
         active_finding = finding or self._finding()
-
-        evidence_fingerprint = canonical_fingerprint(
-            active_finding
-        )
 
         return cache.put_reusable(
             query=query,
@@ -248,9 +224,11 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
                 "validator": "T23_Reference_Evidence_Resolution_Engine",
                 "method": "SOURCE_IDENTITY_AND_FINDING_VALIDATION",
                 "validated_at": VALIDATED_AT,
-                "evidence_fingerprint": evidence_fingerprint,
+                "evidence_fingerprint": canonical_fingerprint(
+                    active_finding
+                ),
             },
-            requirement_id="REQ-009",
+            requirement_id=None,
         )
 
     def test_same_query_scope_and_owner_sources_reuse_same_finding(self):
@@ -270,7 +248,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
                 "branch": BRANCH,
             },
             input_source_identity=self._input_source_identity(),
-            requirement_id="REQ-009",
             now=NOW,
         )
 
@@ -282,7 +259,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
                 "branch": BRANCH,
             },
             input_source_identity=self._input_source_identity(),
-            requirement_id="REQ-009",
             now=NOW,
         )
 
@@ -318,7 +294,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
                 "market": "india",
             },
             input_source_identity=self._input_source_identity(),
-            requirement_id="REQ-009",
             now=NOW,
         )
 
@@ -327,7 +302,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
     def test_research_owner_blob_change_cannot_reuse_old_finding(self):
         path = self.root / "runtime-cache" / "research.json"
         cache = ResearchCache(path)
-
         original = self._input_source_identity()
 
         self._put_reusable(
@@ -347,7 +321,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
                 "branch": BRANCH,
             },
             input_source_identity=changed,
-            requirement_id="REQ-009",
             now=NOW,
         )
 
@@ -360,7 +333,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
         self._put_reusable(
             cache,
             query="Finding about source A",
-            category="security_guidance",
             source_identity=[
                 {
                     "path": "docs/source-a.md",
@@ -372,7 +344,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
         self._put_reusable(
             cache,
             query="Finding about source B",
-            category="security_guidance",
             source_identity=[
                 {
                     "path": "docs/source-b.md",
@@ -396,7 +367,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
                 "branch": BRANCH,
             },
             input_source_identity=self._input_source_identity(),
-            requirement_id="REQ-009",
             now=NOW,
         )
 
@@ -408,7 +378,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
                 "branch": BRANCH,
             },
             input_source_identity=self._input_source_identity(),
-            requirement_id="REQ-009",
             now=NOW,
         )
 
@@ -417,7 +386,6 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
 
     def test_gate_rejects_expired_evidence_even_when_verified_is_true(self):
         gate = ResearchGate()
-
         finding = self._finding()
         evidence_fingerprint = canonical_fingerprint(finding)
 
