@@ -1,0 +1,102 @@
+name: HOMIO Project Reference Atlas T04 Guarded Completion
+
+on:
+  push:
+    branches:
+      - reos-development
+    paths:
+      - "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/research/**"
+      - "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T14_Repository_Intelligence_Context/**"
+      - "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T23_Reference_Evidence_Resolution_Engine/**"
+      - "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas/**"
+      - "REOS_CONTROL_CENTER/context/project_reference_atlas_t04_completion.py"
+      - ".github/workflows/project-reference-atlas-t04-completion.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: homio-atlas-t04-completion-${{ github.repository }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  guarded-completion:
+    name: Guarded Control Center completion (ATLAS-001-T04)
+
+    if: >-
+      ${{
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/reos-development' &&
+        github.actor == 'prajaktaranjane80-sketch' &&
+        startsWith(
+          github.event.head_commit.message,
+          '[CONTROL-CENTER-COMPLETE-ATLAS-001-T04]'
+        )
+      }}
+
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    permissions:
+      actions: read
+      contents: write
+
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONPATH: ${{ github.workspace }}
+      GITHUB_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout exact owner-authorized source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Install exact Atlas and ACRL verification dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check \
+            -r REOS_CONTROL_CENTER/requirements-auth.txt \
+            "jsonschema==4.23.0"
+
+      - name: Compile Atlas modules, T04 guard and regression tests
+        shell: bash
+        env:
+          PYTHONPYCACHEPREFIX: ${{ runner.temp }}/homio-atlas-t04-pycache
+        run: |
+          set -euo pipefail
+          python -m compileall -q \
+            REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas
+          python -m py_compile \
+            REOS_CONTROL_CENTER/context/project_reference_atlas_t04_completion.py
+
+      - name: Run complete modular Atlas regression suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest discover \
+            -s REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/T16_Repository_Intelligence_File_Discovery/project_reference_atlas \
+            -p "test_*.py" \
+            -v
+
+      - name: Execute evidence-backed T04 Control Center transition
+        shell: bash
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          ACTIONS_RUN_ID: ${{ github.run_id }}
+          ACTIONS_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          python REOS_CONTROL_CENTER/context/project_reference_atlas_t04_completion.py
