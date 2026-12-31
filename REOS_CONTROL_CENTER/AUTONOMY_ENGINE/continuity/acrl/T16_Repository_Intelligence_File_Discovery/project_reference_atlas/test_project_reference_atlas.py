@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 import importlib
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
@@ -967,6 +970,626 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(ValueError, "dynamic expressions were not executed"):
                 _load_registry_extraction(context)
+
+
+class AtlasSerializationMetricsRegressionTests(unittest.TestCase):
+    """Focused contracts for canonical payload references and final metrics."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        root = str(HERE)
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        cls.atlas = importlib.import_module("project_reference_atlas")
+
+    @staticmethod
+    def _sample_atlas() -> dict[str, Any]:
+        return {
+            "atlas_schema_version": "2.0.0",
+            "status": "PARTIAL",
+            "repository": "prajaktaranjane80-sketch/Homio",
+            "source_baseline": {},
+            "authority_model": {},
+            "session_pack": {
+                "status": "AVAILABLE",
+                "task": {"current_subtask": "ATLAS-001-T03"},
+            },
+            "inventory": {"entries": [{"path": "docs/owner.md"}]},
+            "ownership": {
+                "existing_acrl_owner_reconciliation": {
+                    "canonical_module_record_ref": "ownership_intelligence",
+                    "status": "CURRENT",
+                }
+            },
+            "architecture": {
+                "canonical_module_record_ref": "architecture_intelligence",
+                "status": "PARTIAL",
+            },
+            "requirements": {
+                "canonical_module_record_ref": "architecture_intelligence",
+                "status": "PARTIAL",
+            },
+            "relationships": {
+                "contract_relationships": {
+                    "canonical_module_record_ref": "contract_intelligence",
+                    "status": "CURRENT",
+                }
+            },
+            "symbols": {
+                "canonical_module_record_ref": "dependency_intelligence",
+                "status": "PARTIAL",
+            },
+            "modules": [
+                {
+                    "module": "repository_intelligence",
+                    "status": "CURRENT",
+                    "records": [],
+                    "canonical_records_ref": "inventory.entries",
+                },
+                {
+                    "module": "ownership_intelligence",
+                    "status": "CURRENT",
+                    "records": [{"owners": [{"owner_id": "acrl_t07"}]}],
+                },
+                {
+                    "module": "architecture_intelligence",
+                    "status": "PARTIAL",
+                    "records": [{"requirements": [{"id": "ARCH-001"}]}],
+                },
+                {
+                    "module": "contract_intelligence",
+                    "status": "CURRENT",
+                    "records": [{"contracts": []}],
+                },
+                {
+                    "module": "dependency_intelligence",
+                    "status": "PARTIAL",
+                    "records": [{
+                        "dependency_graph": {
+                            "unresolved_imports": [{
+                                "source_path": "example.py",
+                                "import_name": "unresolved_package",
+                            }],
+                        },
+                        "symbol_intelligence": {
+                            "errors": [{
+                                "path": "example.py",
+                                "error_type": "SYNTAX_ERROR",
+                            }],
+                        },
+                    }],
+                },
+            ],
+            "integrity_validation": {"status": "CURRENT", "errors": []},
+            "integrity": {"algorithm": "sha256", "sha256": "0" * 64},
+        }
+
+    @staticmethod
+    def _walk(value: Any):
+        if isinstance(value, dict):
+            yield value
+            for child in value.values():
+                yield from AtlasSerializationMetricsRegressionTests._walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from AtlasSerializationMetricsRegressionTests._walk(child)
+
+    def test_serialization_metrics_count_all_top_level_keys_and_nested_refs(self):
+        atlas = self._sample_atlas()
+        metrics = self.atlas._serialization_metrics(atlas)
+
+        self.assertEqual(metrics["top_level_key_count"], len(atlas) + 1)
+        self.assertEqual(metrics["canonical_module_reference_count"], 5)
+        self.assertEqual(metrics["canonical_module_record_count"], 4)
+        self.assertEqual(metrics["session_pack_top_level_index"], 5)
+
+    def test_unresolved_imports_and_symbol_errors_have_exact_counts(self):
+        metrics = self.atlas._serialization_metrics(self._sample_atlas())
+
+        self.assertTrue(metrics["unresolved_imports_preserved"])
+        self.assertEqual(metrics["unresolved_import_count"], 1)
+        self.assertTrue(metrics["unresolved_symbol_errors_preserved"])
+        self.assertEqual(metrics["unresolved_symbol_error_count"], 1)
+
+    def test_missing_dependency_payload_remains_unknown_not_zero(self):
+        atlas = self._sample_atlas()
+        atlas["modules"] = [
+            item for item in atlas["modules"]
+            if item["module"] != "dependency_intelligence"
+        ]
+
+        metrics = self.atlas._serialization_metrics(atlas)
+
+        self.assertFalse(metrics["unresolved_imports_preserved"])
+        self.assertIsNone(metrics["unresolved_import_count"])
+        self.assertFalse(metrics["unresolved_symbol_errors_preserved"])
+        self.assertIsNone(metrics["unresolved_symbol_error_count"])
+
+    def test_session_pack_is_serialized_immediately_after_identity_header(self):
+        atlas = self._sample_atlas()
+        serialized = json.dumps(
+            self.atlas._ordered_atlas_payload(atlas),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        parsed = json.loads(serialized)
+
+        self.assertEqual(
+            list(parsed)[:6],
+            [
+                "atlas_schema_version",
+                "status",
+                "repository",
+                "source_baseline",
+                "authority_model",
+                "session_pack",
+            ],
+        )
+
+    def test_session_pack_is_retrievable_without_full_module_payload(self):
+        atlas = self._sample_atlas()
+        serialized = json.dumps(
+            self.atlas._ordered_atlas_payload(atlas),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        key_start = serialized.index('"session_pack":')
+        object_start = serialized.index("{", key_start)
+        session_pack, consumed = json.JSONDecoder().raw_decode(
+            serialized[object_start:]
+        )
+
+        self.assertEqual(session_pack, atlas["session_pack"])
+        self.assertLess(
+            object_start + consumed,
+            serialized.index('"modules":'),
+        )
+        self.assertNotIn(
+            '"modules":',
+            serialized[object_start:object_start + consumed],
+        )
+
+    def test_full_module_record_is_serialized_once(self):
+        atlas = self._sample_atlas()
+        serialized = json.dumps(
+            atlas,
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        signatures = set()
+
+        for module in atlas["modules"]:
+            for record in module.get("records", []):
+                signature = json.dumps(
+                    record,
+                    sort_keys=True,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                    allow_nan=False,
+                )
+                self.assertNotIn(signature, signatures)
+                signatures.add(signature)
+                self.assertEqual(serialized.count(signature), 1)
+
+    def test_module_record_references_resolve_to_canonical_records(self):
+        atlas = self._sample_atlas()
+        modules = {
+            item["module"]: item
+            for item in atlas["modules"]
+        }
+        references = [
+            node["canonical_module_record_ref"]
+            for node in self._walk(atlas)
+            if isinstance(node.get("canonical_module_record_ref"), str)
+        ]
+
+        self.assertEqual(len(references), 5)
+        for module_name in references:
+            self.assertIn(module_name, modules)
+            module = modules[module_name]
+            if module_name == "repository_intelligence":
+                self.assertEqual(module["records"], [])
+                self.assertEqual(
+                    module["canonical_records_ref"],
+                    "inventory.entries",
+                )
+            else:
+                self.assertTrue(module["records"])
+
+    def test_older_schema_version_is_not_reused_as_current_atlas(self):
+        context = SimpleNamespace(
+            repository_root=HERE,
+            branch_tip_sha="a" * 40,
+        )
+        old_payload = json.dumps({
+            "repository": "prajaktaranjane80-sketch/Homio",
+            "atlas_schema_version": "1.9.0",
+        }).encode("utf-8")
+
+        with patch.object(self.atlas, "_git_text", return_value="b" * 40):
+            with patch.object(
+                self.atlas,
+                "_read_exact_blob",
+                return_value=old_payload,
+            ):
+                self.assertIsNone(self.atlas._previous_atlas(context))
+
+    def test_unknown_module_status_is_not_promoted_to_current(self):
+        result = SimpleNamespace(status=self.atlas.ModuleStatus.UNKNOWN)
+        self.assertEqual(
+            self.atlas._overall_status([result]),
+            self.atlas.AtlasStatus.PARTIAL.value,
+        )
+
+
+class AtlasPublishedArtifactContractTests(unittest.TestCase):
+    """Validate the checked-in Atlas blob, schema and independently readable pack."""
+
+    ATLAS_PATH = "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json"
+    SCHEMA_PATH = "REOS_CONTROL_CENTER/contracts/project_reference_atlas.schema.json"
+    GENERATOR_PATH = (
+        "REOS_CONTROL_CENTER/AUTONOMY_ENGINE/continuity/acrl/"
+        "T16_Repository_Intelligence_File_Discovery/"
+        "project_reference_atlas/project_reference_atlas.py"
+    )
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.repository_root = next(
+            (
+                candidate
+                for candidate in (HERE, *HERE.parents)
+                if (candidate / cls.ATLAS_PATH).is_file()
+                and (candidate / cls.SCHEMA_PATH).is_file()
+            ),
+            None,
+        )
+        if cls.repository_root is None:
+            raise unittest.SkipTest(
+                "Published Atlas and schema files are not present in this checkout."
+            )
+
+        cls.atlas_path = cls.repository_root / cls.ATLAS_PATH
+        cls.schema_path = cls.repository_root / cls.SCHEMA_PATH
+        cls.atlas_raw = cls.atlas_path.read_bytes()
+        cls.atlas_text = cls.atlas_raw.decode("utf-8-sig")
+        cls.atlas = json.loads(cls.atlas_text)
+        cls.schema = json.loads(cls.schema_path.read_text(encoding="utf-8-sig"))
+        try:
+            cls.generator_blob_sha = subprocess.check_output(
+                ["git", "rev-parse", f"HEAD:{cls.GENERATOR_PATH}"],
+                cwd=cls.repository_root,
+                text=True,
+            ).strip()
+        except (OSError, subprocess.CalledProcessError):
+            cls.generator_blob_sha = None
+
+    @staticmethod
+    def _walk_mappings(value: Any):
+        if isinstance(value, dict):
+            yield value
+            for child in value.values():
+                yield from AtlasPublishedArtifactContractTests._walk_mappings(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from AtlasPublishedArtifactContractTests._walk_mappings(child)
+
+    @staticmethod
+    def _walk_references(value: Any):
+        if isinstance(value, dict):
+            reference = value.get("canonical_module_record_ref")
+            if isinstance(reference, str) and reference.strip():
+                yield reference
+            for child in value.values():
+                yield from AtlasPublishedArtifactContractTests._walk_references(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from AtlasPublishedArtifactContractTests._walk_references(child)
+
+    @staticmethod
+    def _read_json_object_slice(path: Path, key: str) -> str:
+        marker = f'"{key}":'
+        started = False
+        depth = 0
+        in_string = False
+        escaped = False
+        captured: list[str] = []
+
+        with path.open("r", encoding="utf-8-sig") as handle:
+            for line in handle:
+                if not started:
+                    marker_index = line.find(marker)
+                    if marker_index < 0:
+                        continue
+                    object_index = line.find("{", marker_index + len(marker))
+                    if object_index < 0:
+                        continue
+                    segment = line[object_index:]
+                    started = True
+                else:
+                    segment = line
+
+                for character in segment:
+                    captured.append(character)
+                    if in_string:
+                        if escaped:
+                            escaped = False
+                        elif character == "\\":
+                            escaped = True
+                        elif character == '"':
+                            in_string = False
+                        continue
+
+                    if character == '"':
+                        in_string = True
+                    elif character == "{":
+                        depth += 1
+                    elif character == "}":
+                        depth -= 1
+                        if depth == 0:
+                            return "".join(captured)
+
+        raise AssertionError(f"JSON object key {key!r} could not be isolated.")
+
+    def _require_published_atlas_for_current_generator(self) -> None:
+        if (
+            not self.generator_blob_sha
+            or self.atlas.get("provenance", {}).get("generator_blob_sha")
+            != self.generator_blob_sha
+        ):
+            self.skipTest(
+                "The checked-in Atlas is a prior generated snapshot; "
+                "the publisher must refresh it before current-generator metrics are asserted."
+            )
+
+    def test_current_atlas_schema_version_matches_real_published_blob(self):
+        schema_version = (
+            self.schema.get("properties", {})
+            .get("atlas_schema_version", {})
+            .get("const")
+        )
+        self.assertEqual(self.atlas.get("atlas_schema_version"), schema_version)
+
+        expected_schema_blob = subprocess.check_output(
+            ["git", "rev-parse", f"HEAD:{self.SCHEMA_PATH}"],
+            cwd=self.repository_root,
+            text=True,
+        ).strip()
+        self.assertEqual(
+            self.atlas.get("source_baseline", {}).get("atlas_schema_blob_sha"),
+            expected_schema_blob,
+        )
+
+    def test_current_atlas_blob_passes_schema_validation(self):
+        try:
+            import jsonschema
+        except ImportError as exc:
+            self.fail(f"jsonschema is required for Atlas contract validation: {exc}")
+
+        validator_class = jsonschema.validators.validator_for(self.schema)
+        validator_class.check_schema(self.schema)
+        errors = sorted(
+            validator_class(self.schema).iter_errors(self.atlas),
+            key=lambda error: (
+                tuple(str(part) for part in error.absolute_path),
+                error.message,
+            ),
+        )
+        self.assertFalse(
+            errors,
+            msg="Published Atlas schema errors: "
+            + json.dumps(
+                [
+                    {"path": list(error.absolute_path), "message": error.message}
+                    for error in errors[:20]
+                ],
+                ensure_ascii=False,
+            ),
+        )
+
+    def test_schema_keeps_additive_serialization_metrics_compatible(self):
+        metrics_schema = (
+            self.schema.get("properties", {})
+            .get("serialization_metrics", {})
+        )
+        self.assertIs(metrics_schema.get("additionalProperties"), True)
+
+        candidate = dict(self.atlas)
+        candidate_metrics = dict(self.atlas["serialization_metrics"])
+        candidate_metrics.update({
+            "unresolved_imports_preserved": False,
+            "unresolved_import_count": None,
+            "unresolved_symbol_errors_preserved": False,
+            "unresolved_symbol_error_count": None,
+        })
+        candidate["serialization_metrics"] = candidate_metrics
+
+        validator_class = __import__("jsonschema").validators.validator_for(
+            self.schema
+        )
+        validator_class(self.schema).validate(candidate)
+
+    def test_current_atlas_blob_sha_matches_checked_in_git_object(self):
+        git_sha = subprocess.check_output(
+            ["git", "rev-parse", f"HEAD:{self.ATLAS_PATH}"],
+            cwd=self.repository_root,
+            text=True,
+        ).strip()
+        actual_sha = hashlib.sha1(
+            f"blob {len(self.atlas_raw)}\0".encode("ascii") + self.atlas_raw
+        ).hexdigest()
+        self.assertEqual(actual_sha, git_sha)
+
+    def test_session_pack_is_serialized_immediately_after_identity_header(self):
+        expected_prefix = [
+            "atlas_schema_version",
+            "status",
+            "repository",
+            "source_baseline",
+            "authority_model",
+            "session_pack",
+        ]
+        self.assertEqual(list(self.atlas)[:6], expected_prefix)
+        self.assertEqual(
+            self.atlas.get("serialization_metrics", {}).get(
+                "session_pack_top_level_index"
+            ),
+            5,
+        )
+
+    def test_session_pack_is_retrievable_without_full_module_payload(self):
+        session_slice = self._read_json_object_slice(
+            self.atlas_path,
+            "session_pack",
+        )
+        session_pack = json.loads(session_slice)
+
+        self.assertEqual(session_pack, self.atlas["session_pack"])
+        self.assertNotIn('"modules":', session_slice)
+        self.assertLess(len(session_slice.encode("utf-8")), len(self.atlas_raw))
+
+    def test_full_module_record_is_serialized_once(self):
+        signatures: set[str] = set()
+        module_records: list[dict[str, Any]] = []
+
+        for module in self.atlas.get("modules", []):
+            for record in module.get("records", []):
+                signature = json.dumps(
+                    record,
+                    sort_keys=True,
+                    ensure_ascii=False,
+                    separators=(",", ":"),
+                    allow_nan=False,
+                )
+                self.assertNotIn(signature, signatures)
+                signatures.add(signature)
+                module_records.append(record)
+
+        for record in module_records:
+            for key, section in self.atlas.items():
+                if key == "modules":
+                    continue
+                for candidate in self._walk_mappings(section):
+                    self.assertNotEqual(
+                        candidate,
+                        record,
+                        msg=f"Full module record was duplicated outside modules: {key}",
+                    )
+
+    def test_module_record_references_resolve_to_canonical_records(self):
+        modules = {
+            item.get("module"): item
+            for item in self.atlas.get("modules", [])
+            if isinstance(item, dict) and isinstance(item.get("module"), str)
+        }
+        references = list(self._walk_references(self.atlas))
+        self.assertTrue(references)
+
+        for module_name in references:
+            self.assertIn(module_name, modules)
+            module = modules[module_name]
+            records = module.get("records", [])
+            if module_name == "repository_intelligence":
+                self.assertEqual(records, [])
+                self.assertEqual(
+                    module.get("canonical_records_ref"),
+                    "inventory.entries",
+                )
+            else:
+                self.assertTrue(
+                    isinstance(records, list) and records,
+                    msg=f"{module_name} has a dangling canonical module reference.",
+                )
+
+    def test_atlas_size_report_includes_per_section_bytes(self):
+        metrics = self.atlas["serialization_metrics"]
+        compact = json.dumps(
+            self.atlas,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+        pretty = (
+            json.dumps(
+                self.atlas,
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+            + "\n"
+        ).encode("utf-8")
+        section_bytes = {
+            key: len(
+                json.dumps(
+                    value,
+                    separators=(",", ":"),
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ).encode("utf-8")
+            )
+            for key, value in self.atlas.items()
+        }
+
+        self.assertEqual(metrics["pretty_printed_bytes"], len(pretty))
+        self.assertEqual(metrics["compact_bytes"], len(compact))
+        self.assertEqual(
+            metrics["section_bytes"],
+            dict(sorted(section_bytes.items())),
+        )
+
+    def test_current_published_structural_metrics_are_recursive_and_complete(self):
+        self._require_published_atlas_for_current_generator()
+        metrics = self.atlas["serialization_metrics"]
+        references = list(self._walk_references(self.atlas))
+
+        self.assertEqual(metrics["top_level_key_count"], len(self.atlas))
+        self.assertEqual(
+            metrics["canonical_module_reference_count"],
+            len(references),
+        )
+
+    def test_unresolved_imports_are_not_dropped_to_reduce_size(self):
+        self._require_published_atlas_for_current_generator()
+        modules = {
+            item.get("module"): item
+            for item in self.atlas.get("modules", [])
+            if isinstance(item, dict)
+        }
+        dependency = modules["dependency_intelligence"]["records"][0]
+        unresolved = dependency["dependency_graph"]["unresolved_imports"]
+
+        self.assertIsInstance(unresolved, list)
+        self.assertTrue(self.atlas["serialization_metrics"]["unresolved_imports_preserved"])
+        self.assertEqual(
+            self.atlas["serialization_metrics"]["unresolved_import_count"],
+            len(unresolved),
+        )
+
+    def test_unresolved_symbol_errors_remain_visible(self):
+        self._require_published_atlas_for_current_generator()
+        modules = {
+            item.get("module"): item
+            for item in self.atlas.get("modules", [])
+            if isinstance(item, dict)
+        }
+        dependency = modules["dependency_intelligence"]["records"][0]
+        errors = dependency["symbol_intelligence"]["errors"]
+
+        self.assertIsInstance(errors, list)
+        self.assertTrue(
+            self.atlas["serialization_metrics"]["unresolved_symbol_errors_preserved"]
+        )
+        self.assertEqual(
+            self.atlas["serialization_metrics"]["unresolved_symbol_error_count"],
+            len(errors),
+        )
+
+    def test_unverified_module_status_does_not_become_current(self):
+        statuses = self.atlas.get("provenance", {}).get("module_statuses", {})
+        if any(status != "CURRENT" for status in statuses.values()):
+            self.assertNotEqual(self.atlas.get("status"), "CURRENT")
 
 
 if __name__ == "__main__":
