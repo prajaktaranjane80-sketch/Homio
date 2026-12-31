@@ -1,5 +1,7 @@
+
 from __future__ import annotations
 
+import importlib
 import json
 import subprocess
 import sys
@@ -33,7 +35,18 @@ if ROOT_TEXT not in sys.path:
     sys.path.insert(0, ROOT_TEXT)
 
 
-import project_reference_atlas as atlas
+import project_reference_atlas as atlas_package
+
+# In package-aware Backend CI discovery, the compatibility name resolves to
+# the Atlas package initializer. In package-local unittest discovery it may
+# resolve directly to the implementation module. Always patch the actual
+# implementation owner, never the package re-export surface.
+if hasattr(atlas_package, "__path__"):
+    atlas = importlib.import_module(
+        f"{atlas_package.__name__}.project_reference_atlas"
+    )
+else:
+    atlas = atlas_package
 
 from REOS_CONTROL_CENTER.context.project_reference_atlas_t03_completion import (
     AtlasT03CompletionError,
