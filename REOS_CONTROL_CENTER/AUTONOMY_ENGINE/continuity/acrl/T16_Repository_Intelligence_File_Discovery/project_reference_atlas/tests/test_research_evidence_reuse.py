@@ -631,6 +631,7 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
         self.assertEqual(
             cache.get("legacy-topic"),
             {"status": "legacy-compatible"},
+            
         )
 
 
