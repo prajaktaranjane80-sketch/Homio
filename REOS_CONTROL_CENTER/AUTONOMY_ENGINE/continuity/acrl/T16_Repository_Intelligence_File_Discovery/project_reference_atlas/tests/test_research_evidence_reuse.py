@@ -536,7 +536,8 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
             data["research_policy"]["gate_owner_invoked"]
         )
         self.assertTrue(
-            data["research_policy"]["t23_evidence_validation_used"]
+            data["research_policy"]["t23_evidence_validation_used"],
+            msg=f"T23 validation diagnostic: {topic.get('t23')!r}",
         )
 
         self.assertEqual(topic["status"], "REUSED")
@@ -631,7 +632,7 @@ class ResearchEvidenceReuseTests(unittest.TestCase):
         self.assertEqual(
             cache.get("legacy-topic"),
             {"status": "legacy-compatible"},
-            
+
         )
 
 
