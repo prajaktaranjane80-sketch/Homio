@@ -397,6 +397,64 @@ def _serialization_metrics(atlas: Mapping[str, Any]) -> dict[str, Any]:
         },
     }
 
+
+def _validate_compact_module_payload(atlas: Mapping[str, Any]) -> None:
+    """Reject duplicate canonical module payloads before an Atlas can be published."""
+    modules = atlas.get("modules", [])
+    if not isinstance(modules, list):
+        raise AtlasGenerationError("Atlas modules must be a canonical list.")
+
+    seen_module_records: dict[str, str] = {}
+    module_records: list[tuple[str, Mapping[str, Any]]] = []
+
+    for module in modules:
+        if not isinstance(module, Mapping):
+            raise AtlasGenerationError("Atlas contains a malformed module record.")
+        module_name = module.get("module")
+        records = module.get("records", [])
+        if not isinstance(module_name, str) or not module_name:
+            raise AtlasGenerationError("Atlas contains a module without its canonical owner name.")
+        if not isinstance(records, list):
+            raise AtlasGenerationError(f"Canonical records for {module_name} must be a list.")
+        for record in records:
+            if not isinstance(record, Mapping):
+                raise AtlasGenerationError(f"Canonical record for {module_name} is not an object.")
+            signature = json.dumps(
+                record,
+                sort_keys=True,
+                ensure_ascii=False,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+            previous_owner = seen_module_records.get(signature)
+            if previous_owner is not None:
+                raise AtlasGenerationError(
+                    "Duplicate full module record payload detected in "
+                    f"{previous_owner} and {module_name}; use canonical_module_record_ref."
+                )
+            seen_module_records[signature] = module_name
+            module_records.append((module_name, record))
+
+    def contains_duplicate(node: Any, record: Mapping[str, Any]) -> bool:
+        if isinstance(node, Mapping):
+            if node == record:
+                return True
+            return any(contains_duplicate(child, record) for child in node.values())
+        if isinstance(node, (list, tuple)):
+            return any(contains_duplicate(child, record) for child in node)
+        return False
+
+    for owner, record in module_records:
+        for key, section in atlas.items():
+            if key == "modules":
+                continue
+            if contains_duplicate(section, record):
+                raise AtlasGenerationError(
+                    "Duplicate full module record payload detected outside modules: "
+                    f"{owner} is copied into {key}; use canonical_module_record_ref."
+                )
+
+
 def _module_ref(module_name: str, status: Any = None) -> dict[str, Any]:
     """Reference a canonical module record without repeating its payload."""
     result: dict[str, Any] = {
@@ -1166,6 +1224,8 @@ def _extract_entrypoint_registries(context: AtlasContext) -> dict[str, Any]:
         "unresolved_entries": unresolved_total,
         "dynamic_expressions_executed": False,
     }
+
+
 def _build_compliance_traceability(
     requirements: Mapping[str, Any] | None,
     evidence_data: Any,
@@ -1920,11 +1980,10 @@ def build_atlas_from_context(
         "engineering_quality": {
             "status": _status_text(quality_result.status) if quality_result else "UNKNOWN",
             "policy_owner": ENTRYPOINT_PATH,
-            "policy_record": {
-                "required_behavior_coverage": quality.get("required_behavior_coverage", {}),
-                "behavior_acceptance": quality.get("behavior_acceptance", {}),
-                "policy_owner": quality.get("policy_owner", {}),
-            },
+            "policy_record": _module_ref(
+                "quality_intelligence",
+                quality_result.status if quality_result else "UNKNOWN",
+            ),
             "external_chatgpt_behavior_acceptance_status": "UNKNOWN_NOT_PROVEN_BY_REPOSITORY_SCAN",
         },
         "verified_knowledge": verified_knowledge,
@@ -1996,6 +2055,7 @@ def build_atlas_from_context(
         "integrity": {"algorithm": "sha256", "sha256": "0" * 64},
     }
 
+    _validate_compact_module_payload(atlas)
     atlas["serialization_metrics"] = _serialization_metrics(atlas)
     for _ in range(10):
         integrity_result = build_integrity_validation(context, atlas)
@@ -2150,6 +2210,8 @@ def _publish_package_helpers() -> None:
         "_build_compliance_traceability",
         "_build_external_dependencies",
         "_build_session_pack",
+        "_ordered_atlas_payload",
+        "_compact_module_results",
     ):
         setattr(package, name, globals()[name])
 
