@@ -259,8 +259,75 @@ def _ordered_atlas_payload(atlas: Mapping[str, Any]) -> dict[str, Any]:
     return ordered
 
 
+def _canonical_module_record_reference_count(value: Any) -> int:
+    """Count canonical module references at every JSON nesting level."""
+    if isinstance(value, Mapping):
+        local = 1 if (
+            isinstance(value.get("canonical_module_record_ref"), str)
+            and value.get("canonical_module_record_ref").strip()
+        ) else 0
+        return local + sum(
+            _canonical_module_record_reference_count(child)
+            for child in value.values()
+        )
+    if isinstance(value, (list, tuple)):
+        return sum(
+            _canonical_module_record_reference_count(child)
+            for child in value
+        )
+    return 0
+
+
+def _dependency_serialization_metrics(modules: Any) -> dict[str, Any]:
+    """Report dependency evidence only when the canonical owner supplied it."""
+    dependency_module = next(
+        (
+            item for item in modules
+            if isinstance(item, Mapping)
+            and item.get("module") == "dependency_intelligence"
+        ),
+        None,
+    ) if isinstance(modules, list) else None
+    records = (
+        dependency_module.get("records", [])
+        if isinstance(dependency_module, Mapping)
+        else []
+    )
+    record = (
+        records[0]
+        if isinstance(records, list)
+        and records
+        and isinstance(records[0], Mapping)
+        else {}
+    )
+    dependency_graph = record.get("dependency_graph", {})
+    symbol_intelligence = record.get("symbol_intelligence", {})
+    unresolved_imports = (
+        dependency_graph.get("unresolved_imports")
+        if isinstance(dependency_graph, Mapping)
+        else None
+    )
+    symbol_errors = (
+        symbol_intelligence.get("errors")
+        if isinstance(symbol_intelligence, Mapping)
+        else None
+    )
+    imports_available = isinstance(unresolved_imports, list)
+    symbol_errors_available = isinstance(symbol_errors, list)
+    return {
+        "unresolved_imports_preserved": imports_available,
+        "unresolved_import_count": (
+            len(unresolved_imports) if imports_available else None
+        ),
+        "unresolved_symbol_errors_preserved": symbol_errors_available,
+        "unresolved_symbol_error_count": (
+            len(symbol_errors) if symbol_errors_available else None
+        ),
+    }
+
+
 def _serialization_metrics(atlas: Mapping[str, Any]) -> dict[str, Any]:
-    """Measure the real serialized Atlas without estimating or truncating data."""
+    """Measure final-output structure and bytes without truncating source evidence."""
     material = dict(atlas)
     material.pop("integrity", None)
     material.pop("integrity_validation", None)
@@ -292,16 +359,16 @@ def _serialization_metrics(atlas: Mapping[str, Any]) -> dict[str, Any]:
         len(row.get("records", []))
         for row in modules
         if isinstance(row, Mapping)
+        and isinstance(row.get("records", []), list)
     )
-    reference_count = sum(
-        1
-        for section in ordered.values()
-        if isinstance(section, Mapping)
-        and section.get("canonical_module_record_ref")
-    )
+    dependency_metrics = _dependency_serialization_metrics(modules)
     return {
         "deterministic_key_order": True,
-        "top_level_key_count": len(top_keys),
+        # Integrity fields are already in atlas; the metrics object is appended
+        # immediately after this function returns and must also be counted.
+        "top_level_key_count": len(atlas) + (
+            0 if "serialization_metrics" in atlas else 1
+        ),
         "session_pack_top_level_index": session_index,
         "session_pack_is_immediately_after_identity_header": (
             top_keys[:6] == [
@@ -317,9 +384,10 @@ def _serialization_metrics(atlas: Mapping[str, Any]) -> dict[str, Any]:
         "compact_bytes": len(compact),
         "section_bytes": dict(sorted(section_bytes.items())),
         "canonical_module_record_count": canonical_record_count,
-        "canonical_module_reference_count": reference_count,
-        "unresolved_imports_preserved": True,
-        "unresolved_symbol_errors_preserved": True,
+        "canonical_module_reference_count": (
+            _canonical_module_record_reference_count(atlas)
+        ),
+        **dependency_metrics,
         "retrieval": {
             "reader_path": "NOT_SUPPLIED",
             "blob_readback_status": "NOT_SUPPLIED",
@@ -328,7 +396,6 @@ def _serialization_metrics(atlas: Mapping[str, Any]) -> dict[str, Any]:
             "fresh_chat_acceptance": "UNKNOWN",
         },
     }
-
 
 def _module_ref(module_name: str, status: Any = None) -> dict[str, Any]:
     """Reference a canonical module record without repeating its payload."""
