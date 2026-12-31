@@ -9,7 +9,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from AUTONOMY_ENGINE.continuity.acrl.T16_Repository_Intelligence_File_Discovery.repository_intelligence import (
+from ..T16_Repository_Intelligence_File_Discovery.repository_intelligence import (
     FileAuthority,
     FileRisk,
     RepositoryFile,
