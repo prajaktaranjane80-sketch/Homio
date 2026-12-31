@@ -85,7 +85,10 @@ class AtlasT04GuardTests(unittest.TestCase):
     def research_atlas_fixture(guard):
         source_sha = "1" * 40
         paths = guard.RESEARCH_OWNER_PATHS
-        blobs = {path: f"{index + 1:040x}" for index, path in enumerate(paths)}
+        blobs = {
+            path: f"{index + 1:040x}"
+            for index, path in enumerate(paths)
+        }
         owners = [
             {
                 "path": path,
@@ -191,7 +194,10 @@ class AtlasT04GuardTests(unittest.TestCase):
 
     def test_accepts_only_the_control_center_t04_to_t05_transition(self):
         guard = self.require_guard()
-        guard.check_t04_state(self.state_fixture(completed=True), completed=True)
+        guard.check_t04_state(
+            self.state_fixture(completed=True),
+            completed=True,
+        )
 
     def test_rejects_post_transition_state_without_t04_completion_event(self):
         guard = self.require_guard()
@@ -229,11 +235,25 @@ class AtlasT04GuardTests(unittest.TestCase):
         with self.assertRaises(guard.T04CompletionError):
             guard.validate_research_module(atlas, source_sha, blobs)
 
-        def test_rejects_duplicate_research_source_paths(self):
+    def test_rejects_fabricated_runtime_cache_path_when_owner_has_none(self):
+        guard = self.require_guard()
+        atlas, source_sha, blobs = self.research_atlas_fixture(guard)
+        cache = atlas["modules"][0]["records"][0]["cache"]
+        cache["configured"] = True
+        cache["path_published"] = True
+        cache["cache_created"] = True
+        cache["path"] = "invented/research-cache.json"
+        with self.assertRaises(guard.T04CompletionError):
+            guard.validate_research_module(atlas, source_sha, blobs)
+
+    def test_rejects_duplicate_research_source_paths(self):
         guard = self.require_guard()
         atlas, source_sha, blobs = self.research_atlas_fixture(guard)
         sources = atlas["modules"][0]["sources"]
         sources[1]["path"] = sources[0]["path"]
-
         with self.assertRaises(guard.T04CompletionError):
             guard.validate_research_module(atlas, source_sha, blobs)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
