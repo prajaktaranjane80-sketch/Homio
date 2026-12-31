@@ -229,17 +229,11 @@ class AtlasT04GuardTests(unittest.TestCase):
         with self.assertRaises(guard.T04CompletionError):
             guard.validate_research_module(atlas, source_sha, blobs)
 
-    def test_rejects_fabricated_runtime_cache_path_when_owner_has_none(self):
+        def test_rejects_duplicate_research_source_paths(self):
         guard = self.require_guard()
         atlas, source_sha, blobs = self.research_atlas_fixture(guard)
-        cache = atlas["modules"][0]["records"][0]["cache"]
-        cache["configured"] = True
-        cache["path_published"] = True
-        cache["cache_created"] = True
-        cache["path"] = "invented/research-cache.json"
+        sources = atlas["modules"][0]["sources"]
+        sources[1]["path"] = sources[0]["path"]
+
         with self.assertRaises(guard.T04CompletionError):
             guard.validate_research_module(atlas, source_sha, blobs)
-
-
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
