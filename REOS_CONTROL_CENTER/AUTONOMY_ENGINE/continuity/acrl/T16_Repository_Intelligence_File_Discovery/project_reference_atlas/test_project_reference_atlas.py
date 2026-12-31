@@ -1149,6 +1149,30 @@ class AtlasSerializationMetricsRegressionTests(unittest.TestCase):
             serialized[object_start:object_start + consumed],
         )
 
+    def test_builder_rejects_duplicate_full_module_payload_outside_modules(self):
+        atlas = self._sample_atlas()
+        canonical_record = atlas["modules"][1]["records"][0]
+        atlas["engineering_quality"] = {
+            "policy_record": dict(canonical_record),
+        }
+
+        with self.assertRaisesRegex(
+            self.atlas.AtlasGenerationError,
+            "Duplicate full module record payload detected outside modules",
+        ):
+            self.atlas._validate_compact_module_payload(atlas)
+
+    def test_builder_accepts_compact_canonical_module_references(self):
+        atlas = self._sample_atlas()
+        atlas["engineering_quality"] = {
+            "policy_record": {
+                "canonical_module_record_ref": "quality_intelligence",
+                "status": "PARTIAL",
+            },
+        }
+
+        self.atlas._validate_compact_module_payload(atlas)
+
     def test_full_module_record_is_serialized_once(self):
         atlas = self._sample_atlas()
         serialized = json.dumps(
@@ -1451,6 +1475,7 @@ class AtlasPublishedArtifactContractTests(unittest.TestCase):
         self.assertLess(len(session_slice.encode("utf-8")), len(self.atlas_raw))
 
     def test_full_module_record_is_serialized_once(self):
+        self._require_published_atlas_for_current_generator()
         signatures: set[str] = set()
         module_records: list[dict[str, Any]] = []
 
