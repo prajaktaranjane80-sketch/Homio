@@ -548,7 +548,6 @@ class AtlasOwnerInventoryReconciliationTests(unittest.TestCase):
             record["reason_codes"],
         )
         self.assertEqual(result["conflicted_count"], 1)
-
     def test_stale_owner_paths_and_blob_or_mode_mismatches_are_reported(self):
         owner = dict(self.owner)
         owner["tracked_files"] = list(self.owner["tracked_files"]) + [
@@ -980,7 +979,12 @@ class AtlasSerializationMetricsRegressionTests(unittest.TestCase):
         root = str(HERE)
         if root not in sys.path:
             sys.path.insert(0, root)
-        cls.atlas = importlib.import_module("project_reference_atlas")
+
+        cls.atlas = importlib.import_module(
+            f"{__package__}.project_reference_atlas"
+            if __package__
+            else "project_reference_atlas"
+        )
 
     @staticmethod
     def _sample_atlas() -> dict[str, Any]:
@@ -1246,8 +1250,6 @@ class AtlasSerializationMetricsRegressionTests(unittest.TestCase):
             self.atlas._overall_status([result]),
             self.atlas.AtlasStatus.PARTIAL.value,
         )
-
-
 class AtlasPublishedArtifactContractTests(unittest.TestCase):
     """Validate the checked-in Atlas blob, schema and independently readable pack."""
 
@@ -1619,3 +1621,10 @@ class AtlasPublishedArtifactContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+
+
+
+
+
