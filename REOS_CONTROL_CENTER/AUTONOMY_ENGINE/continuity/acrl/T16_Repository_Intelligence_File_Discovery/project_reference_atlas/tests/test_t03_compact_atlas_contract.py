@@ -1,26 +1,21 @@
+
 from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import project_reference_atlas as atlas
-
-from REOS_CONTROL_CENTER.context.project_reference_atlas_t03_completion import (
-    AtlasT03CompletionError,
-    RETRIEVAL_BASELINE,
-    check_t03_state,
-    extract_session_pack_object,
-    validate_retrieval_baseline,
-)
-
 
 REPOSITORY = "prajaktaranjane80-sketch/Homio"
 ATLAS_PATH = "REOS_CONTROL_CENTER/HOMIO_PROJECT_REFERENCE_ATLAS.json"
 
+# Resolve and register the repository root before importing Control Center
+# namespace packages. Pytest's Backend CI collection path differs from the
+# Atlas workflow's package-local unittest discovery path.
 ROOT = next(
     (
         parent
@@ -32,6 +27,22 @@ ROOT = next(
 
 if ROOT is None:
     raise RuntimeError("Canonical HOMIO repository root was not found.")
+
+ROOT_TEXT = str(ROOT)
+
+if ROOT_TEXT not in sys.path:
+    sys.path.insert(0, ROOT_TEXT)
+
+
+import project_reference_atlas as atlas
+
+from REOS_CONTROL_CENTER.context.project_reference_atlas_t03_completion import (
+    AtlasT03CompletionError,
+    RETRIEVAL_BASELINE,
+    check_t03_state,
+    extract_session_pack_object,
+    validate_retrieval_baseline,
+)
 
 
 def make_t03_state(*, completed: bool = False) -> dict:
