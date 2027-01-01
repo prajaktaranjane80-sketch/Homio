@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 import unittest
+from urllib.request import Request
 
 ROOT = next(
     parent
@@ -255,6 +256,73 @@ class AtlasT04GuardTests(unittest.TestCase):
             guard.validate_research_module(atlas, source_sha, blobs)
 
 
+class AtlasT04RedirectSecurityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.guard = load_guard()
+
+    def require_handler(self):
+        self.assertIsNotNone(
+            self.guard,
+            "T04 guarded completion owner has not been implemented yet",
+        )
+        return self.guard._CredentialsSafeHTTPRedirectHandler()
+
+    def test_cross_origin_redirect_strips_authentication_and_cookie_headers(self):
+        handler = self.require_handler()
+        request = Request(
+            "https://api.github.com/repos/example/repo/actions/jobs/42/logs",
+            headers={
+                "Authorization": "Bearer test-token",
+                "Proxy-Authorization": "Basic test-proxy-token",
+                "Cookie": "session=test-cookie",
+                "Accept": "application/vnd.github+json",
+            },
+        )
+
+        redirected = handler.redirect_request(
+            request,
+            None,
+            302,
+            "Found",
+            {},
+            "https://signed-log-storage.example/archive.zip?signature=test",
+        )
+
+        self.assertIsNotNone(redirected)
+        self.assertIsNone(redirected.get_header("Authorization"))
+        self.assertIsNone(redirected.get_header("Proxy-Authorization"))
+        self.assertIsNone(redirected.get_header("Cookie"))
+        self.assertEqual(
+            redirected.get_header("Accept"),
+            "application/vnd.github+json",
+        )
+
+    def test_same_origin_redirect_preserves_github_authorization(self):
+        handler = self.require_handler()
+        request = Request(
+            "https://api.github.com/repos/example/repo/actions/jobs/42/logs",
+            headers={
+                "Authorization": "Bearer test-token",
+                "Accept": "application/vnd.github+json",
+            },
+        )
+
+        redirected = handler.redirect_request(
+            request,
+            None,
+            302,
+            "Found",
+            {},
+            "https://API.GITHUB.COM:443/repos/example/repo/actions/jobs/42/logs?retry=1",
+        )
+
+        self.assertIsNotNone(redirected)
+        self.assertEqual(
+            redirected.get_header("Authorization"),
+            "Bearer test-token",
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
-    
