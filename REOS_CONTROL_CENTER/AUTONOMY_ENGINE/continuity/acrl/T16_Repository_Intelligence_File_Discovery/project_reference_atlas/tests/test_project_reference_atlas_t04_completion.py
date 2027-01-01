@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
 import unittest
 from urllib.request import Request
+from unittest.mock import patch
 
 ROOT = next(
     parent
@@ -254,6 +256,103 @@ class AtlasT04GuardTests(unittest.TestCase):
         sources[1]["path"] = sources[0]["path"]
         with self.assertRaises(guard.T04CompletionError):
             guard.validate_research_module(atlas, source_sha, blobs)
+
+
+class AtlasT04JobLogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.guard = load_guard()
+
+    def require_guard(self):
+        self.assertIsNotNone(
+            self.guard,
+            "T04 guarded completion owner has not been implemented yet",
+        )
+        return self.guard
+
+    def test_publisher_job_logs_are_decoded_as_plain_text(self):
+        guard = self.require_guard()
+        log_lines = [
+            f"{name} (tests.test_research_evidence_reuse.ResearchEvidenceReuseTests.{name}) ... ok"
+            for name in guard.REQUIRED_T04_TESTS
+        ]
+        log_text = (
+            "\n".join(log_lines)
+            + "\nRan 175 tests in 7.544s\n\nOK\n"
+        )
+        publisher_job = {
+            "id": 1234,
+            "name": "Generate, publish and independently read back canonical Atlas",
+            "conclusion": "success",
+            "steps": [
+                {
+                    "name": "Run complete modular Atlas tests",
+                    "conclusion": "success",
+                },
+                {
+                    "name": "Confirm publication and independently read back exact Atlas and EntryPoint source",
+                    "conclusion": "success",
+                },
+            ],
+        }
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return False
+
+            def read(self):
+                return log_text.encode("utf-8")
+
+        class FakeOpener:
+            def open(self, request, timeout):
+                self.request = request
+                self.timeout = timeout
+                return FakeResponse()
+
+        opener = FakeOpener()
+        requested_urls = []
+
+        def github_get(url):
+            requested_urls.append(url)
+            return {"jobs": [publisher_job]}
+
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token"}):
+            with patch.object(
+                guard,
+                "build_opener",
+                return_value=opener,
+            ):
+                actual_log, actual_job = guard._publisher_log_text(
+                    "example/repo",
+                    {"id": 77, "run_attempt": 1},
+                    github_get,
+                )
+
+        self.assertEqual(
+            requested_urls,
+            [
+                "https://api.github.com/repos/example/repo/actions/runs/"
+                "77/attempts/1/jobs?per_page=100"
+            ],
+        )
+        self.assertEqual(
+            opener.request.full_url,
+            "https://api.github.com/repos/example/repo/actions/jobs/1234/logs",
+        )
+        self.assertEqual(
+            opener.request.get_header("Authorization"),
+            "Bearer test-token",
+        )
+        self.assertEqual(opener.timeout, 60)
+        self.assertIs(actual_job, publisher_job)
+        self.assertEqual(actual_log, log_text)
+        self.assertEqual(
+            guard.validate_t04_test_log(actual_log)["test_count"],
+            175,
+        )
 
 
 class AtlasT04RedirectSecurityTests(unittest.TestCase):
