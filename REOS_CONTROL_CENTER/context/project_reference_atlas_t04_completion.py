@@ -17,7 +17,12 @@ import zipfile
 from pathlib import Path
 from typing import Any, Mapping
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from urllib.request import (
+    HTTPRedirectHandler,
+    Request,
+    build_opener,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "prajaktaranjane80-sketch/Homio"
@@ -74,6 +79,71 @@ _SHA1 = re.compile(r"^[0-9a-f]{40}$")
 
 class T04CompletionError(ValueError):
     """Raised when exact T04 acceptance or guarded transition evidence is invalid."""
+
+
+class _CredentialsSafeHTTPRedirectHandler(HTTPRedirectHandler):
+    """Prevent credentials from crossing an HTTP redirect origin boundary."""
+
+    _CREDENTIAL_HEADERS = (
+        "Authorization",
+        "Proxy-Authorization",
+        "Cookie",
+    )
+
+    @staticmethod
+    def _origin(url: str) -> tuple[str, str, int] | None:
+        """Return a normalized HTTP(S) origin, or None for invalid URLs."""
+        try:
+            parsed = urlsplit(url)
+            scheme = parsed.scheme.lower()
+            hostname = parsed.hostname
+            port = parsed.port
+        except ValueError:
+            return None
+
+        if scheme not in {"http", "https"} or not hostname:
+            return None
+
+        if port is None:
+            port = 443 if scheme == "https" else 80
+
+        return scheme, hostname.lower(), port
+
+    def redirect_request(
+        self,
+        req,
+        fp,
+        code,
+        msg,
+        headers,
+        newurl,
+    ):
+        redirected = super().redirect_request(
+            req,
+            fp,
+            code,
+            msg,
+            headers,
+            newurl,
+        )
+
+        if redirected is None:
+            return None
+
+        source_origin = self._origin(req.full_url)
+        target_origin = self._origin(newurl)
+
+        same_origin = (
+            source_origin is not None
+            and target_origin is not None
+            and source_origin == target_origin
+        )
+
+        if not same_origin:
+            for header in self._CREDENTIAL_HEADERS:
+                redirected.remove_header(header)
+
+        return redirected
 
 
 def require(condition: bool, message: str) -> None:
@@ -593,7 +663,11 @@ def _publisher_log_text(
     )
 
     try:
-        with urlopen(request, timeout=60) as response:
+        opener = build_opener(
+            _CredentialsSafeHTTPRedirectHandler()
+        )
+
+        with opener.open(request, timeout=60) as response:
             archive_bytes = response.read()
 
         archive = zipfile.ZipFile(io.BytesIO(archive_bytes))
@@ -1006,4 +1080,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
