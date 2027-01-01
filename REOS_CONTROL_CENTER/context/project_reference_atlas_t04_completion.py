@@ -7,13 +7,11 @@ research cache, evidence database, or orchestration layer.
 """
 from __future__ import annotations
 
-import io
 import json
 import os
 import re
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 from typing import Any, Mapping
 from urllib.error import HTTPError, URLError
@@ -540,7 +538,7 @@ def validate_research_module(
         "new_cache_created",
         "new_database_created",
         "cache_path_published",
-    ):
+        ):
         require(
             policy.get(key) is False,
             f"Unconfigured research runtime falsely claims {key}.",
@@ -668,28 +666,21 @@ def _publisher_log_text(
         )
 
         with opener.open(request, timeout=60) as response:
-            archive_bytes = response.read()
+            log_bytes = response.read()
 
-        archive = zipfile.ZipFile(io.BytesIO(archive_bytes))
-        text_parts = []
-
-        for name in archive.namelist():
-            if name.lower().endswith(".txt"):
-                text_parts.append(
-                    archive.read(name).decode(
-                        "utf-8",
-                        errors="replace",
-                    )
-                )
-
-        log_text = "\n".join(text_parts)
+        # GitHub's workflow-job logs endpoint returns plain text, not ZIP.
+        # Decode the response directly; the validator below rejects any
+        # response that does not contain the exact passing unittest evidence.
+        log_text = log_bytes.decode(
+            "utf-8",
+            errors="replace",
+        )
 
     except (
         HTTPError,
         URLError,
         TimeoutError,
         OSError,
-        zipfile.BadZipFile,
     ) as exc:
         raise T04CompletionError(
             "Unable to read exact Atlas publisher test logs: "
@@ -698,7 +689,7 @@ def _publisher_log_text(
 
     require(
         bool(log_text.strip()),
-        "Atlas publisher job log archive is empty.",
+        "Atlas publisher job log is empty.",
     )
 
     return log_text, publisher
